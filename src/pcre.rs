@@ -8,6 +8,9 @@
 //!   JIT stack is retried with the interpreter, which uses the heap.
 //! - **One JIT stack and one match buffer per thread**, shared by every
 //!   pattern, so matching never allocates and threads never contend.
+//! - **Long lookbehinds.** A variable-length lookbehind may reach back as
+//!   far as PCRE2 allows (`MAX_LOOKBEHIND` characters) rather than its
+//!   default of 255.
 //! - **No UTF-8 re-validation.** Subjects are `&str`, valid by
 //!   construction; PCRE2 is told not to check them again on every call,
 //!   which would otherwise cost time proportional to the subject.
@@ -25,6 +28,10 @@ pub mod options {
     pub const DOTALL: u32 = pcre2_sys::PCRE2_DOTALL;
     pub const EXTENDED: u32 = pcre2_sys::PCRE2_EXTENDED;
 }
+
+/// How far a variable-length lookbehind may reach, in characters: the most
+/// PCRE2 accepts.
+pub const MAX_LOOKBEHIND: u32 = 65535;
 
 /// The largest JIT stack one match may grow to. It is reserved, not
 /// committed, so an unused one costs only address space.
@@ -67,16 +74,25 @@ impl Code {
     pub fn compile(pattern: &str, options: u32) -> Result<Code, String> {
         let mut error_code = 0;
         let mut error_offset = 0;
-        // SAFETY: the pattern pointer and length describe a valid buffer.
+        // SAFETY: the context is created, used and freed here; the pattern
+        // pointer and length describe a valid buffer.
         let ptr = unsafe {
-            pcre2_compile_8(
+            let context = pcre2_compile_context_create_8(ptr::null_mut());
+            assert!(
+                !context.is_null(),
+                "out of memory creating a PCRE2 compile context"
+            );
+            pcre2_set_max_varlookbehind_8(context, MAX_LOOKBEHIND);
+            let ptr = pcre2_compile_8(
                 pattern.as_ptr(),
                 pattern.len(),
                 options | PCRE2_UTF | PCRE2_UCP,
                 &mut error_code,
                 &mut error_offset,
-                ptr::null_mut(),
-            )
+                context,
+            );
+            pcre2_compile_context_free_8(context);
+            ptr
         };
         let Some(ptr) = NonNull::new(ptr) else {
             return Err(format!(
@@ -317,6 +333,17 @@ mod tests {
     fn start_inside_a_character_finds_nothing() {
         let code = Code::compile(r".", 0).unwrap();
         assert_eq!(find(&code, "ñ", 1), None);
+    }
+
+    #[test]
+    fn long_variable_lookbehind() {
+        let code = Code::compile(r"(?<!-\}\s{0,65533})x", 0).unwrap();
+        let far = format!("-}}{}x", " ".repeat(60_000));
+        assert_eq!(find(&code, &far, 0), None);
+        assert_eq!(
+            find(&code, &format!("{}x", " ".repeat(70_000)), 0).map(|s| s.0),
+            Some(70_000)
+        );
     }
 
     #[test]

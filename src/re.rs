@@ -11,7 +11,9 @@ use std::sync::OnceLock;
 
 use anyhow::{Result, anyhow};
 
-use crate::pcre::{Code, options};
+use crate::pcre::{Code, MAX_LOOKBEHIND, options};
+
+mod h007;
 
 /// Python `re`/`regex` flag values.
 pub mod flags {
@@ -23,6 +25,9 @@ pub mod flags {
 
 pub struct Re {
     code: Code,
+    /// A hand-written matcher used in place of `code` for searches, for a
+    /// pattern PCRE2 cannot run in reasonable time (see `h007`).
+    native: Option<fn(&str, usize) -> Option<Span>>,
     /// The pattern as djLint wrote it, before `fix_pattern`.
     source: String,
     py_flags: u32,
@@ -126,6 +131,8 @@ impl Re {
     pub fn new(pattern: &str, py_flags: u32) -> Result<Re> {
         Ok(Re {
             code: compile(&fix_pattern(pattern), py_flags)?,
+            native: (pattern == h007::PATTERN && py_flags == flags::I | flags::S)
+                .then_some(h007::find_at as fn(&str, usize) -> Option<Span>),
             source: pattern.to_string(),
             py_flags,
             anchored: OnceLock::new(),
@@ -184,14 +191,22 @@ impl Re {
         self.match_span_at(text, 0)
     }
 
+    /// `pattern.search(text, start)`, read through `read`.
+    fn search_from<T>(&self, text: &str, start: usize, read: fn(&[usize]) -> T) -> Option<T> {
+        match self.native {
+            Some(find) => find(text, start).map(|m| read(&[m.start, m.end])),
+            None => search(&self.code, text, start, read),
+        }
+    }
+
     /// The first match at or after `start` (`pattern.search(text, start)`).
     pub fn find_at(&self, text: &str, start: usize) -> Option<Span> {
-        search(&self.code, text, start, span_of)
+        self.search_from(text, start, span_of)
     }
 
     /// `pattern.search(text, start)` with all groups.
     pub fn captures_at(&self, text: &str, start: usize) -> Option<Caps> {
-        search(&self.code, text, start, caps_of)
+        self.search_from(text, start, caps_of)
     }
 
     pub fn is_match(&self, text: &str) -> bool {
@@ -248,13 +263,13 @@ impl Re {
         let mut empty_at: Option<usize> = None;
         while pos <= text.len() {
             let found = match empty_at {
-                None => search(&self.code, text, pos, read),
+                None => self.search_from(text, pos, read),
                 Some(p) => search(self.anchored(true), text, p, read).or_else(|| {
                     let next = p + crate::text::char_at(text, p).map_or(1, char::len_utf8);
                     if next > text.len() {
                         None
                     } else {
-                        search(&self.code, text, next, read)
+                        self.search_from(text, next, read)
                     }
                 }),
             };
@@ -305,18 +320,19 @@ impl HasSpan for Caps {
 /// Rewrite the few constructs PCRE2 reads differently from Python `regex`.
 fn fix_pattern(pattern: &str) -> String {
     let pattern = unicode_escapes(pattern);
-    // PCRE2 limits how far a lookbehind may reach; Python's `regex` does not.
-    // H024 looks back past any run of whitespace, which a bound this long
-    // still covers in any real template.
-    let pattern = pattern.replace(r"(?<!-[}%\#]\}\s*)", r"(?<!-[}%\#]\}\s{0,250})");
-    // H007 steps over the junk before <html> with a repeated group of lazy
-    // items (`{%.*?%}`, `{{.*?}}`, whitespace runs...) that can cover the
-    // same text in exponentially many ways when no <html> follows. Python's
-    // `regex` guards against that; PCRE2 does not. Each item is made atomic,
-    // so it matches as little as it would first try and is not stretched
-    // over a later closing delimiter. That differs only for a junk item that
-    // has to swallow text past its first closing to reach <html>.
-    pattern.replace(r"(?:\s+|<!--.*?-->", r"(?>\s+|<!--.*?-->")
+    // PCRE2 needs a bound on how far a lookbehind may reach; Python's
+    // `regex` does not. H024 looks back past any run of whitespace; the
+    // bound is the longest PCRE2 accepts (with the three characters before
+    // the run), far past any real template's. PCRE2 tries every length of
+    // such a lookbehind, so it is checked only where `type=` follows: the
+    // assertions all hold at one position, so their order does not matter.
+    pattern.replace(
+        r"(?<=\s)(?<!-[}%\#]\}\s*)type\s*=",
+        &format!(
+            r"(?<=\s)(?=type\s*=)(?<!-[}}%\#]\}}\s{{0,{}}})type\s*=",
+            MAX_LOOKBEHIND - 3
+        ),
+    )
 }
 
 /// Python writes a code point as `\uXXXX` or `\UXXXXXXXX`; PCRE2 as `\x{...}`.
