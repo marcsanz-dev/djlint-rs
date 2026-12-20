@@ -9,6 +9,8 @@
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
+#[allow(dead_code)] // used by the formatter, which is not wired in yet
+mod beautify;
 mod cli;
 mod config;
 mod discover;
