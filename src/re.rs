@@ -6,7 +6,10 @@
 //! pattern strings are used as they are, with the flags translated.
 
 use anyhow::{Context, Result};
-use std::sync::{Mutex, OnceLock};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use pcre2::bytes::{CaptureLocations, Regex, RegexBuilder};
 
@@ -27,9 +30,8 @@ pub struct Re {
     anchored: OnceLock<Regex>,
     /// `\G(?:pattern)(?!\G)`: as `anchored`, and never empty.
     anchored_nonempty: OnceLock<Regex>,
-    /// Capture buffers to reuse: making one sets up a JIT stack, which
-    /// costs far more than a typical match.
-    locations: Mutex<Vec<CaptureLocations>>,
+    /// Keys this regex's capture buffers in each thread's cache.
+    id: u64,
 }
 
 /// A match as byte offsets into the text it was found in.
@@ -78,16 +80,18 @@ impl Re {
             py_flags,
             anchored: OnceLock::new(),
             anchored_nonempty: OnceLock::new(),
-            locations: Mutex::new(Vec::new()),
+            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
         })
     }
 
     /// The pattern as djLint wrote it.
+    #[allow(dead_code)] // part of the porting API (docs/PORTING.md)
     pub fn pattern(&self) -> &str {
         &self.source
     }
 
     /// The Python flags it was compiled with.
+    #[allow(dead_code)] // part of the porting API (docs/PORTING.md)
     pub fn py_flags(&self) -> u32 {
         self.py_flags
     }
@@ -117,33 +121,31 @@ impl Re {
     /// `pattern.match(text, pos, endpos)`: a match starting exactly at
     /// `pos`, in `text[..endpos]`. Lookbehinds still see the text before
     /// `pos`.
+    #[allow(dead_code)] // part of the porting API (docs/PORTING.md)
     pub fn match_at(&self, text: &str, pos: usize, endpos: usize) -> Option<Caps> {
         let anchored = self.anchored(false);
         self.with_locations(|locs| read_caps(anchored, locs, &text[..endpos], pos))
     }
 
-    /// Run `f` with a capture buffer from the pool. The anchored copies
-    /// have the same groups, so one buffer serves all three regexes.
+    /// Run `f` with this thread's capture buffer for this regex. Making a
+    /// buffer sets up a JIT stack, which costs more than most matches, and
+    /// a buffer shared between threads would need a lock on every match.
+    /// The anchored copies have the same groups, so one buffer serves all
+    /// three regexes.
     fn with_locations<T>(&self, f: impl FnOnce(&mut CaptureLocations) -> T) -> T {
-        let taken = self.locations.lock().ok().and_then(|mut pool| pool.pop());
+        // Taken out while in use, so a nested call cannot borrow it twice.
+        let taken = LOCATIONS.with(|cache| cache.borrow_mut().remove(&self.id));
         let mut locs = taken.unwrap_or_else(|| self.inner.capture_locations());
         let out = f(&mut locs);
-        if let Ok(mut pool) = self.locations.lock() {
-            pool.push(locs);
-        }
+        LOCATIONS.with(|cache| cache.borrow_mut().insert(self.id, locs));
         out
     }
 
     /// Like `match_at`, with the span only.
+    #[allow(dead_code)] // part of the porting API (docs/PORTING.md)
     pub fn match_span_at(&self, text: &str, pos: usize) -> Option<Span> {
-        self.anchored(false)
-            .find_at(text.as_bytes(), pos)
-            .ok()
-            .flatten()
-            .map(|m| Span {
-                start: m.start(),
-                end: m.end(),
-            })
+        let anchored = self.anchored(false);
+        self.with_locations(|locs| read_span(anchored, locs, text, pos))
     }
 }
 
@@ -161,6 +163,23 @@ fn build(pattern: &str, py_flags: u32) -> Result<Regex> {
         .with_context(|| format!("compiling pattern {pattern:?}"))
 }
 
+static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+
+thread_local! {
+    static LOCATIONS: RefCell<HashMap<u64, CaptureLocations>> = RefCell::new(HashMap::new());
+}
+
+fn read_span(re: &Regex, locs: &mut CaptureLocations, text: &str, start: usize) -> Option<Span> {
+    let m = re
+        .captures_read_at(locs, text.as_bytes(), start)
+        .ok()
+        .flatten()?;
+    Some(Span {
+        start: m.start(),
+        end: m.end(),
+    })
+}
+
 fn read_caps(re: &Regex, locs: &mut CaptureLocations, text: &str, start: usize) -> Option<Caps> {
     re.captures_read_at(locs, text.as_bytes(), start)
         .ok()
@@ -174,14 +193,8 @@ fn read_caps(re: &Regex, locs: &mut CaptureLocations, text: &str, start: usize) 
 impl Re {
     /// Every non-overlapping match, as `finditer` gives them.
     pub fn find_iter<'a>(&'a self, text: &'a str) -> impl Iterator<Item = Span> + 'a {
-        self.finditer(text, |re, text, at| {
-            re.find_at(text.as_bytes(), at)
-                .ok()
-                .flatten()
-                .map(|m| Span {
-                    start: m.start(),
-                    end: m.end(),
-                })
+        self.with_locations(|locs| {
+            self.finditer(text, |re, text, at| read_span(re, locs, text, at))
         })
         .into_iter()
     }
@@ -203,12 +216,29 @@ impl Re {
     fn finditer<T>(
         &self,
         text: &str,
-        mut search: impl FnMut(&Regex, &str, usize) -> Option<T>,
+        search: impl FnMut(&Regex, &str, usize) -> Option<T>,
     ) -> Vec<T>
     where
         T: HasSpan,
     {
         let mut out = Vec::new();
+        self.finditer_each(text, search, |m| {
+            out.push(m);
+            true
+        });
+        out
+    }
+
+    /// The `finditer` loop, handing each match to `sink` until it returns
+    /// false.
+    fn finditer_each<T>(
+        &self,
+        text: &str,
+        mut search: impl FnMut(&Regex, &str, usize) -> Option<T>,
+        mut sink: impl FnMut(T) -> bool,
+    ) where
+        T: HasSpan,
+    {
         let mut pos = 0;
         let mut empty_at: Option<usize> = None;
         while pos <= text.len() {
@@ -225,33 +255,25 @@ impl Re {
             };
             let Some(m) = found else { break };
             let span = m.span();
-            out.push(m);
-            if span.start == span.end {
-                empty_at = Some(span.end);
-                pos = span.end;
-            } else {
-                empty_at = None;
-                pos = span.end;
+            empty_at = (span.start == span.end).then_some(span.end);
+            pos = span.end;
+            if !sink(m) {
+                break;
             }
         }
-        out
+    }
+
+    /// The matches of `finditer` with all their groups, handed to `f` in
+    /// order until it returns false.
+    pub fn captures_each(&self, text: &str, f: impl FnMut(Caps) -> bool) {
+        self.with_locations(|locs| {
+            self.finditer_each(text, |re, text, at| read_caps(re, locs, text, at), f)
+        })
     }
 
     /// The first match at or after `start`.
     pub fn find_at(&self, text: &str, start: usize) -> Option<Span> {
-        self.inner
-            .find_at(text.as_bytes(), start)
-            .ok()
-            .flatten()
-            .map(|m| Span {
-                start: m.start(),
-                end: m.end(),
-            })
-    }
-
-    /// The PCRE2 regex, for named groups and other advanced use.
-    pub fn raw(&self) -> &Regex {
-        &self.inner
+        self.with_locations(|locs| read_span(&self.inner, locs, text, start))
     }
 
     /// The index of a named group.
@@ -275,7 +297,7 @@ impl Re {
     }
 
     pub fn is_match(&self, text: &str) -> bool {
-        self.inner.is_match(text.as_bytes()).unwrap_or(false)
+        self.find_at(text, 0).is_some()
     }
 
     /// Whether the pattern matches at the very start of `text` (`re.match`).

@@ -109,7 +109,8 @@ pub fn read_django_template(html: &str) -> DjangoTemplate {
     let mut found: HashMap<&'static str, isize> = HashMap::new();
     let mut find = |text: &'static str, start: usize| -> isize {
         let cached = found.get(text).copied();
-        let position = match cached {
+
+        match cached {
             Some(p) if !(0 <= p && (p as usize) < start) => p,
             _ => {
                 let p = html
@@ -120,8 +121,7 @@ pub fn read_django_template(html: &str) -> DjangoTemplate {
                 found.insert(text, p);
                 p
             }
-        };
-        position
+        }
     };
 
     let mut out = DjangoTemplate::default();
@@ -147,10 +147,11 @@ pub fn read_django_template(html: &str) -> DjangoTemplate {
             continue;
         }
         let closing = closing as usize;
-        if let Some(&(last, _)) = out.stray_openers.last() {
-            if start > 0 && last == start - 1 {
-                out.stray_openers.pop();
-            }
+        if let Some(&(last, _)) = out.stray_openers.last()
+            && start > 0
+            && last == start - 1
+        {
+            out.stray_openers.pop();
         }
         position = closing + 2;
         if kind == b'#' {

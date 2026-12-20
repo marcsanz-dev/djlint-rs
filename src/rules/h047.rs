@@ -47,10 +47,10 @@ fn is_focusable(name: &str, attributes: &HashMap<String, String>) -> bool {
         if is_digits(tabindex.trim_start_matches('+')) {
             return true;
         }
-        if let Some(rest) = tabindex.strip_prefix('-') {
-            if is_digits(rest) {
-                return false;
-            }
+        if let Some(rest) = tabindex.strip_prefix('-')
+            && is_digits(rest)
+        {
+            return false;
         }
     }
 

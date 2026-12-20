@@ -46,11 +46,7 @@ fn squash_whitespace(text: &str) -> String {
             }
             if j - i >= 2 || chars[i] == '\n' {
                 // a run of 2+ whitespace, or a lone newline
-                if j - i >= 2 {
-                    out.push(' ');
-                } else {
-                    out.push(' ');
-                }
+                out.push(' ');
             } else {
                 out.push(chars[i]);
             }

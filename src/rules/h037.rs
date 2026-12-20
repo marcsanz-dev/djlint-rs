@@ -87,12 +87,12 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
                 }
             } else if template_unindent.match_start(template_tag).is_some() {
                 blocks.pop();
-                if whole.start > 0 {
-                    if let Some((c, _)) = char_before(attributes, whole.start) {
-                        let mut buf = [0u8; 4];
-                        if name_char.match_start(c.encode_utf8(&mut buf)).is_some() {
-                            prefixed_from = Some(whole.end);
-                        }
+                if whole.start > 0
+                    && let Some((c, _)) = char_before(attributes, whole.start)
+                {
+                    let mut buf = [0u8; 4];
+                    if name_char.match_start(c.encode_utf8(&mut buf)).is_some() {
+                        prefixed_from = Some(whole.end);
                     }
                 }
             } else if template_indent.match_start(template_tag).is_some() {

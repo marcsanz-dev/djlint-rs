@@ -110,16 +110,16 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
         let text_end = token.as_ref().map_or(html.len(), |t| t.whole().start);
         if extended && stack.is_empty() && !commented && position <= text_end {
             // `_CONTENT_PATTERN.search(html, position, text_end)`
-            if let Some(content) = content_re.find_at(&html[..text_end], position) {
-                if !doc.inside_ignored_rule(content, &rule.name) {
-                    errors.push(LintError {
-                        code: rule.name.clone(),
-                        line: doc.pos(content.start),
-                        end: Some(doc.pos(content.end)),
-                        match_text: take_chars(&html[content.start..content.end], 20).to_string(),
-                        message: rule.message.clone(),
-                    });
-                }
+            if let Some(content) = content_re.find_at(&html[..text_end], position)
+                && !doc.inside_ignored_rule(content, &rule.name)
+            {
+                errors.push(LintError {
+                    code: rule.name.clone(),
+                    line: doc.pos(content.start),
+                    end: Some(doc.pos(content.end)),
+                    match_text: take_chars(&html[content.start..content.end], 20).to_string(),
+                    message: rule.message.clone(),
+                });
             }
         }
         let Some(token) = token else { break };
@@ -138,16 +138,14 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
 
         if token.named_span(pattern, "hidden").is_none()
             && (tag.starts_with("{%") || tag.starts_with("{{"))
+            && let Some(end) = tag_end(html, whole.start, tag.as_bytes()[1] == b'{')
+            && end > position
         {
-            if let Some(end) = tag_end(html, whole.start, tag.as_bytes()[1] == b'{') {
-                if end > position {
-                    let longer = &html[whole.start..end];
-                    // A tag reaching over another one has read a quote wrong.
-                    if !longer[2..].contains("{%") && !longer[2..].contains("{{") {
-                        position = end;
-                        tag = longer;
-                    }
-                }
+            let longer = &html[whole.start..end];
+            // A tag reaching over another one has read a quote wrong.
+            if !longer[2..].contains("{%") && !longer[2..].contains("{{") {
+                position = end;
+                tag = longer;
             }
         }
 

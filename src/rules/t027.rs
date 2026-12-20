@@ -11,66 +11,31 @@ use crate::engine::{Doc, LintError};
 use crate::patterns::Rule;
 use crate::re::{Caps, Re, Span};
 
-/// Reads the groups of matches with one set of capture locations, reused
-/// from match to match. `Re::captures_at` builds new ones per call, and each
-/// set reserves its own JIT stack, which costs far more than the match in a
-/// loop over every tag of a document. Used by the rules of this group.
+/// Reads the groups of matches of one pattern. Kept as the interface the
+/// rules of this group were written against; `Re` now reuses its capture
+/// buffers itself.
 pub(crate) struct CapsReader<'r> {
     re: &'r Re,
-    locs: pcre2::bytes::CaptureLocations,
 }
 
 impl<'r> CapsReader<'r> {
     pub(crate) fn new(re: &'r Re) -> CapsReader<'r> {
-        CapsReader {
-            re,
-            locs: re.raw().capture_locations(),
-        }
+        CapsReader { re }
     }
 
     /// `pattern.search(text, pos)` with all groups.
     pub(crate) fn captures_at(&mut self, text: &str, start: usize) -> Option<Caps> {
-        self.re
-            .raw()
-            .captures_read_at(&mut self.locs, text.as_bytes(), start)
-            .ok()
-            .flatten()?;
-        let spans = (0..self.locs.len())
-            .map(|i| self.locs.get(i).map(|(s, e)| Span { start: s, end: e }))
-            .collect();
-        Some(Caps { spans })
+        self.re.captures_at(text, start)
     }
 
     /// `pattern.match(text)` with all groups.
     pub(crate) fn match_start(&mut self, text: &str) -> Option<Caps> {
-        // a failed search costs no capture read; only a match at 0 is read
-        self.re.match_start(text)?;
-        self.captures_at(text, 0).filter(|c| c.whole().start == 0)
+        self.re.match_at(text, 0, text.len())
     }
 
-    /// `pattern.finditer(text)` with all groups, as `Re::captures_all`.
+    /// `pattern.finditer(text)` with all groups.
     pub(crate) fn captures_all(&mut self, text: &str) -> Vec<Caps> {
-        let mut out = Vec::new();
-        let mut last_end = 0;
-        let mut last_match: Option<usize> = None;
-        while last_end <= text.len() {
-            let Some(c) = self.captures_at(text, last_end) else {
-                break;
-            };
-            let whole = c.whole();
-            if whole.start == whole.end {
-                last_end =
-                    whole.end + crate::text::char_at(text, whole.end).map_or(1, char::len_utf8);
-                if Some(whole.end) == last_match {
-                    continue;
-                }
-            } else {
-                last_end = whole.end;
-            }
-            last_match = Some(whole.end);
-            out.push(c);
-        }
-        out
+        self.re.captures_all(text)
     }
 }
 

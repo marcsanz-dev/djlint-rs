@@ -245,13 +245,13 @@ impl CachedFind {
     }
 
     fn find(&mut self, source: &str, start: usize) -> Option<usize> {
-        if let Some((from, found)) = self.last {
-            if from <= start {
-                match found {
-                    None => return None,
-                    Some(at) if at >= start => return Some(at),
-                    Some(_) => {}
-                }
+        if let Some((from, found)) = self.last
+            && from <= start
+        {
+            match found {
+                None => return None,
+                Some(at) if at >= start => return Some(at),
+                Some(_) => {}
             }
         }
         let found = find_from(source, self.needle, start);
@@ -270,11 +270,11 @@ pub fn tokenize_tags(source: &str) -> Vec<TagToken> {
     let mut comment_end = CachedFind::new("-->");
     let mut cdata_end = CachedFind::new("]]>");
     'outer: while let Some(start) = find_from(source, "<", search_from) {
-        if has_templates {
-            if let Some(end) = enclosing_template_end(source, search_from, start, &mut unclosed) {
-                search_from = end;
-                continue;
-            }
+        if has_templates
+            && let Some(end) = enclosing_template_end(source, search_from, start, &mut unclosed)
+        {
+            search_from = end;
+            continue;
         }
         let marker = byte(source, start + 1);
         let closing = marker == Some(b'/');
@@ -354,7 +354,7 @@ pub fn tokenize_tags(source: &str) -> Vec<TagToken> {
                 let mut attributes_end = trim_back(source, cursor, name_end);
                 let self_closing = attributes_end > 0
                     && bytes.get(attributes_end - 1) == Some(&b'/')
-                    && attributes_end - 1 >= start;
+                    && attributes_end > start;
                 if self_closing {
                     attributes_end -= 1;
                     attributes_end = trim_back(source, attributes_end, name_end);
@@ -384,11 +384,11 @@ pub fn tokenize_tags(source: &str) -> Vec<TagToken> {
                     }
                     None => false,
                 };
-                if let Some(te) = template_end {
-                    if !spans_tag_end {
-                        cursor = te;
-                        continue;
-                    }
+                if let Some(te) = template_end
+                    && !spans_tag_end
+                {
+                    cursor = te;
+                    continue;
                 }
             }
 

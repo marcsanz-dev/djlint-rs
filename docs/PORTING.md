@@ -65,12 +65,19 @@ from the same pieces; compile it once with `std::sync::LazyLock<Re>` and
 | `p.finditer(html)` with groups| `p.captures_all(html)` → `Vec<Caps>`                       |
 | `p.search(html, pos)`         | `p.find_at(html, pos)` / `p.captures_at(html, pos)`        |
 | `p.match(text)`               | `p.match_start(text)` (only at offset 0)                   |
+| `p.match(text, pos, endpos)`  | `p.match_at(text, pos, endpos)` → `Caps`; span only: `p.match_span_at(text, pos)` |
+| `for m in p.finditer(t): ... break` | `p.captures_each(t, \|caps\| { ...; keep_going })`   |
 | `bool(p.search(text))`        | `p.is_match(text)`                                         |
 | `m.group(1)`                  | `caps.text(html, 1)`, span: `caps.get(1)`                  |
 | `m.group("name")`             | `caps.named(p, html, "name")`, span: `caps.named_span(p, "name")` |
 
 `p.search(html, pos)` in Python still sees text before `pos` for a
 lookbehind, and so does `find_at`. Do not slice the text instead.
+
+`find_iter`, `captures_all` and `captures_each` follow Python's `finditer`
+exactly, empty matches included. Every `Re` keeps one capture buffer per
+thread, so calling it in a loop costs no allocation: never build capture
+buffers yourself.
 
 ## Offsets are bytes
 
@@ -145,3 +152,12 @@ djLint's own test suite lints:
 
 A rule is done when every line reads `missing 0, extra 0`. Also add a few
 unit tests (`#[cfg(test)]`) for the tricky cases you met.
+
+## Checking speed
+
+`DJLINT_RS_PROFILE=1` prints the time spent in each rule over the run.
+With `RAYON_NUM_THREADS=1` that is plain CPU time; a rule whose total grows
+much faster than the others when threads are added is contending for
+something shared (a lock, an allocation in a hot loop).
+
+    RAYON_NUM_THREADS=1 DJLINT_RS_PROFILE=1 target/release/djlint-rs corpus --profile django --quiet

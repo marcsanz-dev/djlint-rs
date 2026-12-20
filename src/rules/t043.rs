@@ -9,61 +9,20 @@ use std::collections::{HashMap, HashSet};
 
 use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, module_re, module_str};
-use pcre2::bytes::CaptureLocations;
 
 use crate::re::{Caps, Re, Span};
 
 pub const PORTED: bool = true;
 
-/// `Re::captures_all`, reusing one set of capture locations for every match.
-///
-/// The shared `Re::captures_at` makes a fresh `CaptureLocations` per call,
-/// and with the 64 MiB `max_jit_stack_size` each one allocates a JIT stack,
-/// which costs some 20 microseconds a match. Same results otherwise,
-/// including the step past an empty match.
+/// `pattern.finditer(text)` with all groups.
 pub(crate) fn captures_all(re: &Re, text: &str) -> Vec<Caps> {
-    let mut locs = re.raw().capture_locations();
-    let mut out = Vec::new();
-    captures_each(re, text, &mut locs, |c| {
-        out.push(c);
-        true
-    });
-    out
+    re.captures_all(text)
 }
 
 /// The matches of `finditer`, in order, handed to `f` until it returns
-/// false, with capture locations the caller can reuse across calls.
-pub(crate) fn captures_each(
-    re: &Re,
-    text: &str,
-    locs: &mut CaptureLocations,
-    mut f: impl FnMut(Caps) -> bool,
-) {
-    let raw = re.raw();
-    let mut last_end = 0;
-    let mut last_match: Option<usize> = None;
-    while last_end <= text.len() {
-        match raw.captures_read_at(locs, text.as_bytes(), last_end) {
-            Ok(Some(_)) => {}
-            _ => break,
-        }
-        let spans: Vec<Option<Span>> = (0..locs.len())
-            .map(|i| locs.get(i).map(|(s, e)| Span { start: s, end: e }))
-            .collect();
-        let whole = spans[0].expect("group 0");
-        if whole.start == whole.end {
-            last_end = whole.end + crate::text::char_at(text, whole.end).map_or(1, char::len_utf8);
-            if Some(whole.end) == last_match {
-                continue;
-            }
-        } else {
-            last_end = whole.end;
-        }
-        last_match = Some(whole.end);
-        if !f(Caps { spans }) {
-            break;
-        }
-    }
+/// false.
+pub(crate) fn captures_each(re: &Re, text: &str, f: impl FnMut(Caps) -> bool) {
+    re.captures_each(text, f)
 }
 
 /// `_LITERAL_BLOCKS`: the closing tag of each block the engine keeps whole.

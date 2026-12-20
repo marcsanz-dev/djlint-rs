@@ -64,10 +64,10 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
                         let close_label = label_re.match_start(tag);
                         let open_tag = &html[open_match.start..open_match.end];
                         let open_label = label_re.match_start(open_tag);
-                        if let (Some(cl), Some(ol)) = (close_label, open_label) {
-                            if cl.text(tag, 1) != ol.text(open_tag, 1) {
-                                errors.push(error(rule, doc, m, mismatch));
-                            }
+                        if let (Some(cl), Some(ol)) = (close_label, open_label)
+                            && cl.text(tag, 1) != ol.text(open_tag, 1)
+                        {
+                            errors.push(error(rule, doc, m, mismatch));
                         }
                     }
                 }

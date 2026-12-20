@@ -37,14 +37,6 @@ impl<'a> Lines<'a> {
         }
     }
 
-    pub fn len(&self) -> usize {
-        self.spans.len()
-    }
-
-    pub fn spans(&self) -> &[(usize, usize)] {
-        &self.spans
-    }
-
     /// The 1-based line and the 0-based character column of a byte offset,
     /// as djLint's `get_line` gives them.
     pub fn position(&self, offset: usize) -> Position {

@@ -258,6 +258,7 @@ pub fn module_str(rule: &str, name: &str) -> &'static str {
 }
 
 /// A string from `const.py`, such as `const_str("SKIP_TEMPLATE_TAG")`.
+#[allow(dead_code)] // part of the porting API (docs/PORTING.md)
 pub fn const_str(name: &str) -> &'static str {
     RAW.constants
         .get(name)

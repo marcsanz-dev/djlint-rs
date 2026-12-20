@@ -24,6 +24,7 @@ pub struct LintError {
 /// most once.
 pub struct Doc<'a> {
     pub html: &'a str,
+    #[allow(dead_code)] // part of the porting API (docs/PORTING.md)
     pub filepath: &'a str,
     pub config: &'a Config,
     pub lines: Lines<'a>,
@@ -151,6 +152,7 @@ impl<'a> Doc<'a> {
     }
 
     /// `ends_inside_html_attribute`.
+    #[allow(dead_code)] // part of the porting API (docs/PORTING.md)
     pub fn ends_inside_html_attribute(&self, m: Span) -> bool {
         self.inside_html_attribute(Span {
             start: m.end.saturating_sub(1),
@@ -202,13 +204,13 @@ impl<'a> Doc<'a> {
             raw.sort();
             let mut merged: Vec<(usize, usize)> = Vec::new();
             for (start, end) in raw {
-                if let Some(last) = merged.last_mut() {
-                    if start <= last.1 {
-                        if end > last.1 {
-                            last.1 = end;
-                        }
-                        continue;
+                if let Some(last) = merged.last_mut()
+                    && start <= last.1
+                {
+                    if end > last.1 {
+                        last.1 = end;
                     }
+                    continue;
                 }
                 merged.push((start, end));
             }
@@ -360,6 +362,7 @@ pub fn lint(html: &str, filepath: &str, config: &Config) -> Vec<LintError> {
         if trace {
             eprintln!("rule {}", rule.name);
         }
+        let started = profile::start();
         match &rule.kind {
             RuleKind::Module(module) => {
                 for mut e in rules::run(module, rule, &doc) {
@@ -379,6 +382,7 @@ pub fn lint(html: &str, filepath: &str, config: &Config) -> Vec<LintError> {
                 }
             }
         }
+        profile::stop(&rule.name, started);
     }
 
     let mut seen: HashSet<(String, Position, String, String)> = HashSet::new();
@@ -424,5 +428,40 @@ fn without_trailing_space(doc: &Doc, e: LintError) -> LintError {
     LintError {
         end: Some(doc.pos(start + trimmed.len())),
         ..e
+    }
+}
+
+/// Time spent per rule over the whole run, printed to stderr at exit when
+/// DJLINT_RS_PROFILE is set: a tool to find slow rules.
+pub mod profile {
+    use std::collections::HashMap;
+    use std::sync::{LazyLock, Mutex};
+    use std::time::{Duration, Instant};
+
+    static ENABLED: LazyLock<bool> =
+        LazyLock::new(|| std::env::var_os("DJLINT_RS_PROFILE").is_some());
+    static TOTALS: LazyLock<Mutex<HashMap<String, Duration>>> = LazyLock::new(Default::default);
+
+    pub fn start() -> Option<Instant> {
+        ENABLED.then(Instant::now)
+    }
+
+    pub fn stop(rule: &str, started: Option<Instant>) {
+        if let Some(started) = started {
+            let mut totals = TOTALS.lock().unwrap();
+            *totals.entry(rule.to_string()).or_default() += started.elapsed();
+        }
+    }
+
+    pub fn report() {
+        if !*ENABLED {
+            return;
+        }
+        let totals = TOTALS.lock().unwrap();
+        let mut rows: Vec<_> = totals.iter().collect();
+        rows.sort_by(|a, b| b.1.cmp(a.1));
+        for (rule, time) in rows {
+            eprintln!("{rule:6} {:10.2} ms", time.as_secs_f64() * 1000.0);
+        }
     }
 }

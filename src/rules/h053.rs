@@ -302,7 +302,7 @@ fn captures_between(re: &Re, text: &str, pos: usize, endpos: usize) -> Vec<Caps>
 }
 
 /// `_ids`: the literal, non-empty id values written between two offsets.
-fn ids<'h>(html: &'h str, name_end: usize, attributes_end: usize) -> Vec<(Span, &'h str)> {
+fn ids(html: &str, name_end: usize, attributes_end: usize) -> Vec<(Span, &str)> {
     let re = module_re("H053", "_ATTRIBUTE_PATTERN");
     let attribute = re.group_index("attribute").expect("H053 attribute group");
     let groups = ["dq", "sq", "uq"].map(|g| re.group_index(g).expect("H053 value group"));

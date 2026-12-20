@@ -64,7 +64,6 @@ pub struct CliOptions {
 pub struct Config {
     pub project_root: PathBuf,
     pub profile: String,
-    pub lint_profile: String,
     pub extension: String,
     pub exclude_pattern: Re,
     pub use_gitignore: bool,
@@ -489,7 +488,6 @@ impl Config {
         Ok(Config {
             project_root,
             profile,
-            lint_profile,
             extension,
             exclude_pattern,
             use_gitignore: cli.use_gitignore || setting_bool(&settings, "use_gitignore")?,

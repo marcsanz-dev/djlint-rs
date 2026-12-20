@@ -66,7 +66,47 @@ fn has_extension(path: &Path, extension: &str) -> bool {
     }
 }
 
+/// djLint's `load_gitignore`: the .gitignore in the project root, if any.
+fn load_gitignore(config: &Config) -> Option<ignore::gitignore::Gitignore> {
+    if !config.use_gitignore {
+        return None;
+    }
+    let mut builder = ignore::gitignore::GitignoreBuilder::new(&config.project_root);
+    let file = config.project_root.join(".gitignore");
+    if file.is_file()
+        && let Some(error) = builder.add(&file)
+    {
+        eprintln!("Could not parse {}: {error}", file.display());
+    }
+    builder.build().ok()
+}
+
+/// `_gitignore_match`: paths outside the project never match.
+fn gitignore_match(
+    gitignore: Option<&ignore::gitignore::Gitignore>,
+    config: &Config,
+    path: &Path,
+) -> bool {
+    let Some(gitignore) = gitignore else {
+        return false;
+    };
+    let Ok(rel) = path.strip_prefix(&config.project_root) else {
+        return false;
+    };
+    if rel.as_os_str().is_empty() {
+        return false;
+    }
+    gitignore
+        .matched_path_or_any_parents(rel, false)
+        .is_ignore()
+}
+
 pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
+    let gitignore = load_gitignore(config);
+    let gitignore = gitignore.as_ref();
+    let skip = |path: &Path, root: &Path| {
+        exclude_match(config, path, root) || gitignore_match(gitignore, config, path)
+    };
     let mut paths: Vec<PathBuf> = Vec::new();
     let mut seen = std::collections::HashSet::new();
     let mut excluded = false;
@@ -77,8 +117,8 @@ pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
             .map(strip_verbatim)
             .unwrap_or_else(|_| normalize(item));
         let (candidates, exclude_root): (Vec<PathBuf>, PathBuf) = if normalized.is_file() {
-            if exclude_match(config, &normalize(item), &config.project_root)
-                || exclude_match(config, &normalized, &config.project_root)
+            if skip(&normalize(item), &config.project_root)
+                || skip(&normalized, &config.project_root)
             {
                 excluded = true;
                 continue;
@@ -100,7 +140,7 @@ pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
             if seen.contains(&candidate) {
                 continue;
             }
-            if exclude_match(config, &candidate, &exclude_root) {
+            if skip(&candidate, &exclude_root) {
                 excluded = true;
             } else if candidate.is_file() {
                 seen.insert(candidate.clone());
@@ -114,20 +154,20 @@ pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
 /// `canonicalize` on Windows returns `\\?\C:\...`; djLint shows `C:\...`.
 fn strip_verbatim(path: PathBuf) -> PathBuf {
     let s = path.to_string_lossy();
-    if let Some(rest) = s.strip_prefix(r"\\?\") {
-        if !rest.starts_with("UNC\\") {
-            return PathBuf::from(rest);
-        }
+    if let Some(rest) = s.strip_prefix(r"\\?\")
+        && !rest.starts_with("UNC\\")
+    {
+        return PathBuf::from(rest);
     }
     path
 }
 
 /// `build_relative_path`.
 pub fn relative_path(path: &Path, project_root: &Path) -> String {
-    if path != project_root {
-        if let Ok(rel) = path.strip_prefix(project_root) {
-            return rel.to_string_lossy().into_owned();
-        }
+    if path != project_root
+        && let Ok(rel) = path.strip_prefix(project_root)
+    {
+        return rel.to_string_lossy().into_owned();
     }
     path.to_string_lossy().into_owned()
 }

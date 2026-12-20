@@ -1,5 +1,10 @@
 //! djlint-rs: a fast, drop-in port of djLint's linter.
 
+/// mimalloc scales across threads far better than the system allocator,
+/// which matters with every file linted on its own thread.
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 mod config;
 mod discover;
 mod engine;
@@ -116,6 +121,10 @@ struct Cli {
     /// List the djLint rules this build does not implement yet.
     #[arg(long)]
     list_unported: bool,
+
+    /// Print the version of djLint whose findings this build reproduces.
+    #[arg(long, hide = true)]
+    djlint_version: bool,
 }
 
 fn lint_file(path: &PathBuf, config: &Config) -> Result<Vec<LintError>, String> {
@@ -129,12 +138,16 @@ fn lint_file(path: &PathBuf, config: &Config) -> Result<Vec<LintError>, String> 
 fn main() -> ExitCode {
     let cli = Cli::parse();
 
+    if cli.djlint_version {
+        println!("{}", DATA_SET.djlint_version);
+        return ExitCode::SUCCESS;
+    }
     if cli.list_unported {
         for rule in &DATA_SET.rules {
-            if let RuleKind::Module(module) = &rule.kind {
-                if !rules::is_ported(module) {
-                    println!("{} {}", rule.name, rule.message);
-                }
+            if let RuleKind::Module(module) = &rule.kind
+                && !rules::is_ported(module)
+            {
+                println!("{} {}", rule.name, rule.message);
             }
         }
         return ExitCode::SUCCESS;
@@ -179,6 +192,13 @@ fn main() -> ExitCode {
         }
     };
 
+    if !config.custom_blocks.is_empty() || !config.custom_html.is_empty() {
+        eprintln!(
+            "Warning: custom_blocks and custom_html are not supported yet; \
+             findings may differ from djLint's."
+        );
+    }
+
     let src = discover::get_src(&cli.src, &config);
     if src.paths.is_empty() {
         let mut message = "No files to check! 😢".to_string();
@@ -196,6 +216,7 @@ fn main() -> ExitCode {
     if !config.quiet {
         println!();
     }
+    let _report = ProfileReport;
 
     let outcomes: Vec<(PathBuf, Result<Vec<LintError>, String>)> = src
         .paths
@@ -229,5 +250,14 @@ fn main() -> ExitCode {
         ExitCode::from(1)
     } else {
         ExitCode::SUCCESS
+    }
+}
+
+/// Prints the per-rule profile when main returns.
+struct ProfileReport;
+
+impl Drop for ProfileReport {
+    fn drop(&mut self) {
+        engine::profile::report();
     }
 }

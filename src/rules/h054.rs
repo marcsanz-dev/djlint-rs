@@ -155,10 +155,11 @@ fn attributes(profile: &str, area: &str) -> Vec<(String, Option<String>)> {
 fn unquote(value: &str) -> &str {
     let mut value = py_strip(value);
     let mut chars = value.chars();
-    if let (Some(first), Some(last)) = (chars.next(), chars.next_back()) {
-        if (first == '"' || first == '\'') && last == first {
-            value = &value[1..value.len() - 1];
-        }
+    if let (Some(first), Some(last)) = (chars.next(), chars.next_back())
+        && (first == '"' || first == '\'')
+        && last == first
+    {
+        value = &value[1..value.len() - 1];
     }
     py_strip(value)
 }

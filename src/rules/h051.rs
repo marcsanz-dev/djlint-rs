@@ -3,34 +3,12 @@
 //! A value holding template syntax is unknowable and is left alone, and so
 //! is a binding written by a framework, as in `:role` or `[attr.role]`.
 
-use std::sync::LazyLock;
-
 use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, const_set, module_re};
-use crate::re::{Re, Span};
+use crate::re::Span;
 use crate::text::take_chars;
 
 pub const PORTED: bool = true;
-
-/// `_ROLE_ATTRIBUTE_PATTERN.match(html, pos, endpos)` needs a match that
-/// starts exactly at `pos`. Searching and checking the start would retry
-/// from every later offset when the match fails there, which is quadratic,
-/// so the exported pattern is compiled once more behind `\G`, which PCRE2
-/// reads as anchored at the starting offset.
-static ROLE_ATTRIBUTE_ANCHORED: LazyLock<Re> = LazyLock::new(|| {
-    let data: serde_json::Value =
-        serde_json::from_str(include_str!("../../data/djlint_patterns.json")).expect("djLint data");
-    let raw = &data["rule_modules"]["H051"]["patterns"]["_ROLE_ATTRIBUTE_PATTERN"];
-    let pattern = raw["pattern"].as_str().expect("H051 pattern string");
-    let flags = raw["flags"].as_u64().expect("H051 pattern flags") as u32;
-    // a newline would end a trailing comment, but only in verbose mode
-    let close = if flags & crate::re::flags::X != 0 {
-        "\n)"
-    } else {
-        ")"
-    };
-    Re::new(&format!("\\G(?:{pattern}{close}"), flags).expect("anchored H051 pattern compiles")
-});
 
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let html = doc.html;
@@ -49,7 +27,12 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             continue;
         }
 
-        let Some(caps) = ROLE_ATTRIBUTE_ANCHORED.captures_at(bounded, token.name_end) else {
+        // `_ROLE_ATTRIBUTE_PATTERN.match(html, name_end, attributes_end)`
+        let Some(caps) = module_re("H051", "_ROLE_ATTRIBUTE_PATTERN").match_at(
+            html,
+            token.name_end,
+            token.attributes_end,
+        ) else {
             continue;
         };
         if caps.whole().start != token.name_end {
@@ -100,9 +83,10 @@ mod tests {
     fn anchored_pattern_starts_at_the_offset() {
         let text = r#"<div title="role=x" class="a">"#;
         // from the attribute area, the role= inside the title is a value
-        assert!(ROLE_ATTRIBUTE_ANCHORED.captures_at(text, 4).is_none());
+        let anchored = module_re("H051", "_ROLE_ATTRIBUTE_PATTERN");
+        assert!(anchored.match_at(text, 4, text.len()).is_none());
         let text = r#"<div class="a" role="buton">"#;
-        let caps = ROLE_ATTRIBUTE_ANCHORED.captures_at(text, 4).unwrap();
+        let caps = anchored.match_at(text, 4, text.len()).unwrap();
         assert_eq!(caps.text(text, 2), Some("buton"));
     }
 }

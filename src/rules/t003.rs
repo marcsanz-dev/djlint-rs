@@ -25,10 +25,10 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             continue;
         }
         if name.is_none() {
-            if let Some(open) = open_blocks.pop() {
-                if !html[open.end..m.start].contains('\n') {
-                    continue;
-                }
+            if let Some(open) = open_blocks.pop()
+                && !html[open.end..m.start].contains('\n')
+            {
+                continue;
             }
             errors.push(doc.error(rule, m, doc.match_text(m)));
             continue;

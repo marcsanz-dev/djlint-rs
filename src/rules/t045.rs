@@ -9,8 +9,6 @@
 
 use std::sync::OnceLock;
 
-use pcre2::bytes::CaptureLocations;
-
 use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, module_re, module_set, module_str};
 use crate::re::Span;
@@ -103,7 +101,7 @@ fn is_conditional_comment(body: &str) -> bool {
         && module_re("T045", "_CONDITIONAL_CLOSING_PATTERN").is_match(body)
 }
 
-fn holds_statement(profile: &str, body: &str, locs: &mut CaptureLocations) -> bool {
+fn holds_statement(profile: &str, body: &str) -> bool {
     let reads_statements =
         !module_set("T045", "_PROFILES_WITHOUT_STATEMENT_TAGS").contains(profile);
     let reads_go_keywords = module_set("T045", "_GOLANG_PROFILES").contains(profile);
@@ -121,7 +119,7 @@ fn holds_statement(profile: &str, body: &str, locs: &mut CaptureLocations) -> bo
         g.and_then(|g| c.get(g)).is_some_and(|s| s.end > s.start)
     };
     let mut holds = false;
-    super::t043::captures_each(re, body, locs, |c| {
+    super::t043::captures_each(re, body, |c| {
         let start = c.whole().start as isize;
         if present(&c, statement) {
             if reads_statements && start < last_statement_closing {
@@ -142,11 +140,10 @@ fn holds_statement(profile: &str, body: &str, locs: &mut CaptureLocations) -> bo
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let html = doc.html;
     let mut ignored_blocks: Option<Vec<Span>> = None;
-    let mut locs = module_re("T045", "_BODY_PATTERN").raw().capture_locations();
     let mut errors = Vec::new();
     for comment in html_comments(html) {
         let body = &html[comment.body_start..comment.body_end];
-        if !holds_statement(&doc.config.profile, body, &mut locs) || is_conditional_comment(body) {
+        if !holds_statement(&doc.config.profile, body) || is_conditional_comment(body) {
             continue;
         }
         let m = Span {
