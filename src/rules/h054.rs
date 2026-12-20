@@ -6,113 +6,18 @@
 //! writes could be hidden, so it is left alone.
 
 use std::collections::HashMap;
-use std::sync::{LazyLock, OnceLock};
 
 use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, const_set, module_re, module_set, profile_re};
-use crate::re::{Caps, Re, Span, flags};
+use crate::re::{Caps, Span};
 use crate::text::py_strip;
 
 pub const PORTED: bool = true;
 
-// ---------------------------------------------------------------------------
-// `config.attribute_pattern.finditer(text)` as Python runs it.
-//
-// After an empty match at p, Python looks for a non-empty match starting at
-// p before moving on to p + 1, so `{{!-- x --}}` after the empty match the
-// pattern finds in front of it is read whole by the template alternative.
-// `Re::captures_all` (like the pcre2 crate's iterators) skips straight to
-// p + 1 and reads `!--` as a name. The retry is a second compile of the
-// exported pattern, anchored at the offset and refusing to end there.
-// H047 and H048 read attribute_pattern too and use this as well.
-
-static EXPORTED: LazyLock<serde_json::Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../data/djlint_patterns.json")).expect("djLint data")
-});
-
-static NON_EMPTY_AT_START: LazyLock<HashMap<String, OnceLock<Re>>> = LazyLock::new(|| {
-    EXPORTED["profile_patterns"]
-        .as_object()
-        .expect("profile patterns")
-        .keys()
-        .map(|profile| (profile.clone(), OnceLock::new()))
-        .collect()
-});
-
-/// The profile's attribute_pattern, matching only at the starting offset
-/// and only a non-empty text.
-fn non_empty_at_start(profile: &str) -> &'static Re {
-    let cell = NON_EMPTY_AT_START
-        .get(profile)
-        .unwrap_or_else(|| panic!("no profile {profile}"));
-    cell.get_or_init(|| {
-        let raw = &EXPORTED["profile_patterns"][profile]["attribute_pattern"];
-        let pattern = raw["pattern"].as_str().expect("attribute_pattern string");
-        let py_flags = raw["flags"].as_u64().expect("attribute_pattern flags") as u32;
-        let flags = py_flags & (flags::I | flags::M | flags::S | flags::X);
-        // the newline ends a trailing comment in verbose mode
-        Re::new(&format!("\\G(?:{pattern}\n)(?!\\G)"), flags)
-            .expect("anchored attribute_pattern compiles")
-    })
-}
-
-/// The text with each "{" that no closing delimiter follows written as
-/// "\0", which attribute_pattern reads exactly as it reads that "{".
-///
-/// Every alternative of the pattern that reads a "{" as more than an
-/// ordinary character opens a template tag, and needs a "}}", "%}" or "#}"
-/// written at least two characters on; otherwise "{" counts only for
-/// `[^"]`, `[^']`, `.` and `[\s\S]`, which take "\0" too, and as a
-/// character a name cannot hold, which "\0" is not either. So the matches
-/// are the same, but a long run of "{" that never closes no longer makes
-/// PCRE2 search the rest of the text for a closer from every brace and give
-/// up at its match limit, as `type="{{{{...` would; Python's `regex` has no
-/// such limit.
-fn defuse_unclosed_openers(text: &str) -> std::borrow::Cow<'_, str> {
-    let last_closer = ["}}", "%}", "#}"]
-        .iter()
-        .filter_map(|c| text.rfind(c))
-        .max();
-    // a "{" at p opens a tag only if a closer starts at p + 2 or later
-    let from = last_closer.map_or(0, |l| l.saturating_sub(1));
-    let Some(first) = text.get(from..).and_then(|t| t.find('{')).map(|i| i + from) else {
-        return std::borrow::Cow::Borrowed(text);
-    };
-    let mut bytes = text.as_bytes().to_vec();
-    for b in &mut bytes[first..] {
-        if *b == b'{' {
-            *b = 0;
-        }
-    }
-    std::borrow::Cow::Owned(String::from_utf8(bytes).expect("only ASCII bytes were replaced"))
-}
-
-/// `config.attribute_pattern.finditer(text)`, with all groups. The spans
-/// index `text`.
+/// `config.attribute_pattern.finditer(text)`, with all groups. H047 and
+/// H048 read attributes this way too.
 pub(super) fn attribute_captures(profile: &str, text: &str) -> Vec<Caps> {
-    let re = profile_re(profile, "attribute_pattern");
-    let defused = defuse_unclosed_openers(text);
-    let text = defused.as_ref();
-    let mut out = Vec::new();
-    let mut position = 0;
-    while position <= text.len() {
-        let Some(caps) = re.captures_at(text, position) else {
-            break;
-        };
-        let whole = caps.whole();
-        out.push(caps);
-        if whole.start < whole.end {
-            position = whole.end;
-            continue;
-        }
-        if let Some(retry) = non_empty_at_start(profile).captures_at(text, whole.end) {
-            position = retry.whole().end;
-            out.push(retry);
-            continue;
-        }
-        position = whole.end + crate::text::char_at(text, whole.end).map_or(1, char::len_utf8);
-    }
-    out
+    profile_re(profile, "attribute_pattern").captures_all(text)
 }
 
 /// `_written`: the attribute area without its comments and the statement
@@ -342,8 +247,6 @@ mod tests {
         assert_eq!(attributes.len(), 2);
         assert_eq!(attributes[0].0, "type");
         assert!(attributes[0].1.as_deref().unwrap().starts_with("\"{{{"));
-        assert_eq!(defuse_unclosed_openers("{{ a }} {{"), "{{ a }} \0\0");
-        assert_eq!(defuse_unclosed_openers("{%}"), "\0%}");
     }
 
     #[test]

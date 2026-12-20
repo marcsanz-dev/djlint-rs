@@ -174,7 +174,7 @@ dependencies = [
  "clap",
  "ignore",
  "mimalloc",
- "pcre2",
+ "pcre2-sys",
  "rayon",
  "serde",
  "serde_json",
@@ -325,17 +325,6 @@ name = "once_cell_polyfill"
 version = "1.70.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
-
-[[package]]
-name = "pcre2"
-version = "0.2.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9e970b0fcce0c7ee6ef662744ff711f21ccd6f11b7cf03cd187a80e89797fc67"
-dependencies = [
- "libc",
- "log",
- "pcre2-sys",
-]
 
 [[package]]
 name = "pcre2-sys"

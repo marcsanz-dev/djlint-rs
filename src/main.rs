@@ -11,6 +11,7 @@ mod engine;
 mod helpers;
 mod output;
 mod patterns;
+mod pcre;
 mod re;
 mod rules;
 mod text;

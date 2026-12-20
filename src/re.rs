@@ -1,17 +1,17 @@
-//! A thin wrapper over PCRE2 that reads Python `regex` flags.
+//! Python-flavoured regular expressions on PCRE2.
 //!
-//! djLint's patterns are written for Python's `regex` module. PCRE2 supports
+//! djLint's patterns are written for Python's `regex` module. PCRE2 reads
 //! the same extended syntax they rely on (lookbehind, possessive
 //! quantifiers, atomic groups, `\K`, `(*SKIP)(*FAIL)`, conditionals), so the
-//! pattern strings are used as they are, with the flags translated.
+//! pattern strings are used as they are, with Python's flags translated and
+//! the few constructs that differ rewritten (`fix_pattern`). Iteration
+//! follows Python's `finditer` exactly, empty matches included.
 
-use anyhow::{Context, Result};
-use std::cell::RefCell;
-use std::collections::HashMap;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU64, Ordering};
 
-use pcre2::bytes::{CaptureLocations, Regex, RegexBuilder};
+use anyhow::{Result, anyhow};
+
+use crate::pcre::{Code, options};
 
 /// Python `re`/`regex` flag values.
 pub mod flags {
@@ -22,16 +22,14 @@ pub mod flags {
 }
 
 pub struct Re {
-    inner: Regex,
+    code: Code,
     /// The pattern as djLint wrote it, before `fix_pattern`.
     source: String,
     py_flags: u32,
     /// `\G(?:pattern)`: matches only where the search starts (`re.match`).
-    anchored: OnceLock<Regex>,
+    anchored: OnceLock<Code>,
     /// `\G(?:pattern)(?!\G)`: as `anchored`, and never empty.
-    anchored_nonempty: OnceLock<Regex>,
-    /// Keys this regex's capture buffers in each thread's cache.
-    id: u64,
+    anchored_nonempty: OnceLock<Code>,
 }
 
 /// A match as byte offsets into the text it was found in.
@@ -71,16 +69,67 @@ impl Caps {
     }
 }
 
+fn compile(pattern: &str, py_flags: u32) -> Result<Code> {
+    let mut opts = 0;
+    if py_flags & flags::I != 0 {
+        opts |= options::CASELESS;
+    }
+    if py_flags & flags::M != 0 {
+        opts |= options::MULTILINE;
+    }
+    if py_flags & flags::S != 0 {
+        opts |= options::DOTALL;
+    }
+    if py_flags & flags::X != 0 {
+        opts |= options::EXTENDED;
+    }
+    Code::compile(pattern, opts).map_err(|e| anyhow!("compiling pattern {pattern:?}: {e}"))
+}
+
+/// A search that fails with an error (not "no match") is reported once per
+/// run on stderr and treated as no match, as there is no better answer.
+fn search<T>(code: &Code, text: &str, start: usize, read: impl FnOnce(&[usize]) -> T) -> Option<T> {
+    match code.search(text, start, read) {
+        Ok(found) => found,
+        Err(error) => {
+            static REPORTED: std::sync::Once = std::sync::Once::new();
+            REPORTED.call_once(|| {
+                eprintln!("djlint-rs: {error}; a pattern was treated as not matching.")
+            });
+            None
+        }
+    }
+}
+
+fn span_of(ovector: &[usize]) -> Span {
+    Span {
+        start: ovector[0],
+        end: ovector[1],
+    }
+}
+
+fn caps_of(ovector: &[usize]) -> Caps {
+    Caps {
+        spans: ovector
+            .chunks_exact(2)
+            .map(|pair| {
+                (pair[0] != usize::MAX).then(|| Span {
+                    start: pair[0],
+                    end: pair[1],
+                })
+            })
+            .collect(),
+    }
+}
+
 impl Re {
     pub fn new(pattern: &str, py_flags: u32) -> Result<Re> {
-        let inner = build(&fix_pattern(pattern), py_flags)?;
         Ok(Re {
-            inner,
+            code: compile(&fix_pattern(pattern), py_flags)?,
             source: pattern.to_string(),
             py_flags,
             anchored: OnceLock::new(),
             anchored_nonempty: OnceLock::new(),
-            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
         })
     }
 
@@ -96,21 +145,21 @@ impl Re {
         self.py_flags
     }
 
-    fn anchored(&self, nonempty: bool) -> &Regex {
+    fn anchored(&self, nonempty: bool) -> &Code {
         let cell = if nonempty {
             &self.anchored_nonempty
         } else {
             &self.anchored
         };
-        // In a verbose pattern a newline ends a trailing comment; elsewhere
-        // it would be a literal. The group keeps the numbering and the
-        // scope of inline flags.
-        let verbose =
-            self.py_flags & flags::X != 0 || leading_inline_flags(&self.source).contains('x');
-        let end = if verbose { "\n)" } else { ")" };
-        let tail = if nonempty { "(?!\\G)" } else { "" };
         cell.get_or_init(|| {
-            build(
+            // In a verbose pattern a newline ends a trailing comment;
+            // elsewhere it would be a literal. The group keeps the
+            // numbering and the scope of inline flags.
+            let verbose =
+                self.py_flags & flags::X != 0 || leading_inline_flags(&self.source).contains('x');
+            let end = if verbose { "\n)" } else { ")" };
+            let tail = if nonempty { "(?!\\G)" } else { "" };
+            compile(
                 &format!("\\G(?:{}{end}{tail}", fix_pattern(&self.source)),
                 self.py_flags,
             )
@@ -121,82 +170,58 @@ impl Re {
     /// `pattern.match(text, pos, endpos)`: a match starting exactly at
     /// `pos`, in `text[..endpos]`. Lookbehinds still see the text before
     /// `pos`.
-    #[allow(dead_code)] // part of the porting API (docs/PORTING.md)
     pub fn match_at(&self, text: &str, pos: usize, endpos: usize) -> Option<Caps> {
-        let anchored = self.anchored(false);
-        self.with_locations(|locs| read_caps(anchored, locs, &text[..endpos], pos))
+        search(self.anchored(false), &text[..endpos], pos, caps_of)
     }
 
-    /// Run `f` with this thread's capture buffer for this regex. Making a
-    /// buffer sets up a JIT stack, which costs more than most matches, and
-    /// a buffer shared between threads would need a lock on every match.
-    /// The anchored copies have the same groups, so one buffer serves all
-    /// three regexes.
-    fn with_locations<T>(&self, f: impl FnOnce(&mut CaptureLocations) -> T) -> T {
-        // Taken out while in use, so a nested call cannot borrow it twice.
-        let taken = LOCATIONS.with(|cache| cache.borrow_mut().remove(&self.id));
-        let mut locs = taken.unwrap_or_else(|| self.inner.capture_locations());
-        let out = f(&mut locs);
-        LOCATIONS.with(|cache| cache.borrow_mut().insert(self.id, locs));
+    /// Like `match_at` on the whole text, with the span only.
+    pub fn match_span_at(&self, text: &str, pos: usize) -> Option<Span> {
+        search(self.anchored(false), text, pos, span_of)
+    }
+
+    /// Whether the pattern matches at the very start of `text` (`re.match`).
+    pub fn match_start(&self, text: &str) -> Option<Span> {
+        self.match_span_at(text, 0)
+    }
+
+    /// The first match at or after `start` (`pattern.search(text, start)`).
+    pub fn find_at(&self, text: &str, start: usize) -> Option<Span> {
+        search(&self.code, text, start, span_of)
+    }
+
+    /// `pattern.search(text, start)` with all groups.
+    pub fn captures_at(&self, text: &str, start: usize) -> Option<Caps> {
+        search(&self.code, text, start, caps_of)
+    }
+
+    pub fn is_match(&self, text: &str) -> bool {
+        self.find_at(text, 0).is_some()
+    }
+
+    /// Every non-overlapping match, as `finditer` gives them.
+    pub fn find_iter<'a>(&'a self, text: &'a str) -> impl Iterator<Item = Span> + 'a {
+        let mut out = Vec::new();
+        self.finditer_each(text, span_of, |m| {
+            out.push(m);
+            true
+        });
+        out.into_iter()
+    }
+
+    /// Every match with all its groups, as `finditer` gives them.
+    pub fn captures_all(&self, text: &str) -> Vec<Caps> {
+        let mut out = Vec::new();
+        self.captures_each(text, |c| {
+            out.push(c);
+            true
+        });
         out
     }
 
-    /// Like `match_at`, with the span only.
-    #[allow(dead_code)] // part of the porting API (docs/PORTING.md)
-    pub fn match_span_at(&self, text: &str, pos: usize) -> Option<Span> {
-        let anchored = self.anchored(false);
-        self.with_locations(|locs| read_span(anchored, locs, text, pos))
-    }
-}
-
-fn build(pattern: &str, py_flags: u32) -> Result<Regex> {
-    RegexBuilder::new()
-        .utf(true)
-        .ucp(true)
-        .jit_if_available(true)
-        .max_jit_stack_size(Some(64 * 1024 * 1024))
-        .caseless(py_flags & flags::I != 0)
-        .multi_line(py_flags & flags::M != 0)
-        .dotall(py_flags & flags::S != 0)
-        .extended(py_flags & flags::X != 0)
-        .build(pattern)
-        .with_context(|| format!("compiling pattern {pattern:?}"))
-}
-
-static NEXT_ID: AtomicU64 = AtomicU64::new(0);
-
-thread_local! {
-    static LOCATIONS: RefCell<HashMap<u64, CaptureLocations>> = RefCell::new(HashMap::new());
-}
-
-fn read_span(re: &Regex, locs: &mut CaptureLocations, text: &str, start: usize) -> Option<Span> {
-    let m = re
-        .captures_read_at(locs, text.as_bytes(), start)
-        .ok()
-        .flatten()?;
-    Some(Span {
-        start: m.start(),
-        end: m.end(),
-    })
-}
-
-fn read_caps(re: &Regex, locs: &mut CaptureLocations, text: &str, start: usize) -> Option<Caps> {
-    re.captures_read_at(locs, text.as_bytes(), start)
-        .ok()
-        .flatten()?;
-    let spans = (0..locs.len())
-        .map(|i| locs.get(i).map(|(s, e)| Span { start: s, end: e }))
-        .collect();
-    Some(Caps { spans })
-}
-
-impl Re {
-    /// Every non-overlapping match, as `finditer` gives them.
-    pub fn find_iter<'a>(&'a self, text: &'a str) -> impl Iterator<Item = Span> + 'a {
-        self.with_locations(|locs| {
-            self.finditer(text, |re, text, at| read_span(re, locs, text, at))
-        })
-        .into_iter()
+    /// The matches of `finditer` with all their groups, handed to `f` in
+    /// order until it returns false.
+    pub fn captures_each(&self, text: &str, f: impl FnMut(Caps) -> bool) {
+        self.finditer_each(text, caps_of, f)
     }
 
     /// Every match with the span of one capture group (if it took part).
@@ -213,43 +238,23 @@ impl Re {
     /// Python's `finditer` loop. After an empty match at `p`, Python tries
     /// a non-empty match starting at `p` before it moves on one character;
     /// an empty match right after a non-empty one is kept.
-    fn finditer<T>(
+    fn finditer_each<T: HasSpan>(
         &self,
         text: &str,
-        search: impl FnMut(&Regex, &str, usize) -> Option<T>,
-    ) -> Vec<T>
-    where
-        T: HasSpan,
-    {
-        let mut out = Vec::new();
-        self.finditer_each(text, search, |m| {
-            out.push(m);
-            true
-        });
-        out
-    }
-
-    /// The `finditer` loop, handing each match to `sink` until it returns
-    /// false.
-    fn finditer_each<T>(
-        &self,
-        text: &str,
-        mut search: impl FnMut(&Regex, &str, usize) -> Option<T>,
+        read: fn(&[usize]) -> T,
         mut sink: impl FnMut(T) -> bool,
-    ) where
-        T: HasSpan,
-    {
+    ) {
         let mut pos = 0;
         let mut empty_at: Option<usize> = None;
         while pos <= text.len() {
             let found = match empty_at {
-                None => search(&self.inner, text, pos),
-                Some(p) => search(self.anchored(true), text, p).or_else(|| {
+                None => search(&self.code, text, pos, read),
+                Some(p) => search(self.anchored(true), text, p, read).or_else(|| {
                     let next = p + crate::text::char_at(text, p).map_or(1, char::len_utf8);
                     if next > text.len() {
                         None
                     } else {
-                        search(&self.inner, text, next)
+                        search(&self.code, text, next, read)
                     }
                 }),
             };
@@ -263,46 +268,12 @@ impl Re {
         }
     }
 
-    /// The matches of `finditer` with all their groups, handed to `f` in
-    /// order until it returns false.
-    pub fn captures_each(&self, text: &str, f: impl FnMut(Caps) -> bool) {
-        self.with_locations(|locs| {
-            self.finditer_each(text, |re, text, at| read_caps(re, locs, text, at), f)
-        })
-    }
-
-    /// The first match at or after `start`.
-    pub fn find_at(&self, text: &str, start: usize) -> Option<Span> {
-        self.with_locations(|locs| read_span(&self.inner, locs, text, start))
-    }
-
     /// The index of a named group.
     pub fn group_index(&self, name: &str) -> Option<usize> {
-        self.inner
-            .capture_names()
+        self.code
+            .names()
             .iter()
             .position(|n| n.as_deref() == Some(name))
-    }
-
-    /// `pattern.search(text, pos)` with all groups.
-    pub fn captures_at(&self, text: &str, start: usize) -> Option<Caps> {
-        self.with_locations(|locs| read_caps(&self.inner, locs, text, start))
-    }
-
-    /// Every match with all its groups, as `finditer` gives them.
-    pub fn captures_all(&self, text: &str) -> Vec<Caps> {
-        self.with_locations(|locs| {
-            self.finditer(text, |re, text, at| read_caps(re, locs, text, at))
-        })
-    }
-
-    pub fn is_match(&self, text: &str) -> bool {
-        self.find_at(text, 0).is_some()
-    }
-
-    /// Whether the pattern matches at the very start of `text` (`re.match`).
-    pub fn match_start(&self, text: &str) -> Option<Span> {
-        self.find_at(text, 0).filter(|s| s.start == 0)
     }
 }
 
