@@ -6,7 +6,9 @@
 //! pattern strings are used as they are, with the flags translated.
 
 use anyhow::{Context, Result};
-use pcre2::bytes::{Regex, RegexBuilder};
+use std::sync::{Mutex, OnceLock};
+
+use pcre2::bytes::{CaptureLocations, Regex, RegexBuilder};
 
 /// Python `re`/`regex` flag values.
 pub mod flags {
@@ -18,6 +20,16 @@ pub mod flags {
 
 pub struct Re {
     inner: Regex,
+    /// The pattern as djLint wrote it, before `fix_pattern`.
+    source: String,
+    py_flags: u32,
+    /// `\G(?:pattern)`: matches only where the search starts (`re.match`).
+    anchored: OnceLock<Regex>,
+    /// `\G(?:pattern)(?!\G)`: as `anchored`, and never empty.
+    anchored_nonempty: OnceLock<Regex>,
+    /// Capture buffers to reuse: making one sets up a JIT stack, which
+    /// costs far more than a typical match.
+    locations: Mutex<Vec<CaptureLocations>>,
 }
 
 /// A match as byte offsets into the text it was found in.
@@ -59,8 +71,73 @@ impl Caps {
 
 impl Re {
     pub fn new(pattern: &str, py_flags: u32) -> Result<Re> {
-        let pattern = fix_pattern(pattern);
-        let inner = RegexBuilder::new()
+        let inner = build(&fix_pattern(pattern), py_flags)?;
+        Ok(Re {
+            inner,
+            source: pattern.to_string(),
+            py_flags,
+            anchored: OnceLock::new(),
+            anchored_nonempty: OnceLock::new(),
+            locations: Mutex::new(Vec::new()),
+        })
+    }
+
+    /// The pattern as djLint wrote it.
+    pub fn pattern(&self) -> &str {
+        &self.source
+    }
+
+    /// The Python flags it was compiled with.
+    pub fn py_flags(&self) -> u32 {
+        self.py_flags
+    }
+
+    fn anchored(&self, nonempty: bool) -> &Regex {
+        let cell = if nonempty { &self.anchored_nonempty } else { &self.anchored };
+        // In a verbose pattern a newline ends a trailing comment; elsewhere
+        // it would be a literal. The group keeps the numbering and the
+        // scope of inline flags.
+        let verbose = self.py_flags & flags::X != 0 || leading_inline_flags(&self.source).contains('x');
+        let end = if verbose { "\n)" } else { ")" };
+        let tail = if nonempty { "(?!\\G)" } else { "" };
+        cell.get_or_init(|| {
+            build(&format!("\\G(?:{}{end}{tail}", fix_pattern(&self.source)), self.py_flags)
+                .expect("an anchored copy of a pattern that compiles")
+        })
+    }
+
+    /// `pattern.match(text, pos, endpos)`: a match starting exactly at
+    /// `pos`, in `text[..endpos]`. Lookbehinds still see the text before
+    /// `pos`.
+    pub fn match_at(&self, text: &str, pos: usize, endpos: usize) -> Option<Caps> {
+        let anchored = self.anchored(false);
+        self.with_locations(|locs| read_caps(anchored, locs, &text[..endpos], pos))
+    }
+
+    /// Run `f` with a capture buffer from the pool. The anchored copies
+    /// have the same groups, so one buffer serves all three regexes.
+    fn with_locations<T>(&self, f: impl FnOnce(&mut CaptureLocations) -> T) -> T {
+        let taken = self.locations.lock().ok().and_then(|mut pool| pool.pop());
+        let mut locs = taken.unwrap_or_else(|| self.inner.capture_locations());
+        let out = f(&mut locs);
+        if let Ok(mut pool) = self.locations.lock() {
+            pool.push(locs);
+        }
+        out
+    }
+
+    /// Like `match_at`, with the span only.
+    pub fn match_span_at(&self, text: &str, pos: usize) -> Option<Span> {
+        self.anchored(false)
+            .find_at(text.as_bytes(), pos)
+            .ok()
+            .flatten()
+            .map(|m| Span { start: m.start(), end: m.end() })
+    }
+}
+
+fn build(pattern: &str, py_flags: u32) -> Result<Regex> {
+    RegexBuilder::new()
             .utf(true)
             .ucp(true)
             .jit_if_available(true)
@@ -69,17 +146,23 @@ impl Re {
             .multi_line(py_flags & flags::M != 0)
             .dotall(py_flags & flags::S != 0)
             .extended(py_flags & flags::X != 0)
-            .build(&pattern)
-            .with_context(|| format!("compiling pattern {pattern:?}"))?;
-        Ok(Re { inner })
-    }
+            .build(pattern)
+            .with_context(|| format!("compiling pattern {pattern:?}"))
+}
 
+fn read_caps(re: &Regex, locs: &mut CaptureLocations, text: &str, start: usize) -> Option<Caps> {
+    re.captures_read_at(locs, text.as_bytes(), start).ok().flatten()?;
+    let spans = (0..locs.len()).map(|i| locs.get(i).map(|(s, e)| Span { start: s, end: e })).collect();
+    Some(Caps { spans })
+}
+
+impl Re {
     /// Every non-overlapping match, as `finditer` gives them.
     pub fn find_iter<'a>(&'a self, text: &'a str) -> impl Iterator<Item = Span> + 'a {
-        self.inner
-            .find_iter(text.as_bytes())
-            .filter_map(|m| m.ok())
-            .map(|m| Span { start: m.start(), end: m.end() })
+        self.finditer(text, |re, text, at| {
+            re.find_at(text.as_bytes(), at).ok().flatten().map(|m| Span { start: m.start(), end: m.end() })
+        })
+        .into_iter()
     }
 
     /// Every match with the span of one capture group (if it took part).
@@ -88,11 +171,39 @@ impl Re {
         text: &'a str,
         group: usize,
     ) -> impl Iterator<Item = (Span, Option<Span>)> + 'a {
-        self.inner.captures_iter(text.as_bytes()).filter_map(|c| c.ok()).map(move |c| {
-            let whole = c.get(0).expect("group 0 always exists");
-            let g = c.get(group).map(|m| Span { start: m.start(), end: m.end() });
-            (Span { start: whole.start(), end: whole.end() }, g)
-        })
+        self.captures_all(text).into_iter().map(move |c| (c.whole(), c.get(group)))
+    }
+
+    /// Python's `finditer` loop. After an empty match at `p`, Python tries
+    /// a non-empty match starting at `p` before it moves on one character;
+    /// an empty match right after a non-empty one is kept.
+    fn finditer<T>(&self, text: &str, mut search: impl FnMut(&Regex, &str, usize) -> Option<T>) -> Vec<T>
+    where
+        T: HasSpan,
+    {
+        let mut out = Vec::new();
+        let mut pos = 0;
+        let mut empty_at: Option<usize> = None;
+        while pos <= text.len() {
+            let found = match empty_at {
+                None => search(&self.inner, text, pos),
+                Some(p) => search(self.anchored(true), text, p).or_else(|| {
+                    let next = p + crate::text::char_at(text, p).map_or(1, char::len_utf8);
+                    if next > text.len() { None } else { search(&self.inner, text, next) }
+                }),
+            };
+            let Some(m) = found else { break };
+            let span = m.span();
+            out.push(m);
+            if span.start == span.end {
+                empty_at = Some(span.end);
+                pos = span.end;
+            } else {
+                empty_at = None;
+                pos = span.end;
+            }
+        }
+        out
     }
 
     /// The first match at or after `start`.
@@ -116,34 +227,12 @@ impl Re {
 
     /// `pattern.search(text, pos)` with all groups.
     pub fn captures_at(&self, text: &str, start: usize) -> Option<Caps> {
-        let mut locs = self.inner.capture_locations();
-        let m = self.inner.captures_read_at(&mut locs, text.as_bytes(), start).ok().flatten()?;
-        let spans = (0..locs.len()).map(|i| locs.get(i).map(|(s, e)| Span { start: s, end: e })).collect();
-        let _ = m;
-        Some(Caps { spans })
+        self.with_locations(|locs| read_caps(&self.inner, locs, text, start))
     }
 
     /// Every match with all its groups, as `finditer` gives them.
     pub fn captures_all(&self, text: &str) -> Vec<Caps> {
-        let mut out = Vec::new();
-        let mut last_end = 0;
-        let mut last_match: Option<usize> = None;
-        while last_end <= text.len() {
-            let Some(c) = self.captures_at(text, last_end) else { break };
-            let whole = c.spans[0].expect("group 0");
-            if whole.start == whole.end {
-                // step past an empty match, to the next character boundary
-                last_end = whole.end + crate::text::char_at(text, whole.end).map_or(1, char::len_utf8);
-                if Some(whole.end) == last_match {
-                    continue;
-                }
-            } else {
-                last_end = whole.end;
-            }
-            last_match = Some(whole.end);
-            out.push(c);
-        }
-        out
+        self.with_locations(|locs| self.finditer(text, |re, text, at| read_caps(re, locs, text, at)))
     }
 
     pub fn is_match(&self, text: &str) -> bool {
@@ -153,6 +242,31 @@ impl Re {
     /// Whether the pattern matches at the very start of `text` (`re.match`).
     pub fn match_start(&self, text: &str) -> Option<Span> {
         self.find_at(text, 0).filter(|s| s.start == 0)
+    }
+}
+
+/// The letters of a `(?imsx)` group at the very start of a pattern.
+fn leading_inline_flags(pattern: &str) -> &str {
+    pattern
+        .strip_prefix("(?")
+        .and_then(|rest| rest.find(')').map(|end| &rest[..end]))
+        .filter(|f| !f.is_empty() && f.chars().all(|c| c.is_ascii_alphabetic()))
+        .unwrap_or("")
+}
+
+trait HasSpan {
+    fn span(&self) -> Span;
+}
+
+impl HasSpan for Span {
+    fn span(&self) -> Span {
+        *self
+    }
+}
+
+impl HasSpan for Caps {
+    fn span(&self) -> Span {
+        self.whole()
     }
 }
 
@@ -219,6 +333,28 @@ mod tests {
         assert!(re.is_match("A\nB"));
         let re = Re::new("a.b", 0).unwrap();
         assert!(!re.is_match("a\nb"));
+    }
+
+    #[test]
+    fn empty_matches_follow_python() {
+        // re.finditer(r"a|", "ab") -> (0,1) (1,1) (2,2)
+        let re = Re::new("a|", 0).unwrap();
+        let m: Vec<_> = re.find_iter("ab").map(|s| (s.start, s.end)).collect();
+        assert_eq!(m, vec![(0, 1), (1, 1), (2, 2)]);
+        // re.finditer(r"|b", "ab") -> (0,0) (1,1) (1,2) (2,2)
+        let re = Re::new("|b", 0).unwrap();
+        let m: Vec<_> = re.find_iter("ab").map(|s| (s.start, s.end)).collect();
+        assert_eq!(m, vec![(0, 0), (1, 1), (1, 2), (2, 2)]);
+        assert_eq!(re.captures_all("ab").len(), 4);
+    }
+
+    #[test]
+    fn anchored_match() {
+        let re = Re::new(r"(?<=x)b+", 0).unwrap();
+        assert_eq!(re.match_at("xbbb", 1, 3).map(|c| c.whole()), Some(Span { start: 1, end: 3 }));
+        assert!(re.match_at("xab", 1, 3).is_none());
+        let verbose = Re::new("b # comment", flags::X).unwrap();
+        assert!(verbose.match_at("ab", 1, 2).is_some());
     }
 
     #[test]

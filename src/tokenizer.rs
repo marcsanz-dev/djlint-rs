@@ -213,6 +213,36 @@ fn trim_back(source: &str, mut end: usize, floor: usize) -> usize {
     end
 }
 
+/// `source.find(needle, start)` for starts that only grow, remembering the
+/// last answer: a thousand unclosed `<!--` then cost one search, not a
+/// thousand searches to the end of the file.
+struct CachedFind {
+    needle: &'static str,
+    /// (searched from, found at)
+    last: Option<(usize, Option<usize>)>,
+}
+
+impl CachedFind {
+    fn new(needle: &'static str) -> Self {
+        CachedFind { needle, last: None }
+    }
+
+    fn find(&mut self, source: &str, start: usize) -> Option<usize> {
+        if let Some((from, found)) = self.last {
+            if from <= start {
+                match found {
+                    None => return None,
+                    Some(at) if at >= start => return Some(at),
+                    Some(_) => {}
+                }
+            }
+        }
+        let found = find_from(source, self.needle, start);
+        self.last = Some((start, found));
+        found
+    }
+}
+
 pub fn tokenize_tags(source: &str) -> Vec<TagToken> {
     let mut tokens = Vec::new();
     let has_templates = source.contains('{');
@@ -220,6 +250,8 @@ pub fn tokenize_tags(source: &str) -> Vec<TagToken> {
     let bytes = source.as_bytes();
     let length = bytes.len();
     let mut search_from = 0;
+    let mut comment_end = CachedFind::new("-->");
+    let mut cdata_end = CachedFind::new("]]>");
     'outer: while let Some(start) = find_from(source, "<", search_from) {
         if has_templates {
             if let Some(end) = enclosing_template_end(source, search_from, start, &mut unclosed) {
@@ -232,14 +264,14 @@ pub fn tokenize_tags(source: &str) -> Vec<TagToken> {
         let declaration = marker == Some(b'!');
         if declaration {
             if bytes[start..].starts_with(b"<!--") {
-                match find_from(source, "-->", start + 4) {
+                match comment_end.find(source, start + 4) {
                     None => search_from = start + 4,
                     Some(e) => search_from = e + 3,
                 }
                 continue;
             }
             if bytes[start..].starts_with(b"<![CDATA[") {
-                match find_from(source, "]]>", start + 9) {
+                match cdata_end.find(source, start + 9) {
                     None => search_from = start + 9,
                     Some(e) => search_from = e + 3,
                 }
