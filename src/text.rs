@@ -1,0 +1,174 @@
+//! Positions in a document, reported the way djLint reports them.
+//!
+//! Offsets are bytes everywhere inside the linter. djLint reports columns in
+//! characters (Python string indexes), so they are converted only when a
+//! finding is written out.
+
+/// Where each line starts and ends, as djLint's `(?:.*\n)|(?:[^\n]+$)` reads
+/// lines: a line runs through its `\n`, and a last line without one counts
+/// only if it is not empty.
+pub struct Lines<'a> {
+    text: &'a str,
+    /// (start, end) byte offsets, `end` past the newline.
+    spans: Vec<(usize, usize)>,
+}
+
+impl<'a> Lines<'a> {
+    pub fn new(text: &'a str) -> Lines<'a> {
+        let mut spans = Vec::new();
+        let mut start = 0;
+        for (i, b) in text.bytes().enumerate() {
+            if b == b'\n' {
+                spans.push((start, i + 1));
+                start = i + 1;
+            }
+        }
+        if start < text.len() {
+            spans.push((start, text.len()));
+        }
+        Lines { text, spans }
+    }
+
+    pub fn len(&self) -> usize {
+        self.spans.len()
+    }
+
+    pub fn spans(&self) -> &[(usize, usize)] {
+        &self.spans
+    }
+
+    /// The 1-based line and the 0-based character column of a byte offset,
+    /// as djLint's `get_line` gives them.
+    pub fn position(&self, offset: usize) -> Position {
+        if self.spans.is_empty() {
+            return Position { line: 1, column: char_len(&self.text[..offset.min(self.text.len())]) };
+        }
+        // bisect_right on the line ends
+        let index = self.spans.partition_point(|&(_, end)| end <= offset).min(self.spans.len() - 1);
+        let (start, _) = self.spans[index];
+        let column = if offset >= start {
+            char_len(&self.text[start..offset.min(self.text.len())])
+        } else {
+            0
+        };
+        Position { line: index + 1, column }
+    }
+
+    /// The byte offset of a 1-based line and character column, if the line
+    /// exists.
+    pub fn offset(&self, pos: Position) -> Option<usize> {
+        if pos.line < 1 || pos.line > self.spans.len() {
+            return None;
+        }
+        let (start, _) = self.spans[pos.line - 1];
+        Some(advance_chars(self.text, start, pos.column))
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Position {
+    pub line: usize,
+    pub column: usize,
+}
+
+impl std::fmt::Display for Position {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}:{}", self.line, self.column)
+    }
+}
+
+pub fn char_len(s: &str) -> usize {
+    s.chars().count()
+}
+
+/// The byte offset `n` characters past `start` (clamped to the text).
+pub fn advance_chars(text: &str, start: usize, n: usize) -> usize {
+    match text[start..].char_indices().nth(n) {
+        Some((i, _)) => start + i,
+        None => text.len(),
+    }
+}
+
+/// The character starting at byte `i`.
+pub fn char_at(text: &str, i: usize) -> Option<char> {
+    text.get(i..).and_then(|s| s.chars().next())
+}
+
+/// The character ending at byte `i`, and where it starts.
+pub fn char_before(text: &str, i: usize) -> Option<(char, usize)> {
+    text.get(..i).and_then(|s| s.char_indices().next_back()).map(|(at, c)| (c, at))
+}
+
+/// The first `n` characters of `s`.
+pub fn take_chars(s: &str, n: usize) -> &str {
+    match s.char_indices().nth(n) {
+        Some((i, _)) => &s[..i],
+        None => s,
+    }
+}
+
+/// Python's `str.strip()`: trims Unicode whitespace from both ends.
+pub fn py_strip(s: &str) -> &str {
+    s.trim_matches(|c: char| c.is_whitespace() || is_py_space_extra(c))
+}
+
+/// Characters Python's `str.isspace()` accepts that Rust's `is_whitespace`
+/// does not: the ASCII information separators.
+fn is_py_space_extra(c: char) -> bool {
+    matches!(c, '\x1c'..='\x1f')
+}
+
+pub fn py_isspace(c: char) -> bool {
+    c.is_whitespace() || is_py_space_extra(c)
+}
+
+/// Read a file the way Python's `Path.read_text(encoding="utf-8")` does:
+/// universal newlines, so `\r\n` and a lone `\r` both become `\n`.
+pub fn normalize_newlines(text: String) -> String {
+    if !text.contains('\r') {
+        return text;
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\r' {
+            if chars.peek() == Some(&'\n') {
+                chars.next();
+            }
+            out.push('\n');
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn positions_match_djlint() {
+        let lines = Lines::new("ab\ncd\n");
+        assert_eq!(lines.position(0).to_string(), "1:0");
+        assert_eq!(lines.position(3).to_string(), "2:0");
+        assert_eq!(lines.position(4).to_string(), "2:1");
+        // past the end stays on the last line
+        assert_eq!(lines.position(6).to_string(), "2:3");
+    }
+
+    #[test]
+    fn columns_count_characters() {
+        let lines = Lines::new("ñañ<b>");
+        assert_eq!(lines.position("ñañ".len()).to_string(), "1:3");
+    }
+
+    #[test]
+    fn offsets_round_trip() {
+        let text = "aé\nbç<x>";
+        let lines = Lines::new(text);
+        let off = text.find("<x>").unwrap();
+        let pos = lines.position(off);
+        assert_eq!(lines.offset(pos), Some(off));
+    }
+}
