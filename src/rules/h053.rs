@@ -8,9 +8,10 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
+use crate::config::Config;
 use crate::engine::{Doc, LintError};
 use crate::helpers::mutually_exclusive;
-use crate::patterns::{Rule, module_re, module_set, profile_re};
+use crate::patterns::{Rule, module_re, module_set};
 use crate::re::{Caps, Re, Span};
 use crate::text::take_chars;
 
@@ -110,16 +111,18 @@ fn group_text(caps: &Caps, text: &str, i: usize) -> String {
 
 /// `_configured_role`: the part a tag plays as the shared indent patterns
 /// read it.
-fn configured_role(profile: &str, tag: &str) -> Option<(Part, String)> {
+fn configured_role(config: &Config, tag: &str) -> Option<(Part, String)> {
     let canonical = canonical(tag);
     let canonical = canonical.as_ref();
-    if profile_re(profile, "tag_unindent_line_ix_pattern")
+    if config
+        .tag_unindent_line_ix_pattern()
         .match_start(canonical)
         .is_some()
     {
         return Some((Part::Branch, String::new()));
     }
-    if profile_re(profile, "template_unindent_ix_pattern")
+    if config
+        .template_unindent_ix_pattern()
         .match_start(canonical)
         .is_some()
     {
@@ -134,7 +137,8 @@ fn configured_role(profile: &str, tag: &str) -> Option<(Part, String)> {
             .unwrap_or("");
         return Some((Part::Close, name.to_string()));
     }
-    if profile_re(profile, "template_indent_ix_pattern")
+    if config
+        .template_indent_ix_pattern()
         .match_start(canonical)
         .is_some()
     {
@@ -147,7 +151,7 @@ fn configured_role(profile: &str, tag: &str) -> Option<(Part, String)> {
 }
 
 /// `_expression_role`: the part a `{{ }}` tag plays in branching.
-fn expression_role(profile: &str, tag: &str) -> Option<(Part, String)> {
+fn expression_role(config: &Config, tag: &str) -> Option<(Part, String)> {
     if module_re("H053", "_ELSE_BRANCH_PATTERN")
         .match_start(tag)
         .is_some()
@@ -160,7 +164,7 @@ fn expression_role(profile: &str, tag: &str) -> Option<(Part, String)> {
     if let Some(section) = match_caps(module_re("H053", "_SECTION_OPEN_PATTERN"), tag) {
         return Some((Part::Open, group_text(&section, tag, 1)));
     }
-    if module_set("H053", "_GOLANG_PROFILES").contains(profile) {
+    if module_set("H053", "_GOLANG_PROFILES").contains(&config.profile) {
         if module_re("H053", "_GOLANG_CLOSE_PATTERN")
             .match_start(tag)
             .is_some()
@@ -171,15 +175,15 @@ fn expression_role(profile: &str, tag: &str) -> Option<(Part, String)> {
             return Some((Part::Open, group_text(&golang, tag, 1)));
         }
     }
-    configured_role(profile, tag)
+    configured_role(config, tag)
 }
 
 /// `_statement_role`: the part a `{% %}` tag plays in branching.
-fn statement_role(profile: &str, tag: &str) -> Option<(Part, String)> {
-    if let Some(role) = configured_role(profile, tag) {
+fn statement_role(config: &Config, tag: &str) -> Option<(Part, String)> {
+    if let Some(role) = configured_role(config, tag) {
         return Some(role);
     }
-    if module_set("H053", "_LIQUID_PROFILES").contains(profile) {
+    if module_set("H053", "_LIQUID_PROFILES").contains(&config.profile) {
         if module_re("H053", "_LIQUID_BRANCH_PATTERN")
             .match_start(tag)
             .is_some()
@@ -198,7 +202,7 @@ fn statement_role(profile: &str, tag: &str) -> Option<(Part, String)> {
 
 /// `_role`: the part a tag plays in branching, with the block name it
 /// carries.
-fn role(profile: &str, tag: &TemplateTag) -> Option<(Part, String)> {
+fn role(config: &Config, tag: &TemplateTag) -> Option<(Part, String)> {
     if !tag.statement.is_empty() {
         if module_set("H053", "_BRANCH_STATEMENTS").contains(tag.statement) {
             return Some((Part::Branch, String::new()));
@@ -212,9 +216,9 @@ fn role(profile: &str, tag: &TemplateTag) -> Option<(Part, String)> {
         return None;
     }
     if tag.text.starts_with("{{") {
-        return expression_role(profile, tag.text);
+        return expression_role(config, tag.text);
     }
-    statement_role(profile, tag.text)
+    statement_role(config, tag.text)
 }
 
 /// `_closed_depth`: how many open blocks an end tag closes, or 0.
@@ -233,7 +237,6 @@ fn closed_depth(stack: &[(String, usize, usize)], name: &str) -> usize {
 /// `_branch_paths`: the offsets where the branches around change, and the
 /// branch of each open block from each one on.
 fn branch_paths(doc: &Doc) -> (Vec<usize>, Vec<HashMap<usize, usize>>) {
-    let profile = doc.config.profile.as_str();
     let mut boundaries = vec![0usize];
     let mut paths: Vec<HashMap<usize, usize>> = vec![HashMap::new()];
     let mut stack: Vec<(String, usize, usize)> = Vec::new();
@@ -247,7 +250,7 @@ fn branch_paths(doc: &Doc) -> (Vec<usize>, Vec<HashMap<usize, usize>>) {
         if doc.overlaps_ignored_block(span) || doc.inside_ignored_linter_block(span) {
             continue;
         }
-        let Some((part, name)) = role(profile, &tag) else {
+        let Some((part, name)) = role(doc.config, &tag) else {
             continue;
         };
         match part {

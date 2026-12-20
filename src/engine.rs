@@ -5,7 +5,7 @@ use std::cell::OnceCell;
 use std::collections::HashSet;
 
 use crate::config::Config;
-use crate::patterns::{ENGINE, Rule, RuleKind};
+use crate::patterns::{Rule, RuleKind};
 use crate::re::Span;
 use crate::rules;
 use crate::text::{Lines, Position, char_len, py_strip, take_chars};
@@ -91,10 +91,15 @@ impl<'a> Doc<'a> {
     /// `child_of_unformatted_block`: strictly inside a djlint:off block.
     pub fn child_of_unformatted_block(&self, m: Span) -> bool {
         let spans = self.unformatted_blocks.get_or_init(|| {
-            if !crate::patterns::engine_re("unformatted_blocks_coarse").is_match(self.html) {
+            if !self
+                .config
+                .unformatted_blocks_coarse_pattern()
+                .is_match(self.html)
+            {
                 return Vec::new();
             }
-            crate::patterns::engine_re("unformatted_blocks")
+            self.config
+                .unformatted_blocks_pattern()
                 .find_iter(self.html)
                 .map(|s| (s.start, s.end))
                 .collect()
@@ -106,9 +111,15 @@ impl<'a> Doc<'a> {
     pub fn child_of_ignored_block(&self, m: Span) -> bool {
         let (starts, reach) = self.ignored_reach.get_or_init(|| {
             let (html, _) = crate::helpers::disarm_unclosed_raw_text(self.html, true);
-            let mut spans: Vec<(usize, usize)> = crate::patterns::engine_re("ignored_blocks")
+            let mut spans: Vec<(usize, usize)> = self
+                .config
+                .ignored_blocks_pattern()
                 .find_iter(&html)
-                .chain(crate::patterns::engine_re("ignored_inline_blocks").find_iter(&html))
+                .chain(
+                    self.config
+                        .ignored_inline_blocks_ix_pattern()
+                        .find_iter(&html),
+                )
                 .map(|s| (s.start, s.end))
                 .collect();
             spans.sort();
@@ -163,8 +174,8 @@ impl<'a> Doc<'a> {
     /// `inside_template_block`.
     pub fn inside_template_block(&self, m: Span) -> bool {
         let spans = self.template_blocks.get_or_init(|| {
-            ENGINE
-                .template_blocks
+            self.config
+                .template_blocks_pattern()
                 .find_iter(self.html)
                 .map(|s| (s.start, s.end))
                 .collect()
@@ -175,8 +186,8 @@ impl<'a> Doc<'a> {
     /// `inside_ignored_linter_block`: inside `{% raw %}` or `{% verbatim %}`.
     pub fn inside_ignored_linter_block(&self, m: Span) -> bool {
         let spans = self.ignored_linter_blocks.get_or_init(|| {
-            ENGINE
-                .ignored_linter_blocks
+            self.config
+                .ignored_linter_blocks_pattern()
                 .find_iter(self.html)
                 .map(|s| (s.start, s.end))
                 .collect()
@@ -195,10 +206,15 @@ impl<'a> Doc<'a> {
                 renamed = rename(self.html, &unclosed);
                 &renamed
             };
-            let mut raw: Vec<(usize, usize)> = ENGINE
-                .lint_ignored_blocks
+            let mut raw: Vec<(usize, usize)> = self
+                .config
+                .lint_ignored_blocks_pattern()
                 .find_iter(html)
-                .chain(ENGINE.lint_ignored_inline_blocks.find_iter(html))
+                .chain(
+                    self.config
+                        .lint_ignored_inline_blocks_ix_pattern()
+                        .find_iter(html),
+                )
                 .map(|s| (s.start, s.end))
                 .collect();
             raw.sort();
@@ -241,7 +257,7 @@ impl<'a> Doc<'a> {
     pub fn inside_ignored_rule(&self, m: Span, rule: &str) -> bool {
         let spans = self.ignored_rules.get_or_init(|| {
             let mut out = Vec::new();
-            for pattern in &ENGINE.ignored_rules {
+            for pattern in self.config.ignored_rule_patterns() {
                 for (whole, group) in pattern.captures_iter(self.html, 1) {
                     let names_raw = group
                         .map(|g| py_strip(&self.html[g.start..g.end]))
@@ -346,12 +362,7 @@ fn is_reported(doc: &Doc, m: Span, rule: &Rule) -> bool {
 /// Lint one document.
 pub fn lint(html: &str, filepath: &str, config: &Config) -> Vec<LintError> {
     let doc = Doc::new(html, filepath, config);
-    let mut ignored: HashSet<&str> = HashSet::new();
-    for (pattern, codes) in &config.per_file_ignores {
-        if pattern.is_match(filepath) {
-            ignored.extend(codes.iter().map(String::as_str));
-        }
-    }
+    let ignored = config.per_file_ignored_codes(filepath);
 
     let trace = std::env::var_os("DJLINT_RS_TRACE").is_some();
     let mut errors: Vec<LintError> = Vec::new();

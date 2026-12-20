@@ -43,14 +43,23 @@ exported to the JSON with its exact pattern and flags. Use it by name:
 |------------------------------------------|---------------------------------------------------|
 | `_BLANK_LINES_PATTERN` in `H014.py`      | `module_re("H014", "_BLANK_LINES_PATTERN")`       |
 | a pattern in `helpers.py`                | `helper_re("_BRANCHED_BLOCK_PATTERN")`            |
-| `config.template_indent_ix_pattern`      | `profile_re(&doc.config.profile, "template_indent_ix_pattern")` |
-| `config.tag_unindent_line_ix_pattern`    | `profile_re(&doc.config.profile, "tag_unindent_line_ix_pattern")` |
-| `config.template_unindent_ix_pattern`    | `profile_re(&doc.config.profile, "template_unindent_ix_pattern")` |
-| `config.attribute_pattern`               | `profile_re(&doc.config.profile, "attribute_pattern")` |
+| `config.template_indent_ix_pattern`      | `doc.config.template_indent_ix_pattern()`         |
+| `config.tag_unindent_line_ix_pattern`    | `doc.config.tag_unindent_line_ix_pattern()`       |
+| `config.template_unindent_ix_pattern`    | `doc.config.template_unindent_ix_pattern()`       |
+| `config.attribute_pattern`               | `doc.config.attribute_pattern()`                  |
+| `config.<name>_pattern` generally        | `config.<name>_pattern()`, a method of the same name |
+| `config.template_indent` (the text)      | `config.tags.template_indent`                     |
 | a frozenset of strings in the module     | `module_set("H047", "_ALWAYS_FOCUSABLE")`         |
 | a string constant in the module          | `module_str("T002", "SINGLE_QUOTE_MESSAGE")`      |
 | `HTML_VOID_ELEMENTS` etc. in `const.py`  | `const_set("HTML_VOID_ELEMENTS")`                 |
 | `SKIP_TEMPLATE_TAG` etc. in `const.py`   | `const_str("SKIP_TEMPLATE_TAG")`                  |
+
+`Config` (`src/config/mod.rs`) builds the patterns settings.py builds at
+run time from the profile, `custom_blocks`, `custom_html` and
+`ignore_blocks`, from the string pieces of settings.py the exporter writes
+(`settings_str`, `config_literal`), so they follow a project's settings as
+djLint's do. `TagPatterns` (`src/config/tags.rs`) holds their texts; the
+`*_pattern()` methods compile them once per run.
 
 A pattern a rule builds at run time (an f-string) has to be built in Rust
 from the same pieces; compile it once with `std::sync::LazyLock<Re>` and

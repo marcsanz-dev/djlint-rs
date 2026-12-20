@@ -45,3 +45,9 @@ jobs:
         run: .venv-ref/bin/python -I tools/compare.py corpus --profile jinja
       - name: Real templates, html rules
         run: .venv-ref/bin/python -I tools/compare.py corpus
+      - name: Real templates, custom blocks and custom HTML tags
+        run: .venv-ref/bin/python -I tools/compare.py corpus --profile django --custom-blocks toc,card --custom-html mjml --ignore-blocks raw
+      - name: Real templates through stdin
+        run: .venv-ref/bin/python -I tools/compare.py corpus --stdin --profile django --limit 100
+      - name: Command line, settings files and output formats
+        run: .venv-ref/bin/python -I tools/compare_cli.py --djlint-repo reference/djLint

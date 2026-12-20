@@ -159,11 +159,13 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
 /// Lint a snippet with one rule, for the unit tests of this group of rules.
 #[cfg(test)]
 pub(crate) fn lint_with(code: &str, profile: &str, html: &str) -> Vec<String> {
-    let cli = crate::config::CliOptions {
+    let options = crate::config::Options {
         profile: Some(profile.to_string()),
         ..Default::default()
     };
-    let mut config = crate::config::Config::load(&std::env::temp_dir(), &cli).expect("config");
+    let src = std::env::temp_dir().to_string_lossy().into_owned();
+    let mut config =
+        crate::config::Config::with_reporter(&src, &options, &mut |_| {}).expect("config");
     config.linter_rules = crate::patterns::DATA_SET
         .rules
         .iter()

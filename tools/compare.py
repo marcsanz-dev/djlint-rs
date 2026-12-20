@@ -2,11 +2,19 @@
 
     .venv-ref/Scripts/python -I tools/compare.py [--profile django] [--include H017] PATH...
     .venv-ref/Scripts/python -I tools/compare.py --suite djlint-tests
+    .venv-ref/Scripts/python -I tools/compare.py corpus --custom-blocks toc,card --custom-html mjml
+    .venv-ref/Scripts/python -I tools/compare.py corpus --rules my_rules.yaml
+    .venv-ref/Scripts/python -I tools/compare.py corpus --stdin --limit 100
 
 Every finding is compared on its file, start, end, code and matched text.
 The script prints, per rule, how many findings both tools agree on, how
 many only djLint reports (missing) and how many only djlint-rs reports
 (extra), with a few examples of each, and the time each tool took.
+
+`--custom-blocks`, `--custom-html`, `--ignore-blocks` and `--rules` are
+passed to both tools. `--stdin` feeds each file to both on stdin instead,
+with `--stdin-filename` naming it (one run per file, so `--limit` keeps it
+short).
 
 `--suite` reads a folder of groups, each a folder of .html files with an
 args.json holding the options to lint them with (the documents djLint's own
@@ -37,22 +45,29 @@ else:
     RUST = Path(os.environ.get("DJLINT_RS", ROOT / "target" / "release" / "djlint-rs"))
 
 
-def run(binary: Path, args: list[str]) -> tuple[Counter, float]:
+# djLint prints in the console's codepage unless told to use UTF-8.
+ENV = {**os.environ, "PYTHONUTF8": "1"}
+ENV.pop("GITHUB_ACTIONS", None)
+
+
+def run(binary: Path, args: list[str], stdin: bytes | None = None) -> tuple[Counter, float]:
     cmd = [str(binary), *args, "--quiet", "--linter-output-format", FORMAT]
     started = time.perf_counter()
     try:
         proc = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300
+            cmd, capture_output=True, input=stdin, timeout=300, env=ENV, check=False
         )
     except subprocess.TimeoutExpired:
         sys.stderr.write(f"{binary.name} timed out on {args}\n")
         return Counter({("TIMEOUT", "", "", "TIMEOUT", " ".join(args)): 1}), 300.0
     elapsed = time.perf_counter() - started
+    stdout = proc.stdout.decode("utf-8", errors="replace")
     if proc.returncode not in (0, 1):
-        sys.stderr.write(f"{binary.name} exited with {proc.returncode} on {args}:\n{proc.stderr}\n")
+        stderr = proc.stderr.decode("utf-8", errors="replace")
+        sys.stderr.write(f"{binary.name} exited with {proc.returncode} on {args}:\n{stderr}\n")
         return Counter({("CRASH", "", "", "CRASH", " ".join(args)): 1}), elapsed
     findings: Counter = Counter()
-    for line in proc.stdout.splitlines():
+    for line in stdout.splitlines():
         parts = line.split("\t")
         if len(parts) == 5:
             findings[tuple(parts)] += 1
@@ -84,28 +99,48 @@ def main() -> int:
     parser.add_argument("--include")
     parser.add_argument("--examples", type=int, default=3)
     parser.add_argument("--only", help="comma separated codes to report on")
+    parser.add_argument("--custom-blocks")
+    parser.add_argument("--custom-html")
+    parser.add_argument("--ignore-blocks")
+    parser.add_argument("--rules", help="a rules file in the .djlint_rules.yaml format")
+    parser.add_argument("--stdin", action="store_true", help="feed each file on stdin")
+    parser.add_argument("--extension", default="html", help="of the files --stdin feeds")
+    parser.add_argument("--limit", type=int, help="feed at most this many files on stdin")
     options = parser.parse_args()
 
-    runs: list[list[str]] = []
+    extra: list[str] = []
+    for flag in ("custom_blocks", "custom_html", "ignore_blocks", "rules"):
+        if value := getattr(options, flag):
+            extra += [f"--{flag.replace('_', '-')}", value]
+
+    runs: list[tuple[list[str], bytes | None]] = []
     if options.suite:
         for group in sorted(Path(options.suite).iterdir()):
             args_file = group / "args.json"
             if args_file.is_file():
-                runs.append([str(group), *options_to_args(json.loads(args_file.read_text("utf-8")))])
+                group_args = options_to_args(json.loads(args_file.read_text("utf-8")))
+                runs.append(([str(group), *group_args, *extra], None))
     else:
-        args = list(options.paths)
+        common = list(extra)
         if options.profile:
-            args += ["--profile", options.profile]
+            common += ["--profile", options.profile]
         if options.include:
-            args += ["--include", options.include]
-        runs.append(args)
+            common += ["--include", options.include]
+        if options.stdin:
+            files: list[Path] = []
+            for path in map(Path, options.paths):
+                files += sorted(path.rglob(f"*.{options.extension}")) if path.is_dir() else [path]
+            for file in files[: options.limit]:
+                runs.append((["-", "--stdin-filename", str(file), *common], file.read_bytes()))
+        else:
+            runs.append(([*options.paths, *common], None))
 
     expected: Counter = Counter()
     actual: Counter = Counter()
     t_py = t_rs = 0.0
-    for args in runs:
-        e, tp = run(DJLINT, args)
-        a, tr = run(RUST, args)
+    for args, stdin in runs:
+        e, tp = run(DJLINT, args, stdin)
+        a, tr = run(RUST, args, stdin)
         expected += e
         actual += a
         t_py += tp

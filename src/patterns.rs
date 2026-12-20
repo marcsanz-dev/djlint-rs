@@ -1,9 +1,9 @@
-//! djLint's rules and patterns, loaded from the JSON that
+//! djLint's rules, patterns and settings pieces, loaded from the JSON that
 //! `tools/export_patterns.py` writes, so they are the exact strings djLint
 //! compiles.
 //!
 //! Patterns are compiled the first time they are used, so a run pays only
-//! for the rules it has on.
+//! for the rules and settings it uses.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock, OnceLock};
@@ -33,23 +33,36 @@ struct RawRule {
     patterns: Option<Vec<String>>,
 }
 
-#[derive(Deserialize)]
+/// What a Python module defines at its top level.
+#[derive(Deserialize, Default)]
 struct RawModule {
+    #[serde(default)]
     patterns: HashMap<String, RawPattern>,
+    #[serde(default)]
+    pattern_lists: HashMap<String, Vec<RawPattern>>,
+    #[serde(default)]
     strings: HashMap<String, Value>,
+    #[serde(default)]
+    dicts: HashMap<String, serde_json::Map<String, Value>>,
+}
+
+#[derive(Deserialize)]
+struct RawResolver {
+    tag: String,
+    pattern: String,
+    flags: u32,
 }
 
 #[derive(Deserialize)]
 struct RawData {
     djlint_version: String,
     rules: Vec<RawRule>,
-    codes_excluded_by_profile: HashMap<String, Vec<String>>,
     profiles: Vec<String>,
-    engine: HashMap<String, Value>,
-    profile_patterns: HashMap<String, HashMap<String, RawPattern>>,
-    helper_patterns: HashMap<String, RawPattern>,
+    modules: HashMap<String, RawModule>,
     rule_modules: HashMap<String, RawModule>,
-    constants: HashMap<String, Value>,
+    config_literals: HashMap<String, Vec<String>>,
+    cli: Value,
+    yaml_resolvers: HashMap<String, Vec<RawResolver>>,
 }
 
 pub enum RuleKind {
@@ -58,25 +71,43 @@ pub enum RuleKind {
     Module(String),
 }
 
+/// The profiles a rule leaves out. A rules file can give a string instead
+/// of a list, which Python's `in` then reads as a substring test.
+#[derive(Clone, Debug)]
+pub enum Exclude {
+    List(Vec<String>),
+    Text(String),
+}
+
+impl Exclude {
+    /// `profile in rule.get("exclude", ())`.
+    pub fn contains(&self, profile: &str) -> bool {
+        match self {
+            Exclude::List(items) => items.iter().any(|p| p == profile),
+            Exclude::Text(text) => text.contains(profile),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        match self {
+            Exclude::List(items) => items.is_empty(),
+            Exclude::Text(text) => text.is_empty(),
+        }
+    }
+}
+
 pub struct Rule {
     pub name: String,
     pub message: String,
     pub default: bool,
-    pub exclude: Vec<String>,
+    pub exclude: Exclude,
     pub skip_in_attributes: bool,
     pub kind: RuleKind,
 }
 
-pub struct EnginePatterns {
-    pub lint_ignored_blocks: Re,
-    pub lint_ignored_inline_blocks: Re,
-    pub ignored_linter_blocks: Re,
-    pub template_blocks: Re,
-    pub ignored_rules: Vec<Re>,
-}
-
 pub struct Data {
     pub djlint_version: String,
+    /// The rules of djLint's rules.yaml, in its order.
     pub rules: Vec<Arc<Rule>>,
     pub codes_excluded_by_profile: HashMap<String, Vec<String>>,
     pub profiles: Vec<String>,
@@ -87,28 +118,8 @@ fn compile(p: &RawPattern) -> Re {
         .unwrap_or_else(|e| panic!("djLint pattern does not compile: {e:#}"))
 }
 
-fn raw_pattern(v: &Value) -> RawPattern {
-    serde_json::from_value(v.clone()).expect("engine pattern entry")
-}
-
 static RAW: LazyLock<RawData> =
     LazyLock::new(|| serde_json::from_str(DATA).expect("embedded djLint data is valid JSON"));
-
-pub static ENGINE: LazyLock<EnginePatterns> = LazyLock::new(|| {
-    let e = &RAW.engine;
-    EnginePatterns {
-        lint_ignored_blocks: compile(&raw_pattern(&e["lint_ignored_blocks"])),
-        lint_ignored_inline_blocks: compile(&raw_pattern(&e["lint_ignored_inline_blocks"])),
-        ignored_linter_blocks: compile(&raw_pattern(&e["ignored_linter_blocks"])),
-        template_blocks: compile(&raw_pattern(&e["template_blocks"])),
-        ignored_rules: e["ignored_rules"]
-            .as_array()
-            .expect("ignored_rules is a list")
-            .iter()
-            .map(|v| compile(&raw_pattern(v)))
-            .collect(),
-    }
-});
 
 pub static DATA_SET: LazyLock<Data> = LazyLock::new(|| Data {
     djlint_version: RAW.djlint_version.clone(),
@@ -133,15 +144,35 @@ pub static DATA_SET: LazyLock<Data> = LazyLock::new(|| Data {
                 name: r.name.clone(),
                 message: r.message.clone(),
                 default: r.default,
-                exclude: r.exclude.clone(),
+                exclude: Exclude::List(r.exclude.clone()),
                 skip_in_attributes: r.skip_in_attributes,
                 kind,
             })
         })
         .collect(),
-    codes_excluded_by_profile: RAW.codes_excluded_by_profile.clone(),
+    codes_excluded_by_profile: settings_dict("_CODES_EXCLUDED_BY_PROFILE")
+        .iter()
+        .map(|(k, v)| (k.clone(), strings_of(v)))
+        .collect(),
     profiles: RAW.profiles.clone(),
 });
+
+fn strings_of(v: &Value) -> Vec<String> {
+    match v {
+        Value::Array(items) => items
+            .iter()
+            .filter_map(|x| x.as_str().map(str::to_string))
+            .collect(),
+        Value::String(s) => vec![s.clone()],
+        _ => Vec::new(),
+    }
+}
+
+fn module(name: &str) -> &'static RawModule {
+    RAW.modules
+        .get(name)
+        .unwrap_or_else(|| panic!("no djLint module named {name}"))
+}
 
 /// A cache of lazily compiled patterns, keyed by a path such as
 /// `"H014/_BLANK_LINES_PATTERN"`.
@@ -169,20 +200,30 @@ static LAZY: LazyLock<LazyPatterns> = LazyLock::new(|| {
             add(format!("{rule}/{name}"), raw);
         }
     }
-    for (name, raw) in &RAW.helper_patterns {
-        add(format!("helpers/{name}"), raw);
-    }
-    for (profile, patterns) in &RAW.profile_patterns {
-        for (name, raw) in patterns {
-            add(format!("profile:{profile}/{name}"), raw);
-        }
-    }
-    for (name, v) in &RAW.engine {
-        if v.is_object() {
-            add(format!("engine/{name}"), &raw_pattern(v));
+    for (module_name, module) in &RAW.modules {
+        for (name, raw) in &module.patterns {
+            add(format!("{module_name}/{name}"), raw);
         }
     }
     LazyPatterns { slots }
+});
+
+/// A list of patterns as exported, and its compiled form once used.
+type LazyList = (&'static [RawPattern], OnceLock<Vec<Re>>);
+
+/// Lists of patterns (`_IGNORED_RULE_PATTERNS`, the pragma patterns of
+/// src.py), compiled on first use.
+static LAZY_LISTS: LazyLock<HashMap<String, LazyList>> = LazyLock::new(|| {
+    let mut out = HashMap::new();
+    for (module_name, module) in &RAW.modules {
+        for (name, raw) in &module.pattern_lists {
+            out.insert(
+                format!("{module_name}/{name}"),
+                (raw.as_slice(), OnceLock::new()),
+            );
+        }
+    }
+    out
 });
 
 /// A compiled pattern a rule module defines, such as
@@ -196,15 +237,57 @@ pub fn helper_re(name: &str) -> &'static Re {
     LAZY.get(&format!("helpers/{name}"))
 }
 
-/// A pattern a Config builds for a profile, such as
-/// `profile_re("django", "template_indent_ix_pattern")`.
-pub fn profile_re(profile: &str, name: &str) -> &'static Re {
-    LAZY.get(&format!("profile:{profile}/{name}"))
+/// A compiled pattern defined at the top of djLint's `settings.py`, such as
+/// `settings_re("_ATTRIBUTE_X_PATTERN")`.
+pub fn settings_re(name: &str) -> &'static Re {
+    LAZY.get(&format!("settings/{name}"))
 }
 
-/// One of the engine's span patterns, such as `engine_re("ignored_blocks")`.
-pub fn engine_re(name: &str) -> &'static Re {
-    LAZY.get(&format!("engine/{name}"))
+/// A compiled pattern from another of djLint's modules, such as
+/// `python_re("output", "_OUTPUT_WHITESPACE_PATTERN")`.
+pub fn python_re(module: &str, name: &str) -> &'static Re {
+    LAZY.get(&format!("{module}/{name}"))
+}
+
+/// A tuple of compiled patterns, such as
+/// `pattern_list("settings", "_IGNORED_RULE_PATTERNS")`, or an entry of a
+/// mapping of them, such as `pattern_list("src", "_PRAGMA_PATTERNS[django]")`.
+pub fn pattern_list(module: &str, name: &str) -> &'static [Re] {
+    let key = format!("{module}/{name}");
+    let (raw, cell) = LAZY_LISTS
+        .get(&key)
+        .unwrap_or_else(|| panic!("no djLint pattern list named {key}"));
+    cell.get_or_init(|| raw.iter().map(compile).collect())
+}
+
+/// A string defined at the top of `settings.py`, such as
+/// `settings_str("_INDENT_TEMPLATE_TAGS")`.
+pub fn settings_str(name: &str) -> &'static str {
+    module("settings")
+        .strings
+        .get(name)
+        .and_then(Value::as_str)
+        .unwrap_or_else(|| panic!("no settings.py string named {name}"))
+}
+
+/// A collection of strings defined at the top of `settings.py`, such as
+/// `settings_strings("_SETTINGS")`; a set comes sorted.
+pub fn settings_strings(name: &str) -> &'static [Value] {
+    module("settings")
+        .strings
+        .get(name)
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_else(|| panic!("no settings.py collection named {name}"))
+}
+
+/// A mapping of strings defined at the top of `settings.py`, such as
+/// `settings_dict("_PROFILE_ONLY_BLOCKS")`.
+pub fn settings_dict(name: &str) -> &'static serde_json::Map<String, Value> {
+    module("settings")
+        .dicts
+        .get(name)
+        .unwrap_or_else(|| panic!("no settings.py mapping named {name}"))
 }
 
 static STRING_SETS: LazyLock<HashMap<String, HashSet<String>>> = LazyLock::new(|| {
@@ -225,27 +308,35 @@ static STRING_SETS: LazyLock<HashMap<String, HashSet<String>>> = LazyLock::new(|
             add(format!("{rule}/{name}"), v);
         }
     }
-    for (name, v) in &RAW.constants {
-        add(format!("const/{name}"), v);
+    for (module_name, module) in &RAW.modules {
+        for (name, v) in &module.strings {
+            add(format!("{module_name}/{name}"), v);
+        }
     }
     out
 });
 
+fn string_set(key: &str) -> &'static HashSet<String> {
+    STRING_SETS
+        .get(key)
+        .unwrap_or_else(|| panic!("no djLint string set named {key}"))
+}
+
 /// A set of strings a rule module defines, such as
 /// `module_set("H047", "_ALWAYS_FOCUSABLE")`.
 pub fn module_set(rule: &str, name: &str) -> &'static HashSet<String> {
-    let key = format!("{rule}/{name}");
-    STRING_SETS
-        .get(&key)
-        .unwrap_or_else(|| panic!("no djLint string set named {key}"))
+    string_set(&format!("{rule}/{name}"))
 }
 
 /// A set of strings from `const.py`, such as `const_set("HTML_VOID_ELEMENTS")`.
 pub fn const_set(name: &str) -> &'static HashSet<String> {
-    let key = format!("const/{name}");
-    STRING_SETS
-        .get(&key)
-        .unwrap_or_else(|| panic!("no djLint constant named {key}"))
+    string_set(&format!("const/{name}"))
+}
+
+/// A set of strings from `settings.py`, such as `settings_set("_IGNORED_ATTRIBUTES")`.
+#[allow(dead_code)] // part of the porting API (docs/PORTING.md)
+pub fn settings_set(name: &str) -> &'static HashSet<String> {
+    string_set(&format!("settings/{name}"))
 }
 
 /// A string a rule module defines, such as `module_str("T002", "SINGLE_QUOTE_MESSAGE")`.
@@ -260,24 +351,83 @@ pub fn module_str(rule: &str, name: &str) -> &'static str {
 /// A string from `const.py`, such as `const_str("SKIP_TEMPLATE_TAG")`.
 #[allow(dead_code)] // part of the porting API (docs/PORTING.md)
 pub fn const_str(name: &str) -> &'static str {
-    RAW.constants
+    module("const")
+        .strings
         .get(name)
         .and_then(Value::as_str)
         .unwrap_or_else(|| panic!("no djLint constant named {name}"))
+}
+
+/// The `index`th string literal of an assignment in djLint's
+/// `Config.__init__`, such as `config_literal("self.template_indent", 0)`:
+/// the inline pieces Config joins its patterns with.
+pub fn config_literal(target: &str, index: usize) -> &'static str {
+    RAW.config_literals
+        .get(target)
+        .and_then(|literals| literals.get(index))
+        .map(String::as_str)
+        .unwrap_or_else(|| panic!("no literal {index} in Config's {target}"))
+}
+
+/// djLint's command line as click declares it (see `src/cli.rs`).
+pub fn cli_table() -> &'static Value {
+    &RAW.cli
+}
+
+/// PyYAML's implicit resolvers: for each first character of a plain
+/// scalar, the tags to try in order, with their patterns.
+pub fn yaml_resolvers() -> &'static HashMap<String, Vec<(&'static str, Re)>> {
+    static RESOLVERS: LazyLock<HashMap<String, Vec<(&'static str, Re)>>> = LazyLock::new(|| {
+        RAW.yaml_resolvers
+            .iter()
+            .map(|(first, list)| {
+                let compiled = list
+                    .iter()
+                    .map(|r| {
+                        let re = Re::new(&r.pattern, r.flags).expect("PyYAML pattern compiles");
+                        (r.tag.as_str(), re)
+                    })
+                    .collect();
+                (first.clone(), compiled)
+            })
+            .collect()
+    });
+    &RESOLVERS
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// Formatter patterns PCRE2 refuses as they are (a lookbehind of
+    /// unbounded length): `re::fix_pattern` has to rewrite them before the
+    /// formatter uses them. The linter does not.
+    const FORMATTER_ONLY: [&str; 2] = [
+        "settings/_IGNORED_BLOCK_CLOSING_ANYWHERE_PATTERN",
+        "settings/_IGNORED_BLOCK_CLOSING_PATTERN",
+    ];
+
     #[test]
     fn every_pattern_compiles() {
         assert_eq!(DATA_SET.rules.len(), 65);
-        let _ = &ENGINE.lint_ignored_blocks;
         let mut failures = Vec::new();
         for (key, (raw, _)) in &LAZY.slots {
+            if FORMATTER_ONLY.contains(&key.as_str()) {
+                assert!(
+                    Re::new(&raw.pattern, raw.flags).is_err(),
+                    "{key} compiles now"
+                );
+                continue;
+            }
             if let Err(e) = Re::new(&raw.pattern, raw.flags) {
                 failures.push(format!("{key}: {e:#}"));
+            }
+        }
+        for (key, (raw, _)) in LAZY_LISTS.iter() {
+            for p in raw.iter() {
+                if let Err(e) = Re::new(&p.pattern, p.flags) {
+                    failures.push(format!("{key}: {e:#}"));
+                }
             }
         }
         assert!(
@@ -285,11 +435,15 @@ mod tests {
             "patterns that do not compile:\n{}",
             failures.join("\n")
         );
+        assert!(!yaml_resolvers().is_empty());
     }
 
     #[test]
     fn constants_load() {
         assert!(const_set("HTML_VOID_ELEMENTS").contains("br"));
-        assert!(module_set("H047", "_ALWAYS_FOCUSABLE").len() > 0);
+        assert!(!module_set("H047", "_ALWAYS_FOCUSABLE").is_empty());
+        assert!(settings_str("_INDENT_TEMPLATE_TAGS").contains("ifchanged"));
+        assert_eq!(pattern_list("settings", "_IGNORED_RULE_PATTERNS").len(), 5);
+        assert!(!pattern_list("src", "_PRAGMA_PATTERNS[all]").is_empty());
     }
 }
