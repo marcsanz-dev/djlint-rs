@@ -11,6 +11,10 @@ pub struct Lines<'a> {
     text: &'a str,
     /// (start, end) byte offsets, `end` past the newline.
     spans: Vec<(usize, usize)>,
+    /// The last (line index, byte offset, column) converted: findings come
+    /// mostly in order, so counting on from there keeps a long line with
+    /// many findings linear.
+    last: std::cell::Cell<(usize, usize, usize)>,
 }
 
 impl<'a> Lines<'a> {
@@ -26,7 +30,7 @@ impl<'a> Lines<'a> {
         if start < text.len() {
             spans.push((start, text.len()));
         }
-        Lines { text, spans }
+        Lines { text, spans, last: std::cell::Cell::new((usize::MAX, 0, 0)) }
     }
 
     pub fn len(&self) -> usize {
@@ -46,10 +50,18 @@ impl<'a> Lines<'a> {
         // bisect_right on the line ends
         let index = self.spans.partition_point(|&(_, end)| end <= offset).min(self.spans.len() - 1);
         let (start, _) = self.spans[index];
-        let column = if offset >= start {
-            char_len(&self.text[start..offset.min(self.text.len())])
-        } else {
+        let offset = offset.min(self.text.len());
+        let column = if offset < start {
             0
+        } else {
+            let (line, from, col) = self.last.get();
+            let column = if line == index && from <= offset {
+                col + char_len(&self.text[from..offset])
+            } else {
+                char_len(&self.text[start..offset])
+            };
+            self.last.set((index, offset, column));
+            column
         };
         Position { line: index + 1, column }
     }
@@ -60,8 +72,18 @@ impl<'a> Lines<'a> {
         if pos.line < 1 || pos.line > self.spans.len() {
             return None;
         }
-        let (start, _) = self.spans[pos.line - 1];
-        Some(advance_chars(self.text, start, pos.column))
+        let index = pos.line - 1;
+        let (start, _) = self.spans[index];
+        let (line, from, col) = self.last.get();
+        let offset = if line == index && col <= pos.column {
+            advance_chars(self.text, from, pos.column - col)
+        } else {
+            advance_chars(self.text, start, pos.column)
+        };
+        if offset <= self.spans[index].1 {
+            self.last.set((index, offset, pos.column));
+        }
+        Some(offset)
     }
 }
 

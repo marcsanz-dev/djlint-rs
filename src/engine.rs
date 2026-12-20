@@ -278,7 +278,12 @@ pub fn inside_non_overlapping_span(spans: &[(usize, usize)], start: usize, end: 
 pub fn unclosed_comments(html: &str) -> Vec<usize> {
     let mut unclosed = Vec::new();
     let last_comment_end: isize = html.rfind("-->").map(|x| x as isize).unwrap_or(-1);
-    let from = (last_comment_end - 3).max(0) as usize;
+    // Python steps back 3 characters; 3 bytes back, then to the start of
+    // the character, finds the same `<!--` (it is all ASCII).
+    let mut from = (last_comment_end - 3).max(0) as usize;
+    while !html.is_char_boundary(from) {
+        from -= 1;
+    }
     let mut comment = html[from..].find("<!--").map(|x| x + from);
     while let Some(c) = comment {
         if last_comment_end < (c + 4) as isize {
