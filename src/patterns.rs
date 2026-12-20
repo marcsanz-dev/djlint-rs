@@ -399,26 +399,57 @@ pub fn yaml_resolvers() -> &'static HashMap<String, Vec<(&'static str, Re)>> {
 mod tests {
     use super::*;
 
-    /// Formatter patterns PCRE2 refuses as they are (a lookbehind of
-    /// unbounded length): `re::fix_pattern` has to rewrite them before the
-    /// formatter uses them. The linter does not.
-    const FORMATTER_ONLY: [&str; 2] = [
-        "settings/_IGNORED_BLOCK_CLOSING_ANYWHERE_PATTERN",
-        "settings/_IGNORED_BLOCK_CLOSING_PATTERN",
-    ];
+    /// The ignored-block closing patterns, whose `{% endcomment %}`
+    /// lookbehind `re::fix_pattern` rewrites, against djLint's spans.
+    #[test]
+    fn endcomment_lookbehind_matches_djlint() {
+        let cases = [
+            "{% endcomment %}",
+            "djlint:off {% endcomment %}",
+            "djlint:off\n\n  {%  endcomment  %}",
+            "x djlint:of {% endcomment %}",
+            "{# djlint:off #}{% endcomment %} {% endcomment %}",
+            "{% endcomment %}{% endraw %}</pre>-->",
+            "djlint:off{%endcomment%}",
+        ];
+        let spans = |name: &str| -> Vec<Vec<(usize, usize)>> {
+            let re = settings_re(name);
+            cases
+                .iter()
+                .map(|c| re.find_iter(c).map(|m| (m.start, m.end)).collect())
+                .collect()
+        };
+        assert_eq!(
+            spans("_IGNORED_BLOCK_CLOSING_PATTERN"),
+            [
+                vec![(0, 16)],
+                vec![],
+                vec![],
+                vec![(12, 28)],
+                vec![(16, 32), (33, 49)],
+                vec![(0, 37)],
+                vec![]
+            ]
+        );
+        assert_eq!(
+            spans("_IGNORED_BLOCK_CLOSING_ANYWHERE_PATTERN"),
+            [
+                vec![(0, 16)],
+                vec![],
+                vec![],
+                vec![(12, 28)],
+                vec![(16, 32), (33, 49)],
+                vec![(0, 16), (28, 33)],
+                vec![]
+            ]
+        );
+    }
 
     #[test]
     fn every_pattern_compiles() {
         assert_eq!(DATA_SET.rules.len(), 65);
         let mut failures = Vec::new();
         for (key, (raw, _)) in &LAZY.slots {
-            if FORMATTER_ONLY.contains(&key.as_str()) {
-                assert!(
-                    Re::new(&raw.pattern, raw.flags).is_err(),
-                    "{key} compiles now"
-                );
-                continue;
-            }
             if let Err(e) = Re::new(&raw.pattern, raw.flags) {
                 failures.push(format!("{key}: {e:#}"));
             }

@@ -322,6 +322,19 @@ impl HasSpan for Caps {
 /// Rewrite the few constructs PCRE2 reads differently from Python `regex`.
 fn fix_pattern(pattern: &str) -> String {
     let pattern = unicode_escapes(pattern);
+    // djLint's ignored-block patterns skip a `{% endcomment %}` that closes
+    // a `djlint:off` comment with a lookbehind of unbounded length, which
+    // PCRE2 refuses. The lookbehind ends with the very tag just matched (it
+    // can only start at the same `{%`), so it is the same test as looking
+    // back from the tag's start for `djlint:off` and whitespace, bounded
+    // as far as PCRE2 allows.
+    let pattern = pattern.replace(
+        r"{%[ ]+?endcomment[ ]+?%}(?<!djlint:off\s*?{%[ ]+endcomment[ ]+%})",
+        &format!(
+            r"(?={{%[ ]+?endcomment[ ]+?%}})(?<!djlint:off\s{{0,{}}}){{%[ ]+?endcomment[ ]+?%}}",
+            MAX_LOOKBEHIND - 10
+        ),
+    );
     // PCRE2 needs a bound on how far a lookbehind may reach; Python's
     // `regex` does not. H024 looks back past any run of whitespace; the
     // bound is the longest PCRE2 accepts (with the three characters before
