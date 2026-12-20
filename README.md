@@ -12,7 +12,16 @@ and reads the same configuration files, and is much faster.
 djlint-rs templates/ --profile django
 ```
 
-<!-- BENCHMARK -->
+| Templates                               | djLint  | djlint-rs | Speed-up  |
+|-----------------------------------------|--------:|----------:|----------:|
+| 869 real templates (0.9 MB)             | 1.62 s  | 0.072 s   | **22.5x** |
+| The same, ten times over (8,690 files)  | 5.13 s  | 0.37 s    | **13.9x** |
+| One 27 KB template                      | 0.55 s  | 0.037 s   | **14.9x** |
+
+`--profile django`, median of several runs, both tools on every core (djLint
+spreads files over worker processes; djlint-rs over threads). Intel Core
+i7-12700KF (12 cores, 20 threads), Windows 11, djLint 1.54.9 on Python
+3.12. Reproduce with `tools/bench.py`.
 
 ## Exact parity, checked on every change
 
@@ -29,7 +38,17 @@ against djLint itself on two corpora (`tools/compare.py`):
 Every finding is compared on its file, start, end, rule and matched text.
 CI fails on a single difference.
 
-<!-- PARITY -->
+Current status: **all 65 rules ported, zero differences**.
+
+| Run                                                         | Findings | Differences |
+|-------------------------------------------------------------|---------:|------------:|
+| djLint's test inputs, with each test's options              |   56,997 |           0 |
+| Real templates, profiles django, jinja, nunjucks, handlebars, golang, angular, all and html | 177 to 844 per profile | 0 |
+| Real templates, django, with the 14 opt-in rules enabled     |    1,687 |           0 |
+
+The rule ports were also fuzzed against djLint on mutated templates
+(dropped closing tags, quotes and comment ends, injected snippets) with no
+difference.
 
 ## How it works
 
@@ -63,8 +82,13 @@ djlint-rs PATH... [--profile django|jinja|nunjucks|handlebars|golang|angular|liq
 ```
 
 It exits with 1 when it finds errors (0 with `--warn`), as djLint does.
-Formatting (`--reformat`, `--check`) is not implemented: djlint-rs is a
-linter only.
+
+Not supported yet:
+
+- formatting (`--reformat`, `--check`): djlint-rs is a linter only;
+- `custom_blocks` and `custom_html`, which change djLint's patterns
+  (djlint-rs warns and lints with the defaults);
+- custom rules (`.djlint_rules.yaml`) and reading from stdin.
 
 ## Building
 

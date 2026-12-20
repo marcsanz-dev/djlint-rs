@@ -128,11 +128,16 @@ struct Cli {
 }
 
 fn lint_file(path: &PathBuf, config: &Config) -> Result<Vec<LintError>, String> {
+    let phase = engine::profile::start();
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    engine::profile::stop("(read)", phase);
     let text = String::from_utf8(bytes).map_err(|_| "it is not valid UTF-8".to_string())?;
     let text = text::normalize_newlines(text);
     let filepath = path.to_string_lossy().replace('\\', "/");
-    Ok(engine::lint(&text, &filepath, config))
+    let phase = engine::profile::start();
+    let errors = engine::lint(&text, &filepath, config);
+    engine::profile::stop("(lint)", phase);
+    Ok(errors)
 }
 
 fn main() -> ExitCode {
@@ -184,6 +189,7 @@ fn main() -> ExitCode {
         custom_html: cli.custom_html,
     };
 
+    let phase = engine::profile::start();
     let config = match Config::load(&cli.src[0], &options) {
         Ok(c) => c,
         Err(e) => {
@@ -199,7 +205,10 @@ fn main() -> ExitCode {
         );
     }
 
+    engine::profile::stop("(config)", phase);
+    let phase = engine::profile::start();
     let src = discover::get_src(&cli.src, &config);
+    engine::profile::stop("(discover)", phase);
     if src.paths.is_empty() {
         let mut message = "No files to check! 😢".to_string();
         if src.excluded {
@@ -238,7 +247,9 @@ fn main() -> ExitCode {
 
     let stdout = std::io::stdout();
     let mut out = std::io::BufWriter::new(stdout.lock());
+    let phase = engine::profile::start();
     let found = output::print_output(&config, &results, results.len(), &mut out).unwrap_or(0);
+    engine::profile::stop("(output)", phase);
     drop(out);
     for (name, reason) in &unreadable {
         eprintln!("Error: {name}: {reason}");

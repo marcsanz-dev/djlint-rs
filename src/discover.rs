@@ -116,14 +116,19 @@ pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
         let normalized = std::fs::canonicalize(item)
             .map(strip_verbatim)
             .unwrap_or_else(|_| normalize(item));
-        let (candidates, exclude_root): (Vec<PathBuf>, PathBuf) = if normalized.is_file() {
+        // Each candidate with whether it is known to be a regular file
+        // (walkdir says so without another stat; a symlink is checked).
+        let (candidates, exclude_root): (Vec<(PathBuf, bool)>, PathBuf) = if normalized.is_file() {
             if skip(&normalize(item), &config.project_root)
                 || skip(&normalized, &config.project_root)
             {
                 excluded = true;
                 continue;
             }
-            (vec![normalized.clone()], config.project_root.clone())
+            (
+                vec![(normalized.clone(), true)],
+                config.project_root.clone(),
+            )
         } else {
             let found = walkdir::WalkDir::new(&normalized)
                 .follow_links(false)
@@ -131,18 +136,21 @@ pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
                 .into_iter()
                 .filter_map(Result::ok)
                 .filter(|e| has_extension(e.path(), &extension))
-                .map(|e| e.into_path())
+                .map(|e| {
+                    let is_file = e.file_type().is_file();
+                    (e.into_path(), is_file)
+                })
                 .collect();
             (found, normalized.clone())
         };
 
-        for candidate in candidates {
+        for (candidate, known_file) in candidates {
             if seen.contains(&candidate) {
                 continue;
             }
             if skip(&candidate, &exclude_root) {
                 excluded = true;
-            } else if candidate.is_file() {
+            } else if known_file || candidate.is_file() {
                 seen.insert(candidate.clone());
                 paths.push(candidate);
             }
