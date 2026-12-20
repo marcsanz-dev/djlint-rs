@@ -42,11 +42,18 @@ fn template_tags(html: &str) -> Vec<TemplateTag<'_>> {
     let mut out = Vec::new();
 
     while position <= html.len() {
-        let Some(caps) = re.captures_at(html, position) else { break };
+        let Some(caps) = re.captures_at(html, position) else {
+            break;
+        };
         let whole = caps.whole();
         let start = whole.start;
         if let Some(statement) = caps.text(html, statement_group).filter(|s| !s.is_empty()) {
-            out.push(TemplateTag { start, end: whole.end, text: &html[start..whole.end], statement });
+            out.push(TemplateTag {
+                start,
+                end: whole.end,
+                text: &html[start..whole.end],
+                statement,
+            });
             // a zero-width match cannot happen: the statement takes text
             position = whole.end;
             continue;
@@ -61,7 +68,12 @@ fn template_tags(html: &str) -> Vec<TemplateTag<'_>> {
                 None => exhausted[slot] = true,
                 Some(i) => {
                     let end = start + 2 + i + closing.len();
-                    out.push(TemplateTag { start, end, text: &html[start..end], statement: "" });
+                    out.push(TemplateTag {
+                        start,
+                        end,
+                        text: &html[start..end],
+                        statement: "",
+                    });
                     position = end;
                     continue;
                 }
@@ -101,18 +113,31 @@ fn group_text(caps: &Caps, text: &str, i: usize) -> String {
 fn configured_role(profile: &str, tag: &str) -> Option<(Part, String)> {
     let canonical = canonical(tag);
     let canonical = canonical.as_ref();
-    if profile_re(profile, "tag_unindent_line_ix_pattern").match_start(canonical).is_some() {
+    if profile_re(profile, "tag_unindent_line_ix_pattern")
+        .match_start(canonical)
+        .is_some()
+    {
         return Some((Part::Branch, String::new()));
     }
-    if profile_re(profile, "template_unindent_ix_pattern").match_start(canonical).is_some() {
+    if profile_re(profile, "template_unindent_ix_pattern")
+        .match_start(canonical)
+        .is_some()
+    {
         let Some(end_name) = match_caps(module_re("H053", "_END_NAME_PATTERN"), canonical) else {
             return Some((Part::Close, String::new()));
         };
         // `group(1) or group(2) or ""`
-        let name = [1, 2].iter().filter_map(|&g| end_name.text(canonical, g)).find(|s| !s.is_empty()).unwrap_or("");
+        let name = [1, 2]
+            .iter()
+            .filter_map(|&g| end_name.text(canonical, g))
+            .find(|s| !s.is_empty())
+            .unwrap_or("");
         return Some((Part::Close, name.to_string()));
     }
-    if profile_re(profile, "template_indent_ix_pattern").match_start(canonical).is_some() {
+    if profile_re(profile, "template_indent_ix_pattern")
+        .match_start(canonical)
+        .is_some()
+    {
         let name = match_caps(module_re("H053", "_OPEN_NAME_PATTERN"), canonical)
             .map(|c| group_text(&c, canonical, 1))
             .unwrap_or_default();
@@ -123,7 +148,10 @@ fn configured_role(profile: &str, tag: &str) -> Option<(Part, String)> {
 
 /// `_expression_role`: the part a `{{ }}` tag plays in branching.
 fn expression_role(profile: &str, tag: &str) -> Option<(Part, String)> {
-    if module_re("H053", "_ELSE_BRANCH_PATTERN").match_start(tag).is_some() {
+    if module_re("H053", "_ELSE_BRANCH_PATTERN")
+        .match_start(tag)
+        .is_some()
+    {
         return Some((Part::Branch, String::new()));
     }
     if let Some(close) = match_caps(module_re("H053", "_SECTION_CLOSE_PATTERN"), tag) {
@@ -133,7 +161,10 @@ fn expression_role(profile: &str, tag: &str) -> Option<(Part, String)> {
         return Some((Part::Open, group_text(&section, tag, 1)));
     }
     if module_set("H053", "_GOLANG_PROFILES").contains(profile) {
-        if module_re("H053", "_GOLANG_CLOSE_PATTERN").match_start(tag).is_some() {
+        if module_re("H053", "_GOLANG_CLOSE_PATTERN")
+            .match_start(tag)
+            .is_some()
+        {
             return Some((Part::Close, String::new()));
         }
         if let Some(golang) = match_caps(module_re("H053", "_GOLANG_OPEN_PATTERN"), tag) {
@@ -149,7 +180,10 @@ fn statement_role(profile: &str, tag: &str) -> Option<(Part, String)> {
         return Some(role);
     }
     if module_set("H053", "_LIQUID_PROFILES").contains(profile) {
-        if module_re("H053", "_LIQUID_BRANCH_PATTERN").match_start(tag).is_some() {
+        if module_re("H053", "_LIQUID_BRANCH_PATTERN")
+            .match_start(tag)
+            .is_some()
+        {
             return Some((Part::Branch, String::new()));
         }
         if let Some(liquid) = match_caps(module_re("H053", "_LIQUID_OPEN_PATTERN"), tag) {
@@ -206,14 +240,21 @@ fn branch_paths(doc: &Doc) -> (Vec<usize>, Vec<HashMap<usize, usize>>) {
     let mut next_block = 0usize;
 
     for tag in template_tags(doc.html) {
-        let span = Span { start: tag.start, end: tag.end };
+        let span = Span {
+            start: tag.start,
+            end: tag.end,
+        };
         if doc.overlaps_ignored_block(span) || doc.inside_ignored_linter_block(span) {
             continue;
         }
-        let Some((part, name)) = role(profile, &tag) else { continue };
+        let Some((part, name)) = role(profile, &tag) else {
+            continue;
+        };
         match part {
             Part::Branch => {
-                let Some(last) = stack.last_mut() else { continue };
+                let Some(last) = stack.last_mut() else {
+                    continue;
+                };
                 last.2 += 1;
             }
             Part::Close => {
@@ -229,7 +270,12 @@ fn branch_paths(doc: &Doc) -> (Vec<usize>, Vec<HashMap<usize, usize>>) {
             }
         }
         boundaries.push(tag.end);
-        paths.push(stack.iter().map(|(_, block, branch)| (*block, *branch)).collect());
+        paths.push(
+            stack
+                .iter()
+                .map(|(_, block, branch)| (*block, *branch))
+                .collect(),
+        );
     }
     (boundaries, paths)
 }
@@ -241,7 +287,9 @@ fn captures_between(re: &Re, text: &str, pos: usize, endpos: usize) -> Vec<Caps>
     let mut out = Vec::new();
     let mut at = pos;
     while at <= text.len() {
-        let Some(c) = re.captures_at(text, at) else { break };
+        let Some(c) = re.captures_at(text, at) else {
+            break;
+        };
         let whole = c.whole();
         at = if whole.start == whole.end {
             whole.end + crate::text::char_at(text, whole.end).map_or(1, char::len_utf8)
@@ -262,7 +310,11 @@ fn ids<'h>(html: &'h str, name_end: usize, attributes_end: usize) -> Vec<(Span, 
         .into_iter()
         .filter(|c| c.get(attribute).is_some_and(|a| a.start < a.end))
         .filter_map(|c| {
-            let value = groups.iter().filter_map(|&g| c.text(html, g)).find(|v| !v.is_empty()).unwrap_or("");
+            let value = groups
+                .iter()
+                .filter_map(|&g| c.text(html, g))
+                .find(|v| !v.is_empty())
+                .unwrap_or("");
             if value.is_empty() || TEMPLATE_SYNTAX.iter().any(|m| value.contains(m)) {
                 return None;
             }
@@ -293,15 +345,29 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             continue;
         }
 
-        let found =
-            if token.name_end != token.attributes_end { ids(html, token.name_end, token.attributes_end) } else { Vec::new() };
+        let found = if token.name_end != token.attributes_end {
+            ids(html, token.name_end, token.attributes_end)
+        } else {
+            Vec::new()
+        };
 
-        if !found.is_empty() && !doc.is_ignored(Span { start: token.start, end: token.end }, &rule.name) {
+        if !found.is_empty()
+            && !doc.is_ignored(
+                Span {
+                    start: token.start,
+                    end: token.end,
+                },
+                &rule.name,
+            )
+        {
             for (m, value) in found {
                 let path = boundaries.partition_point(|&b| b <= m.start) - 1;
                 let fragment = *fragments.last().expect("the document fragment");
                 let earlier = seen.entry((fragment, value)).or_default();
-                if earlier.iter().any(|&previous| !mutually_exclusive(&paths[previous], &paths[path])) {
+                if earlier
+                    .iter()
+                    .any(|&previous| !mutually_exclusive(&paths[previous], &paths[path]))
+                {
                     errors.push(LintError {
                         code: rule.name.clone(),
                         line: doc.pos(m.start),

@@ -46,7 +46,10 @@ mod tests {
     fn endblock_name_across_lines() {
         assert!(lint_rule("{% block a %}x{% endblock %}", "django", "T003").is_empty());
         let found = lint_rule("{% block a %}\nx\n{% endblock %}", "django", "T003");
-        assert_eq!(found, vec![("3:0".into(), "3:14".into(), "{% endblock %}".into())]);
+        assert_eq!(
+            found,
+            vec![("3:0".into(), "3:14".into(), "{% endblock %}".into())]
+        );
         assert!(lint_rule("{% block a %}\nx\n{% endblock a %}", "django", "T003").is_empty());
     }
 

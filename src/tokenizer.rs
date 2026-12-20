@@ -44,7 +44,11 @@ fn byte(source: &str, i: usize) -> Option<u8> {
     source.as_bytes().get(i).copied()
 }
 
-fn after_mako_expression(source: &str, start: usize, unclosed: &mut HashSet<usize>) -> Option<usize> {
+fn after_mako_expression(
+    source: &str,
+    start: usize,
+    unclosed: &mut HashSet<usize>,
+) -> Option<usize> {
     if unclosed.contains(&start) {
         return None;
     }
@@ -136,7 +140,11 @@ pub fn after_template(source: &str, start: usize, unclosed: &mut HashSet<usize>)
         return None;
     };
     if closing == "%}" {
-        let at = if matches!(byte(source, start + 2), Some(b'-') | Some(b'+')) { start + 3 } else { start + 2 };
+        let at = if matches!(byte(source, start + 2), Some(b'-') | Some(b'+')) {
+            start + 3
+        } else {
+            start + 2
+        };
         if starts_markup(source, at) {
             return None;
         }
@@ -173,10 +181,19 @@ fn has_bare_gt(source: &str, start: usize, end: usize) -> bool {
 /// The next "{" or "${" position in [start, stop).
 fn next_template_opener(source: &str, start: usize, stop: usize) -> Option<usize> {
     let brace = find_in(source, "{", start, stop)?;
-    if brace > start && source.as_bytes()[brace - 1] == b'$' { Some(brace - 1) } else { Some(brace) }
+    if brace > start && source.as_bytes()[brace - 1] == b'$' {
+        Some(brace - 1)
+    } else {
+        Some(brace)
+    }
 }
 
-fn enclosing_template_end(source: &str, start: usize, lt: usize, unclosed: &mut HashSet<usize>) -> Option<usize> {
+fn enclosing_template_end(
+    source: &str,
+    start: usize,
+    lt: usize,
+    unclosed: &mut HashSet<usize>,
+) -> Option<usize> {
     let mut cursor = start;
     while cursor < lt {
         let opener = next_template_opener(source, cursor, lt)?;
@@ -335,7 +352,8 @@ pub fn tokenize_tags(source: &str) -> Vec<TagToken> {
             let ch = bytes[cursor];
             if ch == b'>' {
                 let mut attributes_end = trim_back(source, cursor, name_end);
-                let self_closing = attributes_end > 0 && bytes.get(attributes_end - 1) == Some(&b'/')
+                let self_closing = attributes_end > 0
+                    && bytes.get(attributes_end - 1) == Some(&b'/')
                     && attributes_end - 1 >= start;
                 if self_closing {
                     attributes_end -= 1;
@@ -396,12 +414,18 @@ mod tests {
     use super::*;
 
     fn names(src: &str) -> Vec<String> {
-        tokenize_tags(src).iter().map(|t| t.name(src).to_string()).collect()
+        tokenize_tags(src)
+            .iter()
+            .map(|t| t.name(src).to_string())
+            .collect()
     }
 
     #[test]
     fn simple_tags() {
-        assert_eq!(names("<div class=\"a\"><br/></div>"), vec!["div", "br", "div"]);
+        assert_eq!(
+            names("<div class=\"a\"><br/></div>"),
+            vec!["div", "br", "div"]
+        );
         let t = &tokenize_tags("<br />")[0];
         assert!(t.self_closing);
         assert_eq!(t.attributes_end, 3);

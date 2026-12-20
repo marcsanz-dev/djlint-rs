@@ -93,16 +93,24 @@ impl Re {
     }
 
     fn anchored(&self, nonempty: bool) -> &Regex {
-        let cell = if nonempty { &self.anchored_nonempty } else { &self.anchored };
+        let cell = if nonempty {
+            &self.anchored_nonempty
+        } else {
+            &self.anchored
+        };
         // In a verbose pattern a newline ends a trailing comment; elsewhere
         // it would be a literal. The group keeps the numbering and the
         // scope of inline flags.
-        let verbose = self.py_flags & flags::X != 0 || leading_inline_flags(&self.source).contains('x');
+        let verbose =
+            self.py_flags & flags::X != 0 || leading_inline_flags(&self.source).contains('x');
         let end = if verbose { "\n)" } else { ")" };
         let tail = if nonempty { "(?!\\G)" } else { "" };
         cell.get_or_init(|| {
-            build(&format!("\\G(?:{}{end}{tail}", fix_pattern(&self.source)), self.py_flags)
-                .expect("an anchored copy of a pattern that compiles")
+            build(
+                &format!("\\G(?:{}{end}{tail}", fix_pattern(&self.source)),
+                self.py_flags,
+            )
+            .expect("an anchored copy of a pattern that compiles")
         })
     }
 
@@ -132,27 +140,34 @@ impl Re {
             .find_at(text.as_bytes(), pos)
             .ok()
             .flatten()
-            .map(|m| Span { start: m.start(), end: m.end() })
+            .map(|m| Span {
+                start: m.start(),
+                end: m.end(),
+            })
     }
 }
 
 fn build(pattern: &str, py_flags: u32) -> Result<Regex> {
     RegexBuilder::new()
-            .utf(true)
-            .ucp(true)
-            .jit_if_available(true)
-            .max_jit_stack_size(Some(64 * 1024 * 1024))
-            .caseless(py_flags & flags::I != 0)
-            .multi_line(py_flags & flags::M != 0)
-            .dotall(py_flags & flags::S != 0)
-            .extended(py_flags & flags::X != 0)
-            .build(pattern)
-            .with_context(|| format!("compiling pattern {pattern:?}"))
+        .utf(true)
+        .ucp(true)
+        .jit_if_available(true)
+        .max_jit_stack_size(Some(64 * 1024 * 1024))
+        .caseless(py_flags & flags::I != 0)
+        .multi_line(py_flags & flags::M != 0)
+        .dotall(py_flags & flags::S != 0)
+        .extended(py_flags & flags::X != 0)
+        .build(pattern)
+        .with_context(|| format!("compiling pattern {pattern:?}"))
 }
 
 fn read_caps(re: &Regex, locs: &mut CaptureLocations, text: &str, start: usize) -> Option<Caps> {
-    re.captures_read_at(locs, text.as_bytes(), start).ok().flatten()?;
-    let spans = (0..locs.len()).map(|i| locs.get(i).map(|(s, e)| Span { start: s, end: e })).collect();
+    re.captures_read_at(locs, text.as_bytes(), start)
+        .ok()
+        .flatten()?;
+    let spans = (0..locs.len())
+        .map(|i| locs.get(i).map(|(s, e)| Span { start: s, end: e }))
+        .collect();
     Some(Caps { spans })
 }
 
@@ -160,7 +175,13 @@ impl Re {
     /// Every non-overlapping match, as `finditer` gives them.
     pub fn find_iter<'a>(&'a self, text: &'a str) -> impl Iterator<Item = Span> + 'a {
         self.finditer(text, |re, text, at| {
-            re.find_at(text.as_bytes(), at).ok().flatten().map(|m| Span { start: m.start(), end: m.end() })
+            re.find_at(text.as_bytes(), at)
+                .ok()
+                .flatten()
+                .map(|m| Span {
+                    start: m.start(),
+                    end: m.end(),
+                })
         })
         .into_iter()
     }
@@ -171,13 +192,19 @@ impl Re {
         text: &'a str,
         group: usize,
     ) -> impl Iterator<Item = (Span, Option<Span>)> + 'a {
-        self.captures_all(text).into_iter().map(move |c| (c.whole(), c.get(group)))
+        self.captures_all(text)
+            .into_iter()
+            .map(move |c| (c.whole(), c.get(group)))
     }
 
     /// Python's `finditer` loop. After an empty match at `p`, Python tries
     /// a non-empty match starting at `p` before it moves on one character;
     /// an empty match right after a non-empty one is kept.
-    fn finditer<T>(&self, text: &str, mut search: impl FnMut(&Regex, &str, usize) -> Option<T>) -> Vec<T>
+    fn finditer<T>(
+        &self,
+        text: &str,
+        mut search: impl FnMut(&Regex, &str, usize) -> Option<T>,
+    ) -> Vec<T>
     where
         T: HasSpan,
     {
@@ -189,7 +216,11 @@ impl Re {
                 None => search(&self.inner, text, pos),
                 Some(p) => search(self.anchored(true), text, p).or_else(|| {
                     let next = p + crate::text::char_at(text, p).map_or(1, char::len_utf8);
-                    if next > text.len() { None } else { search(&self.inner, text, next) }
+                    if next > text.len() {
+                        None
+                    } else {
+                        search(&self.inner, text, next)
+                    }
                 }),
             };
             let Some(m) = found else { break };
@@ -212,7 +243,10 @@ impl Re {
             .find_at(text.as_bytes(), start)
             .ok()
             .flatten()
-            .map(|m| Span { start: m.start(), end: m.end() })
+            .map(|m| Span {
+                start: m.start(),
+                end: m.end(),
+            })
     }
 
     /// The PCRE2 regex, for named groups and other advanced use.
@@ -222,7 +256,10 @@ impl Re {
 
     /// The index of a named group.
     pub fn group_index(&self, name: &str) -> Option<usize> {
-        self.inner.capture_names().iter().position(|n| n.as_deref() == Some(name))
+        self.inner
+            .capture_names()
+            .iter()
+            .position(|n| n.as_deref() == Some(name))
     }
 
     /// `pattern.search(text, pos)` with all groups.
@@ -232,7 +269,9 @@ impl Re {
 
     /// Every match with all its groups, as `finditer` gives them.
     pub fn captures_all(&self, text: &str) -> Vec<Caps> {
-        self.with_locations(|locs| self.finditer(text, |re, text, at| read_caps(re, locs, text, at)))
+        self.with_locations(|locs| {
+            self.finditer(text, |re, text, at| read_caps(re, locs, text, at))
+        })
     }
 
     pub fn is_match(&self, text: &str) -> bool {
@@ -351,7 +390,10 @@ mod tests {
     #[test]
     fn anchored_match() {
         let re = Re::new(r"(?<=x)b+", 0).unwrap();
-        assert_eq!(re.match_at("xbbb", 1, 3).map(|c| c.whole()), Some(Span { start: 1, end: 3 }));
+        assert_eq!(
+            re.match_at("xbbb", 1, 3).map(|c| c.whole()),
+            Some(Span { start: 1, end: 3 })
+        );
         assert!(re.match_at("xab", 1, 3).is_none());
         let verbose = Re::new("b # comment", flags::X).unwrap();
         assert!(verbose.match_at("ab", 1, 2).is_some());

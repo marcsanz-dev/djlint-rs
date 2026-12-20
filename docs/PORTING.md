@@ -139,7 +139,7 @@ Build, then compare against djLint on real templates and on the documents
 djLint's own test suite lints:
 
     cargo build --release
-    .venv-ref/Scripts/python -I tools/compare.py --suite corpus/djlint-tests --only H014
+    .venv-ref/Scripts/python -I tools/compare.py --suite djlint-tests --only H014
     .venv-ref/Scripts/python -I tools/compare.py corpus --profile django --only H014
     .venv-ref/Scripts/python -I tools/compare.py corpus --only H014
 

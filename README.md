@@ -77,7 +77,7 @@ cargo build --release
 ```
 python tools/make_corpus.py          # reference djLint, corpora, test inputs (needs uv and git)
 cargo build --release
-.venv-ref/Scripts/python -I tools/compare.py --suite corpus/djlint-tests
+.venv-ref/Scripts/python -I tools/compare.py --suite djlint-tests
 .venv-ref/Scripts/python -I tools/compare.py corpus --profile django
 .venv-ref/Scripts/python -I tools/bench.py corpus --profile django
 ```

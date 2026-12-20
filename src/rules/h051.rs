@@ -24,7 +24,11 @@ static ROLE_ATTRIBUTE_ANCHORED: LazyLock<Re> = LazyLock::new(|| {
     let pattern = raw["pattern"].as_str().expect("H051 pattern string");
     let flags = raw["flags"].as_u64().expect("H051 pattern flags") as u32;
     // a newline would end a trailing comment, but only in verbose mode
-    let close = if flags & crate::re::flags::X != 0 { "\n)" } else { ")" };
+    let close = if flags & crate::re::flags::X != 0 {
+        "\n)"
+    } else {
+        ")"
+    };
     Re::new(&format!("\\G(?:{pattern}{close}"), flags).expect("anchored H051 pattern compiles")
 });
 
@@ -45,23 +49,32 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             continue;
         }
 
-        let Some(caps) = ROLE_ATTRIBUTE_ANCHORED.captures_at(bounded, token.name_end) else { continue };
+        let Some(caps) = ROLE_ATTRIBUTE_ANCHORED.captures_at(bounded, token.name_end) else {
+            continue;
+        };
         if caps.whole().start != token.name_end {
             continue;
         }
 
-        let Some(value) = [2, 3, 4].iter().find_map(|&g| caps.text(html, g)) else { continue };
+        let Some(value) = [2, 3, 4].iter().find_map(|&g| caps.text(html, g)) else {
+            continue;
+        };
         if template.is_match(value) {
             continue;
         }
 
-        let Some(unknown) = value.split(crate::text::py_isspace).filter(|w| !w.is_empty()).find(|w| {
-            !known.contains(&w.to_lowercase())
-        }) else {
+        let Some(unknown) = value
+            .split(crate::text::py_isspace)
+            .filter(|w| !w.is_empty())
+            .find(|w| !known.contains(&w.to_lowercase()))
+        else {
             continue;
         };
 
-        let span = Span { start: token.start, end: token.end };
+        let span = Span {
+            start: token.start,
+            end: token.end,
+        };
         if doc.is_ignored(span, &rule.name) {
             continue;
         }

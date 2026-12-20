@@ -93,7 +93,9 @@ fn sets_djlint(pyproject: &Path) -> bool {
 pub fn find_project_root(src: &Path) -> PathBuf {
     let mut settingless: Option<PathBuf> = None;
     for directory in src.ancestors() {
-        let named = DJLINT_TOML_CONFIG_FILES.iter().chain([".djlintrc", ".djlint_rules.yaml"].iter());
+        let named = DJLINT_TOML_CONFIG_FILES
+            .iter()
+            .chain([".djlintrc", ".djlint_rules.yaml"].iter());
         if named.clone().any(|name| directory.join(name).is_file()) {
             return directory.to_path_buf();
         }
@@ -109,7 +111,11 @@ pub fn find_project_root(src: &Path) -> PathBuf {
         }
     }
     settingless.unwrap_or_else(|| {
-        if src.is_dir() { src.to_path_buf() } else { src.parent().unwrap_or(src).to_path_buf() }
+        if src.is_dir() {
+            src.to_path_buf()
+        } else {
+            src.parent().unwrap_or(src).to_path_buf()
+        }
     })
 }
 
@@ -133,9 +139,11 @@ fn load_config_file(path: &Path) -> Result<Value> {
     if name == "pyproject.toml" {
         return load_pyproject(path);
     }
-    let text = std::fs::read_to_string(path).with_context(|| format!("Could not read {}", path.display()))?;
+    let text = std::fs::read_to_string(path)
+        .with_context(|| format!("Could not read {}", path.display()))?;
     if path.extension().is_some_and(|e| e == "toml") {
-        let table: toml::Table = toml::from_str(&text).with_context(|| format!("Could not read {}", path.display()))?;
+        let table: toml::Table =
+            toml::from_str(&text).with_context(|| format!("Could not read {}", path.display()))?;
         return Ok(toml_to_json(toml::Value::Table(table)));
     }
     serde_json::from_str(&text).with_context(|| format!("Could not read {}", path.display()))
@@ -145,7 +153,8 @@ fn load_config_file(path: &Path) -> Result<Value> {
 fn project_settings(root: &Path) -> Result<Value> {
     let pyproject = root.join("pyproject.toml");
     if pyproject.is_file() {
-        let v = load_pyproject(&pyproject).with_context(|| "Could not read pyproject.toml".to_string())?;
+        let v = load_pyproject(&pyproject)
+            .with_context(|| "Could not read pyproject.toml".to_string())?;
         if v.as_object().is_some_and(|m| !m.is_empty()) {
             return Ok(v);
         }
@@ -184,7 +193,12 @@ fn as_comma_separated(v: &Value) -> Option<String> {
 
 /// `split_option_list`.
 pub fn split_option_list(value: &str) -> Vec<String> {
-    value.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 fn setting_bool(settings: &Value, key: &str) -> Result<bool> {
@@ -201,14 +215,14 @@ fn setting_bool(settings: &Value, key: &str) -> Result<bool> {
 fn setting_int(settings: &Value, key: &str, default: i64) -> Result<i64> {
     match settings.get(key) {
         None => Ok(default),
-        Some(Value::Number(n)) => {
-            n.as_i64().or_else(|| n.as_f64().filter(|f| f.fract() == 0.0).map(|f| f as i64)).with_context(
-                || format!("Invalid {key} value {n}. It must be a whole number."),
-            )
-        }
-        Some(Value::String(s)) => {
-            s.trim().parse().with_context(|| format!("Invalid {key} value {s}. It must be a whole number."))
-        }
+        Some(Value::Number(n)) => n
+            .as_i64()
+            .or_else(|| n.as_f64().filter(|f| f.fract() == 0.0).map(|f| f as i64))
+            .with_context(|| format!("Invalid {key} value {n}. It must be a whole number.")),
+        Some(Value::String(s)) => s
+            .trim()
+            .parse()
+            .with_context(|| format!("Invalid {key} value {s}. It must be a whole number.")),
         Some(other) => bail!("Invalid {key} value {other}. It must be a whole number."),
     }
 }
@@ -307,7 +321,9 @@ impl Config {
             None => project_settings(&project_root)?,
         };
         if !settings.is_object() {
-            bail!("Could not read the configuration: its djLint settings are not a table of names and values.");
+            bail!(
+                "Could not read the configuration: its djLint settings are not a table of names and values."
+            );
         }
 
         let selected_profile = cli
@@ -317,20 +333,44 @@ impl Config {
             .unwrap_or_default()
             .to_lowercase();
         let data = &*DATA_SET;
-        let profile = if selected_profile.is_empty() { "all".to_string() } else { selected_profile.clone() };
+        let profile = if selected_profile.is_empty() {
+            "all".to_string()
+        } else {
+            selected_profile.clone()
+        };
         if !data.profiles.contains(&profile) {
             let mut names = data.profiles.clone();
             names.sort();
-            bail!("Invalid profile '{profile}'. Choose from {}.", names.join(", "));
+            bail!(
+                "Invalid profile '{profile}'. Choose from {}.",
+                names.join(", ")
+            );
         }
-        let lint_profile = if selected_profile.is_empty() { "html".to_string() } else { selected_profile.clone() };
-        let profile_codes: Vec<String> =
-            data.codes_excluded_by_profile.get(&lint_profile).cloned().unwrap_or_default();
+        let lint_profile = if selected_profile.is_empty() {
+            "html".to_string()
+        } else {
+            selected_profile.clone()
+        };
+        let profile_codes: Vec<String> = data
+            .codes_excluded_by_profile
+            .get(&lint_profile)
+            .cloned()
+            .unwrap_or_default();
 
-        let ignore = cli.ignore.clone().or_else(|| setting_str(&settings, "ignore")).unwrap_or_default();
-        let include = cli.include.clone().or_else(|| setting_str(&settings, "include")).unwrap_or_default();
-        let mut ignored_codes: std::collections::HashSet<String> = split_option_list(&ignore).into_iter().collect();
-        let included_codes: std::collections::HashSet<String> = split_option_list(&include).into_iter().collect();
+        let ignore = cli
+            .ignore
+            .clone()
+            .or_else(|| setting_str(&settings, "ignore"))
+            .unwrap_or_default();
+        let include = cli
+            .include
+            .clone()
+            .or_else(|| setting_str(&settings, "include"))
+            .unwrap_or_default();
+        let mut ignored_codes: std::collections::HashSet<String> =
+            split_option_list(&ignore).into_iter().collect();
+        let included_codes: std::collections::HashSet<String> =
+            split_option_list(&include).into_iter().collect();
 
         let ignore_case = cli.ignore_case || setting_bool(&settings, "ignore_case")?;
         let close_void_tags = cli.close_void_tags || setting_bool(&settings, "close_void_tags")?;
@@ -353,7 +393,9 @@ impl Config {
             if !rule.exclude.is_empty() && lint_profile == "all" {
                 return false;
             }
-            !profile_codes.iter().any(|code| name.starts_with(code.as_str()))
+            !profile_codes
+                .iter()
+                .any(|code| name.starts_with(code.as_str()))
         };
 
         let linter_rules = data
@@ -373,19 +415,33 @@ impl Config {
 
         let excludes = match &cli.exclude {
             Some(s) => build_exclude(&Value::String(s.clone())),
-            None => build_exclude(settings.get("exclude").unwrap_or(&Value::String(DEFAULT_EXCLUDE.to_string()))),
+            None => build_exclude(
+                settings
+                    .get("exclude")
+                    .unwrap_or(&Value::String(DEFAULT_EXCLUDE.to_string())),
+            ),
         };
         let extensions = match &cli.extend_exclude {
             Some(s) => build_exclude(&Value::String(s.clone())),
-            None => build_exclude(settings.get("extend_exclude").unwrap_or(&Value::String(String::new()))),
+            None => build_exclude(
+                settings
+                    .get("extend_exclude")
+                    .unwrap_or(&Value::String(String::new())),
+            ),
         };
         let all: Vec<String> = excludes.into_iter().chain(extensions).collect();
         let alternatives = if all.is_empty() {
             "(?!)".to_string()
         } else {
-            all.iter().map(|p| format!("(?:{p}\n)")).collect::<Vec<_>>().join("|")
+            all.iter()
+                .map(|p| format!("(?:{p}\n)"))
+                .collect::<Vec<_>>()
+                .join("|")
         };
-        let exclude_pattern = Re::new(&format!("(?:^|/)(?:{alternatives})(?=$|/|(?<=/))"), flags::X)?;
+        let exclude_pattern = Re::new(
+            &format!("(?:^|/)(?:{alternatives})(?=$|/|(?<=/))"),
+            flags::X,
+        )?;
 
         let per_file_raw: Vec<(String, String)> = if !cli.per_file_ignores.is_empty() {
             cli.per_file_ignores.clone()
@@ -393,7 +449,11 @@ impl Config {
             settings
                 .get("per-file-ignores")
                 .and_then(Value::as_object)
-                .map(|m| m.iter().map(|(k, v)| (k.clone(), as_comma_separated(v).unwrap_or_default())).collect())
+                .map(|m| {
+                    m.iter()
+                        .map(|(k, v)| (k.clone(), as_comma_separated(v).unwrap_or_default()))
+                        .collect()
+                })
                 .unwrap_or_default()
         };
         let per_file_ignores = per_file_raw
@@ -415,8 +475,16 @@ impl Config {
             bail!("Invalid quote style '{quote_style}'. Choose from double, single.");
         }
 
-        let custom_blocks = cli.custom_blocks.clone().or_else(|| setting_str(&settings, "custom_blocks")).unwrap_or_default();
-        let custom_html = cli.custom_html.clone().or_else(|| setting_str(&settings, "custom_html")).unwrap_or_default();
+        let custom_blocks = cli
+            .custom_blocks
+            .clone()
+            .or_else(|| setting_str(&settings, "custom_blocks"))
+            .unwrap_or_default();
+        let custom_html = cli
+            .custom_html
+            .clone()
+            .or_else(|| setting_str(&settings, "custom_html"))
+            .unwrap_or_default();
 
         Ok(Config {
             project_root,
@@ -432,7 +500,8 @@ impl Config {
                 .unwrap_or_else(|| "{code} {line} {message} {match}".to_string()),
             per_file_ignores,
             linter_rules,
-            preserve_blank_lines: cli.preserve_blank_lines || setting_bool(&settings, "preserve_blank_lines")?,
+            preserve_blank_lines: cli.preserve_blank_lines
+                || setting_bool(&settings, "preserve_blank_lines")?,
             max_blank_lines: match cli.max_blank_lines {
                 Some(n) => n,
                 None => setting_int(&settings, "max_blank_lines", 0)?,

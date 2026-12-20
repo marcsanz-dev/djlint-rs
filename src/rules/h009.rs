@@ -20,7 +20,10 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
         if name == lower || !names.contains(&lower) {
             continue;
         }
-        let m = Span { start: token.start, end: token.end };
+        let m = Span {
+            start: token.start,
+            end: token.end,
+        };
         if doc.is_ignored(m, &rule.name) {
             continue;
         }

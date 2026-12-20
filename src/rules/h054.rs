@@ -42,14 +42,17 @@ static NON_EMPTY_AT_START: LazyLock<HashMap<String, OnceLock<Re>>> = LazyLock::n
 /// The profile's attribute_pattern, matching only at the starting offset
 /// and only a non-empty text.
 fn non_empty_at_start(profile: &str) -> &'static Re {
-    let cell = NON_EMPTY_AT_START.get(profile).unwrap_or_else(|| panic!("no profile {profile}"));
+    let cell = NON_EMPTY_AT_START
+        .get(profile)
+        .unwrap_or_else(|| panic!("no profile {profile}"));
     cell.get_or_init(|| {
         let raw = &EXPORTED["profile_patterns"][profile]["attribute_pattern"];
         let pattern = raw["pattern"].as_str().expect("attribute_pattern string");
         let py_flags = raw["flags"].as_u64().expect("attribute_pattern flags") as u32;
         let flags = py_flags & (flags::I | flags::M | flags::S | flags::X);
         // the newline ends a trailing comment in verbose mode
-        Re::new(&format!("\\G(?:{pattern}\n)(?!\\G)"), flags).expect("anchored attribute_pattern compiles")
+        Re::new(&format!("\\G(?:{pattern}\n)(?!\\G)"), flags)
+            .expect("anchored attribute_pattern compiles")
     })
 }
 
@@ -66,7 +69,10 @@ fn non_empty_at_start(profile: &str) -> &'static Re {
 /// up at its match limit, as `type="{{{{...` would; Python's `regex` has no
 /// such limit.
 fn defuse_unclosed_openers(text: &str) -> std::borrow::Cow<'_, str> {
-    let last_closer = ["}}", "%}", "#}"].iter().filter_map(|c| text.rfind(c)).max();
+    let last_closer = ["}}", "%}", "#}"]
+        .iter()
+        .filter_map(|c| text.rfind(c))
+        .max();
     // a "{" at p opens a tag only if a closer starts at p + 2 or later
     let from = last_closer.map_or(0, |l| l.saturating_sub(1));
     let Some(first) = text.get(from..).and_then(|t| t.find('{')).map(|i| i + from) else {
@@ -90,7 +96,9 @@ pub(super) fn attribute_captures(profile: &str, text: &str) -> Vec<Caps> {
     let mut out = Vec::new();
     let mut position = 0;
     while position <= text.len() {
-        let Some(caps) = re.captures_at(text, position) else { break };
+        let Some(caps) = re.captures_at(text, position) else {
+            break;
+        };
         let whole = caps.whole();
         out.push(caps);
         if whole.start < whole.end {
@@ -163,7 +171,10 @@ fn is_interactive(profile: &str, name: &str, area: &str) -> bool {
     }
     let href = module_re("H054", "_HREF_PATTERN");
     if name == "a" {
-        return href.is_match(area) && attributes(profile, area).iter().any(|(attribute, _)| href.is_match(attribute));
+        return href.is_match(area)
+            && attributes(profile, area)
+                .iter()
+                .any(|(attribute, _)| href.is_match(attribute));
     }
     if name != "input" {
         return true;
@@ -195,9 +206,15 @@ fn comment_block_spans(html: &str) -> Vec<(usize, usize)> {
     let mut spans = Vec::new();
     let mut position = 0;
     while position <= html.len() {
-        let Some(opening) = opening_re.find_at(html, position) else { break };
-        let Some(body_start) = html[opening.end..].find("%}").map(|i| i + opening.end) else { break };
-        let Some(closing) = closing_re.find_at(html, body_start + 2) else { break };
+        let Some(opening) = opening_re.find_at(html, position) else {
+            break;
+        };
+        let Some(body_start) = html[opening.end..].find("%}").map(|i| i + opening.end) else {
+            break;
+        };
+        let Some(closing) = closing_re.find_at(html, body_start + 2) else {
+            break;
+        };
         spans.push((body_start + 2, closing.start));
         position = closing.end;
     }
@@ -211,8 +228,14 @@ fn within(spans: &[(usize, usize)], position: usize) -> bool {
 }
 
 /// `_close`: pop back to the element a closing tag closes, if one is open.
-fn close(open_elements: &mut Vec<(String, usize, usize)>, open_by_name: &mut HashMap<String, Vec<usize>>, name: &str) {
-    let Some(&closed) = open_by_name.get(name).and_then(|v| v.last()) else { return };
+fn close(
+    open_elements: &mut Vec<(String, usize, usize)>,
+    open_by_name: &mut HashMap<String, Vec<usize>>,
+    name: &str,
+) {
+    let Some(&closed) = open_by_name.get(name).and_then(|v| v.last()) else {
+        return;
+    };
     for (popped, _, _) in open_elements[closed..].iter().rev() {
         if let Some(v) = open_by_name.get_mut(popped) {
             v.pop();
@@ -235,7 +258,10 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     for token in doc.markup_tags() {
         let name = token.name(html).to_lowercase();
         let (mut containers, pres) = open_elements.last().map_or((0, 0), |(_, c, p)| (*c, *p));
-        let span = Span { start: token.start, end: token.end };
+        let span = Span {
+            start: token.start,
+            end: token.end,
+        };
         let skipped = token.declaration
             || doc.overlaps_ignored_block(span)
             || within(&comment_spans, token.start)
@@ -250,7 +276,8 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             continue;
         }
 
-        let interactive = is_interactive(profile, &name, &html[token.name_end..token.attributes_end]);
+        let interactive =
+            is_interactive(profile, &name, &html[token.name_end..token.attributes_end]);
         if interactive && containers > 0 {
             errors.push(doc.error(rule, span, doc.match_text(span)));
         }
@@ -263,7 +290,10 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
         } else if interactive && containers_set.contains(&name) {
             containers += 1;
         }
-        open_by_name.entry(name.clone()).or_default().push(open_elements.len());
+        open_by_name
+            .entry(name.clone())
+            .or_default()
+            .push(open_elements.len());
         let pres = if name == "pre" { pres + 1 } else { pres };
         open_elements.push((name, containers, pres));
     }
@@ -278,19 +308,29 @@ mod tests {
     #[test]
     fn written_drops_statements_between_attributes() {
         assert_eq!(written(r#" {% if x %}href="a"{% endif %}"#), r#" href="a""#);
-        assert_eq!(written(r#" title="{% if x %}a{% endif %}""#), r#" title="{% if x %}a{% endif %}""#);
-        assert_eq!(written(r#" {# href="{{ url }}" #} class="b""#), r#"  class="b""#);
+        assert_eq!(
+            written(r#" title="{% if x %}a{% endif %}""#),
+            r#" title="{% if x %}a{% endif %}""#
+        );
+        assert_eq!(
+            written(r#" {# href="{{ url }}" #} class="b""#),
+            r#"  class="b""#
+        );
     }
 
     #[test]
     fn template_comment_is_not_an_attribute() {
         // after the empty match in front of it, Python reads the comment
         // whole rather than "!--" as a name
-        let names: Vec<String> =
-            attributes("handlebars", r#" {{!-- type="hidden" --}} name="q""#).into_iter().map(|(n, _)| n).collect();
+        let names: Vec<String> = attributes("handlebars", r#" {{!-- type="hidden" --}} name="q""#)
+            .into_iter()
+            .map(|(n, _)| n)
+            .collect();
         assert_eq!(names, vec!["name"]);
-        let names: Vec<String> =
-            attributes("golang", r#" {{/* type="hidden" */}} name="q""#).into_iter().map(|(n, _)| n).collect();
+        let names: Vec<String> = attributes("golang", r#" {{/* type="hidden" */}} name="q""#)
+            .into_iter()
+            .map(|(n, _)| n)
+            .collect();
         assert_eq!(names, vec!["name"]);
     }
 

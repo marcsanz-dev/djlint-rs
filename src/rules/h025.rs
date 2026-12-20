@@ -33,10 +33,19 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let mut contexts: HashMap<usize, Context> = HashMap::new();
     let names: Vec<String> = tokens.iter().map(|t| t.name(html).to_lowercase()).collect();
 
-    let span = |t: &TagToken| Span { start: t.start, end: t.end };
+    let span = |t: &TagToken| Span {
+        start: t.start,
+        end: t.end,
+    };
 
-    fn context<'c>(contexts: &'c mut HashMap<usize, Context>, blocks: &crate::helpers::Blocks, start: usize) -> &'c Context {
-        contexts.entry(start).or_insert_with(|| branch_context(blocks, start))
+    fn context<'c>(
+        contexts: &'c mut HashMap<usize, Context>,
+        blocks: &crate::helpers::Blocks,
+        start: usize,
+    ) -> &'c Context {
+        contexts
+            .entry(start)
+            .or_insert_with(|| branch_context(blocks, start))
     }
 
     for (index, token) in tokens.iter().enumerate() {
@@ -46,7 +55,8 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
         }
         let m = span(token);
         let in_unformatted_block = doc.child_of_unformatted_block(m);
-        if (!in_unformatted_block && (doc.overlaps_ignored_block(m) || doc.inside_ignored_rule(m, &rule.name)))
+        if (!in_unformatted_block
+            && (doc.overlaps_ignored_block(m) || doc.inside_ignored_rule(m, &rule.name)))
             || doc.inside_ignored_linter_block(m)
             || doc.inside_template_block(m)
         {
@@ -62,7 +72,10 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             for k in (0..open_tags.len()).rev() {
                 let tag = open_tags[k];
                 if names[tag] == tag_name
-                    && mutually_exclusive(context(&mut contexts, blocks, tokens[tag].start), &token_context)
+                    && mutually_exclusive(
+                        context(&mut contexts, blocks, tokens[tag].start),
+                        &token_context,
+                    )
                 {
                     shared = true;
                     break;
@@ -73,7 +86,9 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             }
             open_tags.push(index);
         } else {
-            let found = (0..open_tags.len()).rev().find(|&k| names[open_tags[k]] == tag_name);
+            let found = (0..open_tags.len())
+                .rev()
+                .find(|&k| names[open_tags[k]] == tag_name);
             if let Some(k) = found {
                 let close_context = context(&mut contexts, blocks, token.start).clone();
                 // the tags opened after the match, most recent first
@@ -95,7 +110,10 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
                 for slot in matched_closes.iter_mut() {
                     let matched = *slot;
                     if names[matched] == tag_name
-                        && mutually_exclusive(context(&mut contexts, blocks, tokens[matched].start), &close_context)
+                        && mutually_exclusive(
+                            context(&mut contexts, blocks, tokens[matched].start),
+                            &close_context,
+                        )
                     {
                         *slot = index;
                         replaced = true;
@@ -111,7 +129,9 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
 
     let reportable = |t: &TagToken| {
         let m = span(t);
-        !doc.overlaps_ignored_block(m) && !doc.inside_ignored_rule(m, &rule.name) && !doc.inside_ignored_linter_block(m)
+        !doc.overlaps_ignored_block(m)
+            && !doc.inside_ignored_rule(m, &rule.name)
+            && !doc.inside_ignored_linter_block(m)
     };
     let error = |t: &TagToken, message: &str| LintError {
         code: rule.name.clone(),
@@ -139,12 +159,28 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
 /// Lint a snippet with one rule, for the unit tests of this group of rules.
 #[cfg(test)]
 pub(crate) fn lint_with(code: &str, profile: &str, html: &str) -> Vec<String> {
-    let cli = crate::config::CliOptions { profile: Some(profile.to_string()), ..Default::default() };
+    let cli = crate::config::CliOptions {
+        profile: Some(profile.to_string()),
+        ..Default::default()
+    };
     let mut config = crate::config::Config::load(&std::env::temp_dir(), &cli).expect("config");
-    config.linter_rules = crate::patterns::DATA_SET.rules.iter().filter(|r| r.name == code).cloned().collect();
+    config.linter_rules = crate::patterns::DATA_SET
+        .rules
+        .iter()
+        .filter(|r| r.name == code)
+        .cloned()
+        .collect();
     crate::engine::lint(html, "test.html", &config)
         .into_iter()
-        .map(|e| format!("{} {} {} {}", e.line, e.end.map(|p| p.to_string()).unwrap_or_default(), e.match_text, e.message))
+        .map(|e| {
+            format!(
+                "{} {} {} {}",
+                e.line,
+                e.end.map(|p| p.to_string()).unwrap_or_default(),
+                e.match_text,
+                e.message
+            )
+        })
         .collect()
 }
 
@@ -170,6 +206,9 @@ mod tests {
     #[test]
     fn list_in_paragraph() {
         let out = lint("<p><ul></ul></p>");
-        assert!(out.iter().any(|e| e.contains("List tags should not be nested")));
+        assert!(
+            out.iter()
+                .any(|e| e.contains("List tags should not be nested"))
+        );
     }
 }

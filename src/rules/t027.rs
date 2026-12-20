@@ -22,13 +22,22 @@ pub(crate) struct CapsReader<'r> {
 
 impl<'r> CapsReader<'r> {
     pub(crate) fn new(re: &'r Re) -> CapsReader<'r> {
-        CapsReader { re, locs: re.raw().capture_locations() }
+        CapsReader {
+            re,
+            locs: re.raw().capture_locations(),
+        }
     }
 
     /// `pattern.search(text, pos)` with all groups.
     pub(crate) fn captures_at(&mut self, text: &str, start: usize) -> Option<Caps> {
-        self.re.raw().captures_read_at(&mut self.locs, text.as_bytes(), start).ok().flatten()?;
-        let spans = (0..self.locs.len()).map(|i| self.locs.get(i).map(|(s, e)| Span { start: s, end: e })).collect();
+        self.re
+            .raw()
+            .captures_read_at(&mut self.locs, text.as_bytes(), start)
+            .ok()
+            .flatten()?;
+        let spans = (0..self.locs.len())
+            .map(|i| self.locs.get(i).map(|(s, e)| Span { start: s, end: e }))
+            .collect();
         Some(Caps { spans })
     }
 
@@ -45,10 +54,13 @@ impl<'r> CapsReader<'r> {
         let mut last_end = 0;
         let mut last_match: Option<usize> = None;
         while last_end <= text.len() {
-            let Some(c) = self.captures_at(text, last_end) else { break };
+            let Some(c) = self.captures_at(text, last_end) else {
+                break;
+            };
             let whole = c.whole();
             if whole.start == whole.end {
-                last_end = whole.end + crate::text::char_at(text, whole.end).map_or(1, char::len_utf8);
+                last_end =
+                    whole.end + crate::text::char_at(text, whole.end).map_or(1, char::len_utf8);
                 if Some(whole.end) == last_match {
                     continue;
                 }
@@ -173,11 +185,12 @@ fn iter_template_tags(html: &str) -> Vec<Span> {
         if block_start == -1 && variable_start == -1 {
             break;
         }
-        let (start, close) = if variable_start != -1 && (block_start == -1 || variable_start < block_start) {
-            (variable_start as usize, "}}")
-        } else {
-            (block_start as usize, "%}")
-        };
+        let (start, close) =
+            if variable_start != -1 && (block_start == -1 || variable_start < block_start) {
+                (variable_start as usize, "}}")
+            } else {
+                (block_start as usize, "%}")
+            };
         let mut end = close_past_strings(html, start, close);
         if end == Some(-1) {
             end = Some(find_from(html, close, start + 2));
@@ -239,7 +252,10 @@ mod tests {
     use super::*;
 
     fn spans(html: &str) -> Vec<(usize, usize)> {
-        iter_template_tags(html).into_iter().map(|s| (s.start, s.end)).collect()
+        iter_template_tags(html)
+            .into_iter()
+            .map(|s| (s.start, s.end))
+            .collect()
     }
 
     #[test]
@@ -283,10 +299,17 @@ pub(crate) fn lint_rule(html: &str, profile: &str, code: &str) -> Vec<(String, S
         include: Some(code.to_string()),
         ..Default::default()
     };
-    let config = crate::config::Config::load(&std::env::temp_dir().join("x.html"), &cli).expect("config");
+    let config =
+        crate::config::Config::load(&std::env::temp_dir().join("x.html"), &cli).expect("config");
     crate::engine::lint(html, "x.html", &config)
         .into_iter()
         .filter(|e| e.code == code)
-        .map(|e| (e.line.to_string(), e.end.map(|p| p.to_string()).unwrap_or_default(), e.match_text))
+        .map(|e| {
+            (
+                e.line.to_string(),
+                e.end.map(|p| p.to_string()).unwrap_or_default(),
+                e.match_text,
+            )
+        })
         .collect()
 }

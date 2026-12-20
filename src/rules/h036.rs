@@ -16,7 +16,11 @@ pub const PORTED: bool = true;
 
 /// `_BREAK_PATTERN.match(html, pos)`: built from `_BREAK`, anchored.
 static BREAK_AT: LazyLock<Re> = LazyLock::new(|| {
-    Re::new(&format!(r"\G(?:{})", module_str("H036", "_BREAK")), flags::I).expect("break pattern")
+    Re::new(
+        &format!(r"\G(?:{})", module_str("H036", "_BREAK")),
+        flags::I,
+    )
+    .expect("break pattern")
 });
 
 /// Where a tag running into each quote or bracket of the document ends.
@@ -27,7 +31,10 @@ struct TagEnds {
 
 impl TagEnds {
     fn new(html: &str) -> TagEnds {
-        let marks: Vec<usize> = module_re("H036", "_MARK_PATTERN").find_iter(html).map(|m| m.start).collect();
+        let marks: Vec<usize> = module_re("H036", "_MARK_PATTERN")
+            .find_iter(html)
+            .map(|m| m.start)
+            .collect();
         let unclosed = marks.len();
         let mut ends = vec![-1isize; unclosed + 1];
         let mut following_double = unclosed;
@@ -39,7 +46,11 @@ impl TagEnds {
                 ends[index] = marks[index] as isize;
                 continue;
             }
-            let following = if quote == b'"' { &mut following_double } else { &mut following_single };
+            let following = if quote == b'"' {
+                &mut following_double
+            } else {
+                &mut following_single
+            };
             let closing = *following;
             if closing < unclosed {
                 ends[index] = ends[closing + 1];
@@ -71,9 +82,18 @@ fn against_a_block_opening(html: &str) -> Vec<Span> {
         }
         let from = tag_end as usize + 1;
         // `\s*` matches, maybe empty, right where the search starts
-        let space_end = space.find_at(html, from).filter(|s| s.start == from).map_or(from, |s| s.end);
-        if let Some(following) = BREAK_AT.find_at(html, space_end).filter(|s| s.start == space_end) {
-            out.push(Span { start: opening.start, end: following.end });
+        let space_end = space
+            .find_at(html, from)
+            .filter(|s| s.start == from)
+            .map_or(from, |s| s.end);
+        if let Some(following) = BREAK_AT
+            .find_at(html, space_end)
+            .filter(|s| s.start == space_end)
+        {
+            out.push(Span {
+                start: opening.start,
+                end: following.end,
+            });
             reported_to = following.end;
         }
     }

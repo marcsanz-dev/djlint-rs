@@ -33,7 +33,12 @@ pub(crate) fn captures_all(re: &Re, text: &str) -> Vec<Caps> {
 
 /// The matches of `finditer`, in order, handed to `f` until it returns
 /// false, with capture locations the caller can reuse across calls.
-pub(crate) fn captures_each(re: &Re, text: &str, locs: &mut CaptureLocations, mut f: impl FnMut(Caps) -> bool) {
+pub(crate) fn captures_each(
+    re: &Re,
+    text: &str,
+    locs: &mut CaptureLocations,
+    mut f: impl FnMut(Caps) -> bool,
+) {
     let raw = re.raw();
     let mut last_end = 0;
     let mut last_match: Option<usize> = None;
@@ -42,8 +47,9 @@ pub(crate) fn captures_each(re: &Re, text: &str, locs: &mut CaptureLocations, mu
             Ok(Some(_)) => {}
             _ => break,
         }
-        let spans: Vec<Option<Span>> =
-            (0..locs.len()).map(|i| locs.get(i).map(|(s, e)| Span { start: s, end: e })).collect();
+        let spans: Vec<Option<Span>> = (0..locs.len())
+            .map(|i| locs.get(i).map(|(s, e)| Span { start: s, end: e }))
+            .collect();
         let whole = spans[0].expect("group 0");
         if whole.start == whole.end {
             last_end = whole.end + crate::text::char_at(text, whole.end).map_or(1, char::len_utf8);
@@ -103,7 +109,9 @@ fn block_occurrences(html: &str) -> Vec<(Span, &str, usize)> {
                 closed_scopes.insert(scopes.pop().unwrap());
             }
         } else if tag == Some(block_opening) {
-            let name = name_group.and_then(|g| c.text(html, g)).filter(|n| !n.is_empty());
+            let name = name_group
+                .and_then(|g| c.text(html, g))
+                .filter(|n| !n.is_empty());
             if let Some(name) = name {
                 occurrences.push((c.whole(), name, *scopes.last().unwrap()));
             }
@@ -144,7 +152,10 @@ mod tests {
 
     #[test]
     fn duplicate_names() {
-        assert_eq!(lint("{% block a %}{% endblock %}{% block a %}{% endblock %}").len(), 1);
+        assert_eq!(
+            lint("{% block a %}{% endblock %}{% block a %}{% endblock %}").len(),
+            1
+        );
         assert!(lint("{% block a %}{% endblock %}{% block A %}{% endblock %}").is_empty());
         assert!(lint("{% comment %}{% block a %}{% endcomment %}{% block a %}").is_empty());
     }

@@ -24,7 +24,10 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
         if end < 0 {
             continue;
         }
-        let tag = Span { start, end: end as usize };
+        let tag = Span {
+            start,
+            end: end as usize,
+        };
         reported_to = tag.end;
         if doc.inside_ignored_rule(tag, &rule.name) || doc.inside_ignored_linter_block(tag) {
             continue;
@@ -40,7 +43,11 @@ mod tests {
 
     #[test]
     fn tag_over_two_lines() {
-        let found = lint_rule("{{ a\n }} {# b\n #} {% if x %}{% endif %}", "django", "D058");
+        let found = lint_rule(
+            "{{ a\n }} {# b\n #} {% if x %}{% endif %}",
+            "django",
+            "D058",
+        );
         assert_eq!(found.len(), 2);
         assert_eq!(found[0].0, "1:0");
         assert_eq!(found[1].2, "{# b\n #}");

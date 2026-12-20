@@ -19,7 +19,8 @@ type Branches = Vec<(usize, usize)>;
 /// `_exclusive`: whether two attributes are in different conditional branches.
 fn exclusive(left: &Branches, right: &Branches) -> bool {
     let right_branches: HashMap<usize, usize> = right.iter().copied().collect();
-    left.iter().any(|(block, branch)| right_branches.get(block).is_some_and(|b| b != branch))
+    left.iter()
+        .any(|(block, branch)| right_branches.get(block).is_some_and(|b| b != branch))
 }
 
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
@@ -31,13 +32,18 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let tag_unindent_line = profile_re(profile, "tag_unindent_line_ix_pattern");
     let template_unindent = profile_re(profile, "template_unindent_ix_pattern");
     let template_indent = profile_re(profile, "template_indent_ix_pattern");
-    let attribute_group = event.group_index("attribute").expect("H037 attribute group");
+    let attribute_group = event
+        .group_index("attribute")
+        .expect("H037 attribute group");
     let template_group = event.group_index("template").expect("H037 template group");
 
     let mut errors = Vec::new();
 
     for token in doc.markup_tags() {
-        let span = Span { start: token.start, end: token.end };
+        let span = Span {
+            start: token.start,
+            end: token.end,
+        };
         if token.closing
             || token.declaration
             || token.name_end == token.attributes_end
@@ -69,7 +75,9 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
                 continue;
             }
 
-            let Some(t) = caps.get(template_group).filter(|t| t.start < t.end) else { continue };
+            let Some(t) = caps.get(template_group).filter(|t| t.start < t.end) else {
+                continue;
+            };
             let template_tag = &attributes[t.start..t.end];
             let whole = caps.whole();
             prefixed_from = None;
@@ -90,7 +98,8 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             } else if template_indent.match_start(template_tag).is_some() {
                 blocks.push((next_block, 0));
                 next_block += 1;
-            } else if template_tag.starts_with("{{") && comment.match_start(template_tag).is_none() {
+            } else if template_tag.starts_with("{{") && comment.match_start(template_tag).is_none()
+            {
                 prefixed_from = Some(whole.end);
             }
         }
@@ -99,7 +108,10 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             let repeated = &occurrences[key];
             for index in 0..repeated.len().saturating_sub(1) {
                 let (start, name, branches) = &repeated[index];
-                if repeated[index + 1..].iter().any(|(_, _, later)| !exclusive(branches, later)) {
+                if repeated[index + 1..]
+                    .iter()
+                    .any(|(_, _, later)| !exclusive(branches, later))
+                {
                     errors.push(LintError {
                         code: rule.name.clone(),
                         line: doc.pos(*start),

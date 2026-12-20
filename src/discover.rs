@@ -37,12 +37,16 @@ fn exclude_match(config: &Config, filepath: &Path, root: &Path) -> bool {
         roots.push(root);
     }
     for relative_root in roots {
-        let Ok(rel) = filepath.strip_prefix(relative_root) else { continue };
+        let Ok(rel) = filepath.strip_prefix(relative_root) else {
+            continue;
+        };
         let rel_path = posix(rel);
         if config.exclude_pattern.is_match(&rel_path) {
             return true;
         }
-        if relative_root == config.project_root && config.exclude_pattern.is_match(&format!("/{rel_path}")) {
+        if relative_root == config.project_root
+            && config.exclude_pattern.is_match(&format!("/{rel_path}"))
+        {
             return true;
         }
     }
@@ -50,7 +54,9 @@ fn exclude_match(config: &Config, filepath: &Path, root: &Path) -> bool {
 }
 
 fn has_extension(path: &Path, extension: &str) -> bool {
-    let Some(name) = path.file_name().and_then(|n| n.to_str()) else { return false };
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
     let suffix = format!(".{extension}");
     if cfg!(windows) {
         // pathlib's glob is case-insensitive on Windows
@@ -67,7 +73,9 @@ pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
     let extension = config.extension.trim_start_matches('.').to_string();
 
     for item in src {
-        let normalized = std::fs::canonicalize(item).map(strip_verbatim).unwrap_or_else(|_| normalize(item));
+        let normalized = std::fs::canonicalize(item)
+            .map(strip_verbatim)
+            .unwrap_or_else(|_| normalize(item));
         let (candidates, exclude_root): (Vec<PathBuf>, PathBuf) = if normalized.is_file() {
             if exclude_match(config, &normalize(item), &config.project_root)
                 || exclude_match(config, &normalized, &config.project_root)

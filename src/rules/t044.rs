@@ -71,7 +71,10 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let quoted_arguments = quoted_argument_spans(html);
     let mut errors = Vec::new();
     for m in matches {
-        if !covered_by(&raw_blocks, m) && !covered_by(&quoted_arguments, m) && !doc.is_ignored(m, &rule.name) {
+        if !covered_by(&raw_blocks, m)
+            && !covered_by(&quoted_arguments, m)
+            && !doc.is_ignored(m, &rule.name)
+        {
             errors.push(doc.error(rule, m, doc.match_text(m)));
         }
     }

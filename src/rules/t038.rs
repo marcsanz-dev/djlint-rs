@@ -4,9 +4,9 @@ pub const PORTED: bool = true;
 
 use std::collections::HashSet;
 
+use super::t027::CapsReader;
 use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, module_re, module_str, profile_re};
-use super::t027::CapsReader;
 use crate::re::Span;
 
 fn error(rule: &Rule, doc: &Doc, m: Span, message: &str) -> LintError {
@@ -37,11 +37,16 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
         }
 
         if unindent.match_start(tag).is_some() {
-            let Some(end_name) = end_name_re.match_start(tag) else { continue };
+            let Some(end_name) = end_name_re.match_start(tag) else {
+                continue;
+            };
             if doc.is_ignored(m, &rule.name) {
                 continue;
             }
-            let name = end_name.text(tag, 1).filter(|s| !s.is_empty()).or_else(|| end_name.text(tag, 2));
+            let name = end_name
+                .text(tag, 1)
+                .filter(|s| !s.is_empty())
+                .or_else(|| end_name.text(tag, 2));
             let Some(name) = name.filter(|s| !s.is_empty()) else {
                 if open_tags.pop().is_none() {
                     errors.push(error(rule, doc, m, orphan));
@@ -72,8 +77,13 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
                     }
                 }
             }
-        } else if indent.match_start(tag).is_some() || tag.starts_with("{{#") || tag.starts_with("{{^") {
-            let Some(open_name) = open_name_re.match_start(tag) else { continue };
+        } else if indent.match_start(tag).is_some()
+            || tag.starts_with("{{#")
+            || tag.starts_with("{{^")
+        {
+            let Some(open_name) = open_name_re.match_start(tag) else {
+                continue;
+            };
             if doc.is_ignored(m, &rule.name) {
                 continue;
             }
@@ -97,7 +107,11 @@ mod tests {
 
     #[test]
     fn unclosed_and_orphan() {
-        let found = lint_rule("{% if a %}{% for b in c %}{% endif %}{% endwith %}", "django", "T038");
+        let found = lint_rule(
+            "{% if a %}{% for b in c %}{% endif %}{% endwith %}",
+            "django",
+            "T038",
+        );
         assert_eq!(found.len(), 2);
     }
 

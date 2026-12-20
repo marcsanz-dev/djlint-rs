@@ -23,22 +23,34 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
         }
 
         // _ARIA_NAME_PATTERN.search(html, name_end, attributes_end)
-        if aria_name.find_at(&html[..token.attributes_end], token.name_end).is_none() {
+        if aria_name
+            .find_at(&html[..token.attributes_end], token.name_end)
+            .is_none()
+        {
             continue;
         }
 
         let group = &html[token.name_end..token.attributes_end];
         let mut ignored: Option<bool> = None;
         for caps in super::h054::attribute_captures(&doc.config.profile, group) {
-            let Some(name_span) = caps.get(1).filter(|s| s.start < s.end) else { continue };
+            let Some(name_span) = caps.get(1).filter(|s| s.start < s.end) else {
+                continue;
+            };
             let name = &group[name_span.start..name_span.end];
             let lowered = name.to_lowercase();
             if !lowered.starts_with("aria-") || known.contains(&lowered) {
                 continue;
             }
 
-            let is_ignored = *ignored
-                .get_or_insert_with(|| doc.is_ignored(Span { start: token.start, end: token.end }, &rule.name));
+            let is_ignored = *ignored.get_or_insert_with(|| {
+                doc.is_ignored(
+                    Span {
+                        start: token.start,
+                        end: token.end,
+                    },
+                    &rule.name,
+                )
+            });
             if is_ignored {
                 break;
             }

@@ -19,7 +19,10 @@ fn odd_cells<'d>(doc: &'d Doc) -> Vec<&'d TagToken> {
     let blocks = doc.branched_blocks();
     let mut contexts: HashMap<usize, HashMap<usize, usize>> = HashMap::new();
     let mut context = |token: &TagToken| -> HashMap<usize, usize> {
-        contexts.entry(token.start).or_insert_with(|| branch_context(blocks, token.start)).clone()
+        contexts
+            .entry(token.start)
+            .or_insert_with(|| branch_context(blocks, token.start))
+            .clone()
     };
 
     let mut odd = Vec::new();
@@ -32,7 +35,11 @@ fn odd_cells<'d>(doc: &'d Doc) -> Vec<&'d TagToken> {
         let name = token.name(html).to_lowercase();
 
         if name == "thead" {
-            depth = if token.closing { depth.saturating_sub(1) } else { depth + 1 };
+            depth = if token.closing {
+                depth.saturating_sub(1)
+            } else {
+                depth + 1
+            };
             row_cell.clear();
             row_token = None;
             continue;
@@ -66,7 +73,8 @@ fn odd_cells<'d>(doc: &'d Doc) -> Vec<&'d TagToken> {
                     row_cell = cell_name;
                     row_token = Some(cell);
                 } else if cell_name != row_cell
-                    && !row_token.is_some_and(|row| mutually_exclusive(&context(row), &context(cell)))
+                    && !row_token
+                        .is_some_and(|row| mutually_exclusive(&context(row), &context(cell)))
                 {
                     odd.push(cell);
                 }
@@ -83,7 +91,10 @@ fn odd_cells<'d>(doc: &'d Doc) -> Vec<&'d TagToken> {
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     odd_cells(doc)
         .into_iter()
-        .map(|token| Span { start: token.start, end: token.end })
+        .map(|token| Span {
+            start: token.start,
+            end: token.end,
+        })
         .filter(|&span| !doc.is_ignored(span, &rule.name))
         .map(|span| doc.error(rule, span, doc.match_text(span)))
         .collect()

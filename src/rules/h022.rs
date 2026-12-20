@@ -16,7 +16,13 @@ const UNVISITED: isize = -2;
 const NOTHING: isize = -1;
 
 /// Where the first link the attribute walk reaches ends, or -1.
-fn first_link(html: &str, links: &[isize], walked: &mut [isize], start: usize, limit: usize) -> isize {
+fn first_link(
+    html: &str,
+    links: &[isize],
+    walked: &mut [isize],
+    start: usize,
+    limit: usize,
+) -> isize {
     let mut crossed: Vec<usize> = Vec::new();
     let mut cursor = start;
     let mut found = NOTHING;
@@ -65,7 +71,9 @@ fn spans(html: &str) -> Vec<Span> {
             break;
         }
     }
-    let Some(limit) = limit else { return Vec::new() };
+    let Some(limit) = limit else {
+        return Vec::new();
+    };
 
     // `_TAG_START_PATTERN.match(html, start)`: a match holds no "<" past its
     // first character, so the non-overlapping search finds every start the
@@ -95,7 +103,10 @@ fn spans(html: &str) -> Vec<Span> {
             position = start + 1;
             continue;
         }
-        found.push(Span { start, end: end as usize });
+        found.push(Span {
+            start,
+            end: end as usize,
+        });
         position = end as usize;
     }
     found

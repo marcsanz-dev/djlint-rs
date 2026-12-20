@@ -77,12 +77,14 @@ impl<'a> Doc<'a> {
 
     /// `read_django_template`.
     pub fn django_template(&self) -> &crate::helpers::DjangoTemplate {
-        self.django_template.get_or_init(|| crate::helpers::read_django_template(self.html))
+        self.django_template
+            .get_or_init(|| crate::helpers::read_django_template(self.html))
     }
 
     /// `branched_blocks`.
     pub fn branched_blocks(&self) -> &crate::helpers::Blocks {
-        self.branched_blocks.get_or_init(|| crate::helpers::branched_blocks(self.html))
+        self.branched_blocks
+            .get_or_init(|| crate::helpers::branched_blocks(self.html))
     }
 
     /// `child_of_unformatted_block`: strictly inside a djlint:off block.
@@ -91,7 +93,10 @@ impl<'a> Doc<'a> {
             if !crate::patterns::engine_re("unformatted_blocks_coarse").is_match(self.html) {
                 return Vec::new();
             }
-            crate::patterns::engine_re("unformatted_blocks").find_iter(self.html).map(|s| (s.start, s.end)).collect()
+            crate::patterns::engine_re("unformatted_blocks")
+                .find_iter(self.html)
+                .map(|s| (s.start, s.end))
+                .collect()
         });
         spans.iter().any(|&(s, e)| s < m.start && m.end <= e)
     }
@@ -147,13 +152,20 @@ impl<'a> Doc<'a> {
 
     /// `ends_inside_html_attribute`.
     pub fn ends_inside_html_attribute(&self, m: Span) -> bool {
-        self.inside_html_attribute(Span { start: m.end.saturating_sub(1), end: m.end })
+        self.inside_html_attribute(Span {
+            start: m.end.saturating_sub(1),
+            end: m.end,
+        })
     }
 
     /// `inside_template_block`.
     pub fn inside_template_block(&self, m: Span) -> bool {
         let spans = self.template_blocks.get_or_init(|| {
-            ENGINE.template_blocks.find_iter(self.html).map(|s| (s.start, s.end)).collect()
+            ENGINE
+                .template_blocks
+                .find_iter(self.html)
+                .map(|s| (s.start, s.end))
+                .collect()
         });
         inside_non_overlapping_span(spans, m.start, m.end)
     }
@@ -161,7 +173,11 @@ impl<'a> Doc<'a> {
     /// `inside_ignored_linter_block`: inside `{% raw %}` or `{% verbatim %}`.
     pub fn inside_ignored_linter_block(&self, m: Span) -> bool {
         let spans = self.ignored_linter_blocks.get_or_init(|| {
-            ENGINE.ignored_linter_blocks.find_iter(self.html).map(|s| (s.start, s.end)).collect()
+            ENGINE
+                .ignored_linter_blocks
+                .find_iter(self.html)
+                .map(|s| (s.start, s.end))
+                .collect()
         });
         inside_non_overlapping_span(spans, m.start, m.end)
     }
@@ -225,13 +241,20 @@ impl<'a> Doc<'a> {
             let mut out = Vec::new();
             for pattern in &ENGINE.ignored_rules {
                 for (whole, group) in pattern.captures_iter(self.html, 1) {
-                    let names_raw = group.map(|g| py_strip(&self.html[g.start..g.end])).unwrap_or("");
+                    let names_raw = group
+                        .map(|g| py_strip(&self.html[g.start..g.end]))
+                        .unwrap_or("");
                     let names = names_raw
                         .split(|c: char| c.is_whitespace() || c == ',')
                         .filter(|x| !x.is_empty())
                         .map(str::to_string)
                         .collect();
-                    out.push(IgnoredRule { start: whole.start, end: whole.end, names, all: names_raw.is_empty() });
+                    out.push(IgnoredRule {
+                        start: whole.start,
+                        end: whole.end,
+                        names,
+                        all: names_raw.is_empty(),
+                    });
                 }
             }
             out
@@ -244,7 +267,9 @@ impl<'a> Doc<'a> {
 
     /// The filters a module rule typically applies before reporting.
     pub fn is_ignored(&self, m: Span, rule: &str) -> bool {
-        self.overlaps_ignored_block(m) || self.inside_ignored_rule(m, rule) || self.inside_ignored_linter_block(m)
+        self.overlaps_ignored_block(m)
+            || self.inside_ignored_rule(m, rule)
+            || self.inside_ignored_linter_block(m)
     }
 
     /// The text of a match as djLint reports it: stripped, 20 characters.
@@ -359,7 +384,12 @@ pub fn lint(html: &str, filepath: &str, config: &Config) -> Vec<LintError> {
     let mut seen: HashSet<(String, Position, String, String)> = HashSet::new();
     let mut unique = Vec::new();
     for e in errors {
-        let key = (e.code.clone(), e.line, e.match_text.clone(), e.message.clone());
+        let key = (
+            e.code.clone(),
+            e.line,
+            e.match_text.clone(),
+            e.message.clone(),
+        );
         if seen.insert(key) {
             unique.push(without_trailing_space(&doc, e));
         }
@@ -391,5 +421,8 @@ fn without_trailing_space(doc: &Doc, e: LintError) -> LintError {
     if trimmed.is_empty() {
         return e;
     }
-    LintError { end: Some(doc.pos(start + trimmed.len())), ..e }
+    LintError {
+        end: Some(doc.pos(start + trimmed.len())),
+        ..e
+    }
 }

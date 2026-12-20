@@ -9,7 +9,7 @@ Makes, under the repository root (all gitignored):
 - corpus/<pkg>    the .html templates shipped by popular Django and Flask
                   packages: real templates, linted as they are;
 - reference/      djLint's source at the same tag;
-- corpus/djlint-tests/<group>
+- djlint-tests/<group>  
                   every document djLint's own test suite lints, grouped by
                   the options the test used (args.json in each group).
 
@@ -122,7 +122,7 @@ def main() -> None:
     if "djlint-rs: dump" not in text:
         conftest.write_text(text + DUMP_HOOK, "utf-8")
 
-    dump = ROOT / "corpus" / "djlint-tests"
+    dump = ROOT / "djlint-tests"
     if dump.exists():
         shutil.rmtree(dump)
     env = {**os.environ, "DJLINT_DUMP_DIR": str(dump)}
@@ -131,7 +131,7 @@ def main() -> None:
                    cwd=checkout, env=env, check=False)
     groups = [p for p in dump.iterdir() if p.is_dir()]
     documents = sum(len(list(p.glob("*.html"))) for p in groups)
-    print(f"corpus/djlint-tests: {documents} documents in {len(groups)} option groups")
+    print(f"djlint-tests: {documents} documents in {len(groups)} option groups")
 
 
 if __name__ == "__main__":

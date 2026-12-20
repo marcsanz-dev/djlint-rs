@@ -10,7 +10,9 @@ use crate::re::{Re, flags};
 
 /// `_WRONGLY_QUOTED_TAG_PATTERNS[style]`, built from `_QUOTED_TAG_TEMPLATE`.
 fn wrongly_quoted(quote: &str, wanted: &str) -> Re {
-    let pattern = module_str("T002", "_QUOTED_TAG_TEMPLATE").replace("QUOTE", quote).replace("WANTED", wanted);
+    let pattern = module_str("T002", "_QUOTED_TAG_TEMPLATE")
+        .replace("QUOTE", quote)
+        .replace("WANTED", wanted);
     Re::new(&pattern, flags::S).expect("T002 pattern compiles")
 }
 
@@ -19,7 +21,11 @@ static SINGLE: LazyLock<Re> = LazyLock::new(|| wrongly_quoted("\"", "'"));
 
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let single = doc.config.quote_style == "single";
-    let message = if single { module_str("T002", "SINGLE_QUOTE_MESSAGE").to_string() } else { rule.message.clone() };
+    let message = if single {
+        module_str("T002", "SINGLE_QUOTE_MESSAGE").to_string()
+    } else {
+        rule.message.clone()
+    };
     let pattern: &Re = if single { &SINGLE } else { &DOUBLE };
     let mut errors = Vec::new();
     for m in pattern.find_iter(doc.html) {
@@ -39,7 +45,11 @@ mod tests {
 
     #[test]
     fn single_quoted_include() {
-        let found = lint_rule("{% include 'a.html' %}\n{% include \"b.html\" %}", "django", "T002");
+        let found = lint_rule(
+            "{% include 'a.html' %}\n{% include \"b.html\" %}",
+            "django",
+            "T002",
+        );
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].0, "1:0");
     }

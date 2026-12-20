@@ -6,7 +6,7 @@ use super::t027::{close_past_strings, find_from};
 use crate::engine::{Doc, LintError};
 use crate::patterns::Rule;
 use crate::re::Span;
-use crate::text::{char_before, char_at, py_isspace, py_strip};
+use crate::text::{char_at, char_before, py_isspace, py_strip};
 
 const DELIMITERS: [(&str, &str); 2] = [("{{", "}}"), ("{%", "%}")];
 
@@ -19,7 +19,10 @@ fn iter_tags(html: &str) -> Vec<Span> {
     let length = html.len();
     let mut out = Vec::new();
     let mut pos = 0usize;
-    let mut found: [isize; 2] = [find_from(html, DELIMITERS[0].0, 0), find_from(html, DELIMITERS[1].0, 0)];
+    let mut found: [isize; 2] = [
+        find_from(html, DELIMITERS[0].0, 0),
+        find_from(html, DELIMITERS[1].0, 0),
+    ];
     while pos < length {
         for (index, (open, _)) in DELIMITERS.iter().enumerate() {
             if 0 <= found[index] && (found[index] as usize) < pos {
@@ -37,7 +40,9 @@ fn iter_tags(html: &str) -> Vec<Span> {
                 best = Some((start, close));
             }
         }
-        let Some((start, close)) = best else { return out };
+        let Some((start, close)) = best else {
+            return out;
+        };
 
         match close_past_strings(html, start, close) {
             None | Some(-1) => {
@@ -65,12 +70,18 @@ fn is_padded(html: &str, start: usize, end: usize) -> bool {
     if close_start > open_end && is_marker(b[close_start - 1]) {
         close_start -= 1;
     }
-    let contents = if close_start > open_end { &html[open_end..close_start] } else { "" };
+    let contents = if close_start > open_end {
+        &html[open_end..close_start]
+    } else {
+        ""
+    };
     if py_strip(contents).is_empty() {
         return true;
     }
     let first = char_at(contents, 0).expect("contents are not empty");
-    let last = char_before(contents, contents.len()).expect("contents are not empty").0;
+    let last = char_before(contents, contents.len())
+        .expect("contents are not empty")
+        .0;
     py_isspace(first) && py_isspace(last)
 }
 
@@ -106,6 +117,12 @@ mod tests {
     #[test]
     fn delimiter_in_string() {
         let html = "{{ x|default('}}') }}";
-        assert_eq!(iter_tags(html), vec![Span { start: 0, end: html.len() }]);
+        assert_eq!(
+            iter_tags(html),
+            vec![Span {
+                start: 0,
+                end: html.len()
+            }]
+        );
     }
 }

@@ -18,8 +18,12 @@ use crate::tokenizer::tokenize_tags;
 fn preformatted_bodies(doc: &Doc, template: &DjangoTemplate) -> Vec<(usize, usize)> {
     let html = doc.html;
     let preformatted = module_set("D059", "_PREFORMATTED");
-    let mut comments: Vec<(usize, usize)> =
-        template.comments.iter().chain(template.comment_blocks.iter()).copied().collect();
+    let mut comments: Vec<(usize, usize)> = template
+        .comments
+        .iter()
+        .chain(template.comment_blocks.iter())
+        .copied()
+        .collect();
     comments.sort();
     let mut joined = String::with_capacity(html.len());
     let mut previous = 0;
@@ -78,7 +82,8 @@ fn joins_a_block(html: &str, comment: (usize, usize), bodies: &[(usize, usize)])
     let (start, end) = comment;
     let line_start = html[..start].rfind('\n').map_or(0, |i| i + 1);
     let line_end = html[end..].find('\n').map_or(html.len(), |i| i + end);
-    if !py_strip(&html[line_start..start]).is_empty() || !py_strip(&html[end..line_end]).is_empty() {
+    if !py_strip(&html[line_start..start]).is_empty() || !py_strip(&html[end..line_end]).is_empty()
+    {
         return false;
     }
     let contents = py_strip(&html[start + 2..end - 2]);
@@ -102,7 +107,10 @@ fn runs(doc: &Doc, template: &DjangoTemplate) -> Vec<Span> {
     let mut lines: Vec<(usize, usize)> = Vec::new();
     let flush = |lines: &Vec<(usize, usize)>, out: &mut Vec<Span>| {
         if lines.len() > 1 {
-            out.push(Span { start: lines[0].0, end: lines[lines.len() - 1].1 });
+            out.push(Span {
+                start: lines[0].0,
+                end: lines[lines.len() - 1].1,
+            });
         }
     };
     for &comment in &template.comments {
@@ -139,7 +147,10 @@ mod tests {
     #[test]
     fn run_of_comment_lines() {
         let found = lint_rule("{# a #}\n  {# b #}\n{# c #}\n\n{# d #}\n", "django", "D059");
-        assert_eq!(found, vec![("1:0".into(), "3:7".into(), "{# a #}\n  {# b #}\n{#".into())]);
+        assert_eq!(
+            found,
+            vec![("1:0".into(), "3:7".into(), "{# a #}\n  {# b #}\n{#".into())]
+        );
     }
 
     #[test]

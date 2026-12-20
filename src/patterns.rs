@@ -83,7 +83,8 @@ pub struct Data {
 }
 
 fn compile(p: &RawPattern) -> Re {
-    Re::new(&p.pattern, p.flags).unwrap_or_else(|e| panic!("djLint pattern does not compile: {e:#}"))
+    Re::new(&p.pattern, p.flags)
+        .unwrap_or_else(|e| panic!("djLint pattern does not compile: {e:#}"))
 }
 
 fn raw_pattern(v: &Value) -> RawPattern {
@@ -120,7 +121,10 @@ pub static DATA_SET: LazyLock<Data> = LazyLock::new(|| Data {
                 (None, Some(patterns)) => RuleKind::Patterns(
                     patterns
                         .iter()
-                        .map(|p| Re::new(p, r.flags.unwrap_or(crate::re::flags::S)).expect("rule pattern compiles"))
+                        .map(|p| {
+                            Re::new(p, r.flags.unwrap_or(crate::re::flags::S))
+                                .expect("rule pattern compiles")
+                        })
                         .collect(),
                 ),
                 (None, None) => RuleKind::Patterns(Vec::new()),
@@ -147,7 +151,10 @@ struct LazyPatterns {
 
 impl LazyPatterns {
     fn get(&self, key: &str) -> &Re {
-        let (raw, cell) = self.slots.get(key).unwrap_or_else(|| panic!("no djLint pattern named {key}"));
+        let (raw, cell) = self
+            .slots
+            .get(key)
+            .unwrap_or_else(|| panic!("no djLint pattern named {key}"));
         cell.get_or_init(|| compile(raw))
     }
 }
@@ -204,7 +211,13 @@ static STRING_SETS: LazyLock<HashMap<String, HashSet<String>>> = LazyLock::new(|
     let mut out = HashMap::new();
     let mut add = |key: String, v: &Value| {
         if let Value::Array(items) = v {
-            out.insert(key, items.iter().filter_map(|x| x.as_str().map(str::to_string)).collect());
+            out.insert(
+                key,
+                items
+                    .iter()
+                    .filter_map(|x| x.as_str().map(str::to_string))
+                    .collect(),
+            );
         }
     };
     for (rule, module) in &RAW.rule_modules {
@@ -222,13 +235,17 @@ static STRING_SETS: LazyLock<HashMap<String, HashSet<String>>> = LazyLock::new(|
 /// `module_set("H047", "_ALWAYS_FOCUSABLE")`.
 pub fn module_set(rule: &str, name: &str) -> &'static HashSet<String> {
     let key = format!("{rule}/{name}");
-    STRING_SETS.get(&key).unwrap_or_else(|| panic!("no djLint string set named {key}"))
+    STRING_SETS
+        .get(&key)
+        .unwrap_or_else(|| panic!("no djLint string set named {key}"))
 }
 
 /// A set of strings from `const.py`, such as `const_set("HTML_VOID_ELEMENTS")`.
 pub fn const_set(name: &str) -> &'static HashSet<String> {
     let key = format!("const/{name}");
-    STRING_SETS.get(&key).unwrap_or_else(|| panic!("no djLint constant named {key}"))
+    STRING_SETS
+        .get(&key)
+        .unwrap_or_else(|| panic!("no djLint constant named {key}"))
 }
 
 /// A string a rule module defines, such as `module_str("T002", "SINGLE_QUOTE_MESSAGE")`.
@@ -242,7 +259,10 @@ pub fn module_str(rule: &str, name: &str) -> &'static str {
 
 /// A string from `const.py`, such as `const_str("SKIP_TEMPLATE_TAG")`.
 pub fn const_str(name: &str) -> &'static str {
-    RAW.constants.get(name).and_then(Value::as_str).unwrap_or_else(|| panic!("no djLint constant named {name}"))
+    RAW.constants
+        .get(name)
+        .and_then(Value::as_str)
+        .unwrap_or_else(|| panic!("no djLint constant named {name}"))
 }
 
 #[cfg(test)]
@@ -259,7 +279,11 @@ mod tests {
                 failures.push(format!("{key}: {e:#}"));
             }
         }
-        assert!(failures.is_empty(), "patterns that do not compile:\n{}", failures.join("\n"));
+        assert!(
+            failures.is_empty(),
+            "patterns that do not compile:\n{}",
+            failures.join("\n")
+        );
     }
 
     #[test]

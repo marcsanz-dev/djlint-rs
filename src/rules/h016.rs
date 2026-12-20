@@ -47,7 +47,10 @@ fn documents_without_a_title<'t>(html: &str, tokens: &'t [TagToken]) -> Vec<&'t 
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let mut errors = Vec::new();
     for token in documents_without_a_title(doc.html, doc.markup_tags()) {
-        let m = Span { start: token.start, end: token.end };
+        let m = Span {
+            start: token.start,
+            end: token.end,
+        };
         if doc.is_ignored(m, &rule.name) {
             continue;
         }

@@ -29,13 +29,16 @@ fn can_check(masked: &str) -> bool {
     }
     let tags = module_set("H042", "_TAGS_THAT_CANNOT_RENDER_AN_ID");
     let re = module_re("H042", "_TAG_NAME");
-    re.captures_iter(masked, 1).all(|(_, g)| g.is_some_and(|g| tags.contains(&masked[g.start..g.end])))
+    re.captures_iter(masked, 1)
+        .all(|(_, g)| g.is_some_and(|g| tags.contains(&masked[g.start..g.end])))
 }
 
 /// `_holds_the_labelled_control`.
 fn holds_the_labelled_control(html: &str, tokens: &[TagToken]) -> bool {
     let labelable = module_set("H042", "_LABELABLE_ELEMENTS");
-    tokens.iter().any(|t| !t.closing && labelable.contains(&t.name(html).to_lowercase()))
+    tokens
+        .iter()
+        .any(|t| !t.closing && labelable.contains(&t.name(html).to_lowercase()))
 }
 
 /// `_attributes`: the id/for attribute names (lowercased) and unescaped
@@ -49,7 +52,9 @@ fn attributes(masked: &str, token: &TagToken) -> Vec<(String, String)> {
     let area = &masked[token.name_end..token.attributes_end];
     let mut out = Vec::new();
     for caps in re.captures_all(area) {
-        let Some(name) = caps.text(area, name_group).filter(|n| !n.is_empty()) else { continue };
+        let Some(name) = caps.text(area, name_group).filter(|n| !n.is_empty()) else {
+            continue;
+        };
         // `dq or sq or uq or ""`: an empty group falls through to the next
         let value = [dq, sq, uq]
             .iter()
@@ -110,11 +115,17 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     labels
         .iter()
         .filter(|(token, value)| {
-            let span = Span { start: token.start, end: token.end };
+            let span = Span {
+                start: token.start,
+                end: token.end,
+            };
             !ids.contains(value) && !has_template_syntax(value) && !doc.is_ignored(span, &rule.name)
         })
         .map(|(token, _)| {
-            let span = Span { start: token.start, end: token.end };
+            let span = Span {
+                start: token.start,
+                end: token.end,
+            };
             doc.error(rule, span, doc.match_text(span))
         })
         .collect()
@@ -124,7 +135,11 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
 // Python's `html.unescape`, which the rule applies to every id and for value.
 
 static CHARREF: LazyLock<Re> = LazyLock::new(|| {
-    Re::new(r"&(#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[^\t\n\f <&#;]{1,32};?)", 0).expect("charref pattern")
+    Re::new(
+        r"&(#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[^\t\n\f <&#;]{1,32};?)",
+        0,
+    )
+    .expect("charref pattern")
 });
 
 static HTML5: LazyLock<HashMap<&'static str, String>> = LazyLock::new(|| {
@@ -134,7 +149,9 @@ static HTML5: LazyLock<HashMap<&'static str, String>> = LazyLock::new(|| {
             let (name, points) = entry.split_once('=').expect("entity entry");
             let value = points
                 .split(',')
-                .map(|p| char::from_u32(u32::from_str_radix(p, 16).expect("hex")).expect("code point"))
+                .map(|p| {
+                    char::from_u32(u32::from_str_radix(p, 16).expect("hex")).expect("code point")
+                })
                 .collect();
             (name, value)
         })
@@ -185,7 +202,8 @@ fn invalid_charref(num: u32) -> Option<char> {
 
 /// `html._invalid_codepoints`.
 fn invalid_codepoint(num: u32) -> bool {
-    matches!(num, 0x1..=0x8 | 0xb | 0xe..=0x1f | 0x7f..=0x9f | 0xfdd0..=0xfdef) || (num & 0xfffe) == 0xfffe
+    matches!(num, 0x1..=0x8 | 0xb | 0xe..=0x1f | 0x7f..=0x9f | 0xfdd0..=0xfdef)
+        || (num & 0xfffe) == 0xfffe
 }
 
 fn replace_charref(s: &str) -> String {

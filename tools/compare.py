@@ -1,7 +1,7 @@
 """Run djLint and djlint-rs on the same files and compare what they report.
 
     .venv-ref/Scripts/python -I tools/compare.py [--profile django] [--include H017] PATH...
-    .venv-ref/Scripts/python -I tools/compare.py --suite corpus/djlint-tests
+    .venv-ref/Scripts/python -I tools/compare.py --suite djlint-tests
 
 Every finding is compared on its file, start, end, code and matched text.
 The script prints, per rule, how many findings both tools agree on, how

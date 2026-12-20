@@ -48,7 +48,10 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let mut open_tags: Vec<(String, usize)> = Vec::new();
 
     for token in doc.markup_tags() {
-        let span = Span { start: token.start, end: token.end };
+        let span = Span {
+            start: token.start,
+            end: token.end,
+        };
         let tag_name = token.name(html).to_lowercase();
         if token.declaration
             || token.self_closing

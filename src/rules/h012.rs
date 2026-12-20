@@ -27,7 +27,10 @@ struct Marks<'a> {
 
 impl<'a> Marks<'a> {
     fn new(html: &'a str) -> Marks<'a> {
-        Marks { html, found: Default::default() }
+        Marks {
+            html,
+            found: Default::default(),
+        }
     }
 
     fn positions(&self, char: u8) -> &[usize] {
@@ -39,7 +42,12 @@ impl<'a> Marks<'a> {
             _ => 4, // '#'
         };
         self.found[slot].get_or_init(|| {
-            self.html.bytes().enumerate().filter(|&(_, b)| b == char).map(|(i, _)| i).collect()
+            self.html
+                .bytes()
+                .enumerate()
+                .filter(|&(_, b)| b == char)
+                .map(|(i, _)| i)
+                .collect()
         })
     }
 
@@ -68,7 +76,9 @@ impl Steps {
 fn steps(html: &str, marks: &Marks, position: usize) -> Steps {
     let mut out = Steps { to: [0; 2], len: 0 };
     let bytes = html.as_bytes();
-    let Some(&b) = bytes.get(position) else { return out };
+    let Some(&b) = bytes.get(position) else {
+        return out;
+    };
     match b {
         b'"' | b'\'' => {
             let closing = marks.after(b, position + 1);
@@ -101,7 +111,14 @@ fn steps(html: &str, marks: &Marks, position: usize) -> Steps {
 }
 
 /// Where the walk starting here ends, or -1 if it reaches no equals.
-fn walk(html: &str, marks: &Marks, exits: &[isize], walked: &mut [isize], limit: usize, start: usize) -> isize {
+fn walk(
+    html: &str,
+    marks: &Marks,
+    exits: &[isize],
+    walked: &mut [isize],
+    limit: usize,
+    start: usize,
+) -> isize {
     let mut pending: Vec<(usize, Steps, usize)> = Vec::new();
     let mut position = start;
     loop {
@@ -160,7 +177,10 @@ fn spans(html: &str, marks: &Marks, exits: &[isize], limit: Option<usize>, out: 
             position = start + 1;
             continue;
         }
-        out.push(Span { start, end: end as usize });
+        out.push(Span {
+            start,
+            end: end as usize,
+        });
         position = end as usize;
     }
 }

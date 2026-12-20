@@ -38,7 +38,7 @@ jobs:
         run: python3 tools/make_corpus.py
       - run: cargo build --release
       - name: djLint's own test inputs
-        run: .venv-ref/bin/python -I tools/compare.py --suite corpus/djlint-tests
+        run: .venv-ref/bin/python -I tools/compare.py --suite djlint-tests
       - name: Real templates, django profile
         run: .venv-ref/bin/python -I tools/compare.py corpus --profile django
       - name: Real templates, jinja profile

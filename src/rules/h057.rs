@@ -24,7 +24,10 @@ fn attributes(area: &str) -> Vec<(String, Option<&str>)> {
     re.captures_all(area)
         .into_iter()
         .map(|c| {
-            let value = c.text(area, double).or_else(|| c.text(area, single)).or_else(|| c.text(area, bare));
+            let value = c
+                .text(area, double)
+                .or_else(|| c.text(area, single))
+                .or_else(|| c.text(area, bare));
             (c.text(area, name).unwrap_or("").to_lowercase(), value)
         })
         .collect()
@@ -62,7 +65,11 @@ fn is_caption_track(area: &str) -> bool {
 fn comment_spans(html: &str) -> Vec<(usize, usize)> {
     let mut spans = Vec::new();
     let mut position = 0;
-    while let Some(start) = html.get(position..).and_then(|s| s.find("<!--")).map(|i| i + position) {
+    while let Some(start) = html
+        .get(position..)
+        .and_then(|s| s.find("<!--"))
+        .map(|i| i + position)
+    {
         match html[start + 4..].find("-->") {
             None => {
                 spans.push((start, html.len()));
@@ -119,7 +126,12 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
         let name = casefold(token.name(html));
 
         if name == "track" {
-            if !token.closing && !doc.overlaps_ignored_block(Span { start: token.start, end: token.end }) {
+            if !token.closing
+                && !doc.overlaps_ignored_block(Span {
+                    start: token.start,
+                    end: token.end,
+                })
+            {
                 let area = &html[token.name_end..token.attributes_end];
                 caption_tracks += usize::from(is_caption_track(area));
             }
@@ -135,18 +147,28 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             continue;
         }
 
-        let Some((opening, captions_before)) = open_videos.pop() else { continue };
-        let opening_span = Span { start: opening.start, end: opening.end };
+        let Some((opening, captions_before)) = open_videos.pop() else {
+            continue;
+        };
+        let opening_span = Span {
+            start: opening.start,
+            end: opening.end,
+        };
         if caption_tracks > captions_before
             || is_muted(&html[opening.name_end..opening.attributes_end])
-            || template_opening.find_at(&html[..opening.end], opening.start).is_some()
+            || template_opening
+                .find_at(&html[..opening.end], opening.start)
+                .is_some()
             || holds_template(&positions, opening.end, token.start)
             || doc.is_ignored(opening_span, &rule.name)
         {
             continue;
         }
 
-        let whole = Span { start: opening.start, end: token.end };
+        let whole = Span {
+            start: opening.start,
+            end: token.end,
+        };
         found.push((
             opening.start,
             LintError {

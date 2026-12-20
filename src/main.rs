@@ -23,7 +23,11 @@ use crate::engine::LintError;
 use crate::patterns::{DATA_SET, RuleKind};
 
 #[derive(Parser, Debug)]
-#[command(name = "djlint-rs", version, about = "A fast, drop-in port of djLint's HTML template linter.")]
+#[command(
+    name = "djlint-rs",
+    version,
+    about = "A fast, drop-in port of djLint's HTML template linter."
+)]
 struct Cli {
     /// Files or folders to lint.
     #[arg(required_unless_present = "list_unported")]
@@ -148,7 +152,11 @@ fn main() -> ExitCode {
         exclude: cli.exclude,
         extend_exclude: cli.extend_exclude,
         linter_output_format: cli.linter_output_format,
-        per_file_ignores: cli.per_file_ignores.chunks(2).map(|c| (c[0].clone(), c[1].clone())).collect(),
+        per_file_ignores: cli
+            .per_file_ignores
+            .chunks(2)
+            .map(|c| (c[0].clone(), c[1].clone()))
+            .collect(),
         configuration: cli.configuration,
         use_gitignore: cli.use_gitignore,
         preserve_blank_lines: cli.preserve_blank_lines,
@@ -178,15 +186,22 @@ fn main() -> ExitCode {
             message.push_str(" Everything that matched was skipped by the configuration.");
         }
         eprintln!("{message}");
-        return if src.excluded || cli.allow_empty_input { ExitCode::SUCCESS } else { ExitCode::from(2) };
+        return if src.excluded || cli.allow_empty_input {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::from(2)
+        };
     }
 
     if !config.quiet {
         println!();
     }
 
-    let outcomes: Vec<(PathBuf, Result<Vec<LintError>, String>)> =
-        src.paths.par_iter().map(|p| (p.clone(), lint_file(p, &config))).collect();
+    let outcomes: Vec<(PathBuf, Result<Vec<LintError>, String>)> = src
+        .paths
+        .par_iter()
+        .map(|p| (p.clone(), lint_file(p, &config)))
+        .collect();
 
     let mut results: BTreeMap<String, Vec<LintError>> = BTreeMap::new();
     let mut unreadable = Vec::new();

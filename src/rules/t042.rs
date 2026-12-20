@@ -97,9 +97,16 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let last_comment_close: isize = html.rfind("-->").map_or(-1, |i| i as isize);
 
     loop {
-        let (pattern, reader) =
-            if commented { (commented_re, &mut commented_reader) } else { (token_re, &mut token_reader) };
-        let token = if position <= html.len() { reader.captures_at(html, position) } else { None };
+        let (pattern, reader) = if commented {
+            (commented_re, &mut commented_reader)
+        } else {
+            (token_re, &mut token_reader)
+        };
+        let token = if position <= html.len() {
+            reader.captures_at(html, position)
+        } else {
+            None
+        };
         let text_end = token.as_ref().map_or(html.len(), |t| t.whole().start);
         if extended && stack.is_empty() && !commented && position <= text_end {
             // `_CONTENT_PATTERN.search(html, position, text_end)`
@@ -129,7 +136,9 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             continue;
         }
 
-        if token.named_span(pattern, "hidden").is_none() && (tag.starts_with("{%") || tag.starts_with("{{")) {
+        if token.named_span(pattern, "hidden").is_none()
+            && (tag.starts_with("{%") || tag.starts_with("{{"))
+        {
             if let Some(end) = tag_end(html, whole.start, tag.as_bytes()[1] == b'{') {
                 if end > position {
                     let longer = &html[whole.start..end];
@@ -149,7 +158,9 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             }
         }
 
-        let Some((name, closing)) = captured_body(&mut capturing_reader, tag) else { continue };
+        let Some((name, closing)) = captured_body(&mut capturing_reader, tag) else {
+            continue;
+        };
         if !closing {
             stack.push(name.to_string());
         } else if stack.iter().any(|n| n == name) {
@@ -165,7 +176,8 @@ mod tests {
 
     #[test]
     fn text_outside_blocks() {
-        let html = "{% extends 'a' %}\nlost text\n{% block b %}kept{% endblock %}\n<p>also lost</p>";
+        let html =
+            "{% extends 'a' %}\nlost text\n{% block b %}kept{% endblock %}\n<p>also lost</p>";
         let found = lint_rule(html, "django", "T042");
         assert_eq!(found.len(), 2);
         assert_eq!(found[0], ("2:0".into(), "2:9".into(), "lost text".into()));
@@ -174,7 +186,8 @@ mod tests {
 
     #[test]
     fn captured_bodies_and_comments() {
-        let html = "{% extends 'a' %}{% set x %}kept{% endset %}{% set y = 1 %}<!-- hidden -->{# c #}";
+        let html =
+            "{% extends 'a' %}{% set x %}kept{% endset %}{% set y = 1 %}<!-- hidden -->{# c #}";
         assert!(lint_rule(html, "jinja", "T042").is_empty());
     }
 

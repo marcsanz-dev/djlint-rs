@@ -58,12 +58,20 @@ pub(crate) fn scan_tag(html: &str, mut scan: usize, close: &str) -> TagScan {
             depth += 1;
         } else if block && ch == b'}' && depth != 0 {
             depth -= 1;
-        } else if starts_at(b, scan, b"{%") || starts_at(b, scan, b"{{") || (block && starts_at(b, scan, b"}}")) {
+        } else if starts_at(b, scan, b"{%")
+            || starts_at(b, scan, b"{{")
+            || (block && starts_at(b, scan, b"}}"))
+        {
             break;
         }
         scan += 1;
     }
-    TagScan { end, typo_end, quoted_end, stop: scan }
+    TagScan {
+        end,
+        typo_end,
+        quoted_end,
+        stop: scan,
+    }
 }
 
 /// `_iter_unclosed_tags`: template tags that never reach their closing
@@ -85,28 +93,45 @@ fn iter_unclosed_tags(html: &str) -> Vec<Span> {
         if block_start == -1 && variable_start == -1 {
             return out;
         }
-        let (start, close) = if variable_start != -1 && (block_start == -1 || variable_start < block_start) {
-            (variable_start as usize, "}}")
-        } else {
-            (block_start as usize, "%}")
-        };
+        let (start, close) =
+            if variable_start != -1 && (block_start == -1 || variable_start < block_start) {
+                (variable_start as usize, "}}")
+            } else {
+                (block_start as usize, "%}")
+            };
 
         let scan = start + 2;
         if close == "}}" {
             if starts_at(b, start, b"{{{{") {
                 let raw_end = find_from(html, "}}}}", start + 4);
-                pos = if raw_end == -1 { start + 4 } else { raw_end as usize + 4 };
+                pos = if raw_end == -1 {
+                    start + 4
+                } else {
+                    raw_end as usize + 4
+                };
                 continue;
             }
-            let content_start = if starts_at(b, scan, b"-") { scan + 1 } else { scan };
+            let content_start = if starts_at(b, scan, b"-") {
+                scan + 1
+            } else {
+                scan
+            };
             if starts_at(b, content_start, b"!--") {
                 let comment_end = find_from(html, "--}}", content_start + 3);
-                pos = if comment_end == -1 { start + 2 } else { comment_end as usize + 4 };
+                pos = if comment_end == -1 {
+                    start + 2
+                } else {
+                    comment_end as usize + 4
+                };
                 continue;
             }
             if starts_at(b, content_start, b"!") || starts_at(b, content_start, b"/*") {
                 let comment_end = find_from(html, "}}", content_start + 1);
-                pos = if comment_end == -1 { start + 2 } else { comment_end as usize + 2 };
+                pos = if comment_end == -1 {
+                    start + 2
+                } else {
+                    comment_end as usize + 2
+                };
                 continue;
             }
         }
@@ -119,7 +144,10 @@ fn iter_unclosed_tags(html: &str) -> Vec<Span> {
         } else if s.quoted_end != -1 {
             pos = s.quoted_end as usize;
         } else {
-            out.push(Span { start, end: (s.stop + 2).min(length) });
+            out.push(Span {
+                start,
+                end: (s.stop + 2).min(length),
+            });
             pos = start + 2;
         }
     }
@@ -141,7 +169,10 @@ mod tests {
     use super::*;
 
     fn spans(html: &str) -> Vec<(usize, usize)> {
-        iter_unclosed_tags(html).into_iter().map(|s| (s.start, s.end)).collect()
+        iter_unclosed_tags(html)
+            .into_iter()
+            .map(|s| (s.start, s.end))
+            .collect()
     }
 
     #[test]

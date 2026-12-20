@@ -30,7 +30,11 @@ impl<'a> Lines<'a> {
         if start < text.len() {
             spans.push((start, text.len()));
         }
-        Lines { text, spans, last: std::cell::Cell::new((usize::MAX, 0, 0)) }
+        Lines {
+            text,
+            spans,
+            last: std::cell::Cell::new((usize::MAX, 0, 0)),
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -45,10 +49,16 @@ impl<'a> Lines<'a> {
     /// as djLint's `get_line` gives them.
     pub fn position(&self, offset: usize) -> Position {
         if self.spans.is_empty() {
-            return Position { line: 1, column: char_len(&self.text[..offset.min(self.text.len())]) };
+            return Position {
+                line: 1,
+                column: char_len(&self.text[..offset.min(self.text.len())]),
+            };
         }
         // bisect_right on the line ends
-        let index = self.spans.partition_point(|&(_, end)| end <= offset).min(self.spans.len() - 1);
+        let index = self
+            .spans
+            .partition_point(|&(_, end)| end <= offset)
+            .min(self.spans.len() - 1);
         let (start, _) = self.spans[index];
         let offset = offset.min(self.text.len());
         let column = if offset < start {
@@ -63,7 +73,10 @@ impl<'a> Lines<'a> {
             self.last.set((index, offset, column));
             column
         };
-        Position { line: index + 1, column }
+        Position {
+            line: index + 1,
+            column,
+        }
     }
 
     /// The byte offset of a 1-based line and character column, if the line
@@ -118,7 +131,9 @@ pub fn char_at(text: &str, i: usize) -> Option<char> {
 
 /// The character ending at byte `i`, and where it starts.
 pub fn char_before(text: &str, i: usize) -> Option<(char, usize)> {
-    text.get(..i).and_then(|s| s.char_indices().next_back()).map(|(at, c)| (c, at))
+    text.get(..i)
+        .and_then(|s| s.char_indices().next_back())
+        .map(|(at, c)| (c, at))
 }
 
 /// The first `n` characters of `s`.

@@ -112,7 +112,11 @@ pub fn read_django_template(html: &str) -> DjangoTemplate {
         let position = match cached {
             Some(p) if !(0 <= p && (p as usize) < start) => p,
             _ => {
-                let p = html.get(start..).and_then(|s| s.find(text)).map(|i| (i + start) as isize).unwrap_or(-1);
+                let p = html
+                    .get(start..)
+                    .and_then(|s| s.find(text))
+                    .map(|i| (i + start) as isize)
+                    .unwrap_or(-1);
                 found.insert(text, p);
                 p
             }
@@ -163,7 +167,8 @@ pub fn read_django_template(html: &str) -> DjangoTemplate {
                 verbatim_closing = format!("end{contents}");
             } else if comment_block_start >= 0 {
                 if contents == "endcomment" {
-                    out.comment_blocks.push((comment_block_start as usize, position));
+                    out.comment_blocks
+                        .push((comment_block_start as usize, position));
                     comment_block_start = -1;
                 }
             } else if contents.split_whitespace().next() == Some("comment") {
@@ -172,7 +177,8 @@ pub fn read_django_template(html: &str) -> DjangoTemplate {
         }
     }
     if comment_block_start >= 0 {
-        out.comment_blocks.push((comment_block_start as usize, html.len()));
+        out.comment_blocks
+            .push((comment_block_start as usize, html.len()));
     }
     out
 }
@@ -214,7 +220,11 @@ fn block_role(statement: Option<&str>, section: Option<&str>, name: Option<&str>
         if s == "if" || s == "for" {
             return "open";
         }
-        return if s == "endif" || s == "endfor" { "close" } else { "branch" };
+        return if s == "endif" || s == "endfor" {
+            "close"
+        } else {
+            "branch"
+        };
     }
     let name = name.unwrap_or("");
     match section.filter(|s| !s.is_empty()) {
@@ -239,7 +249,9 @@ fn block_role(statement: Option<&str>, section: Option<&str>, name: Option<&str>
 pub fn branch_context(blocks: &Blocks, pos: usize) -> HashMap<usize, usize> {
     let mut context = HashMap::new();
     for (index, branches) in blocks.iter().enumerate() {
-        let (Some(first), Some(last)) = (branches.first(), branches.last()) else { continue };
+        let (Some(first), Some(last)) = (branches.first(), branches.last()) else {
+            continue;
+        };
         if !(first.0 <= pos && pos < last.1) {
             continue;
         }
@@ -255,7 +267,8 @@ pub fn branch_context(blocks: &Blocks, pos: usize) -> HashMap<usize, usize> {
 
 /// `mutually_exclusive`: whether two positions are in sibling branches.
 pub fn mutually_exclusive(a: &HashMap<usize, usize>, b: &HashMap<usize, usize>) -> bool {
-    a.iter().any(|(block, branch)| b.get(block).unwrap_or(branch) != branch)
+    a.iter()
+        .any(|(block, branch)| b.get(block).unwrap_or(branch) != branch)
 }
 
 #[cfg(test)]

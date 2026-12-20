@@ -14,7 +14,11 @@ use crate::re::{Caps, Re, Span, flags};
 /// `_END_LITERAL_PATTERNS`, the f-string
 /// `rf"{{%[-+]?\s*end{name}\b(?:(?!%}}).)*%}}"` for each name.
 fn end_literal(name: &str) -> Re {
-    Re::new(&format!(r"{{%[-+]?\s*end{name}\b(?:(?!%}}).)*%}}"), flags::I | flags::S).expect("T041 pattern")
+    Re::new(
+        &format!(r"{{%[-+]?\s*end{name}\b(?:(?!%}}).)*%}}"),
+        flags::I | flags::S,
+    )
+    .expect("T041 pattern")
 }
 
 static END_RAW: LazyLock<Re> = LazyLock::new(|| end_literal("raw"));
@@ -57,13 +61,25 @@ fn turns_off(rules: &str, name: &str) -> bool {
 }
 
 /// `_span`: the part of the file this opening skips, or None.
-fn span(html: &str, re: &Re, opening: &Caps, name: &str, exhausted: &mut HashSet<&'static str>) -> Option<(usize, usize)> {
+fn span(
+    html: &str,
+    re: &Re,
+    opening: &Caps,
+    name: &str,
+    exhausted: &mut HashSet<&'static str>,
+) -> Option<(usize, usize)> {
     let Span { start, end: after } = opening.whole();
     let group = |g: &str| opening.named(re, html, g).filter(|s| !s.is_empty());
 
     if group("off_html").is_some() {
-        if turns_off(opening.named(re, html, "off_html_rules").unwrap_or(""), name) {
-            return Some((start, region_end(html, after, module_re("T041", "_ON_HTML_PATTERN"))));
+        if turns_off(
+            opening.named(re, html, "off_html_rules").unwrap_or(""),
+            name,
+        ) {
+            return Some((
+                start,
+                region_end(html, after, module_re("T041", "_ON_HTML_PATTERN")),
+            ));
         }
         return Some((start, after));
     }
@@ -71,14 +87,26 @@ fn span(html: &str, re: &Re, opening: &Caps, name: &str, exhausted: &mut HashSet
         return Some((start, after));
     }
     if group("off_hash").is_some() {
-        if turns_off(opening.named(re, html, "off_hash_rules").unwrap_or(""), name) {
-            return Some((start, region_end(html, after, module_re("T041", "_ON_HASH_PATTERN"))));
+        if turns_off(
+            opening.named(re, html, "off_hash_rules").unwrap_or(""),
+            name,
+        ) {
+            return Some((
+                start,
+                region_end(html, after, module_re("T041", "_ON_HASH_PATTERN")),
+            ));
         }
         return Some((start, after));
     }
     if group("off_comment").is_some() {
-        if turns_off(opening.named(re, html, "off_comment_rules").unwrap_or(""), name) {
-            return Some((start, region_end(html, after, module_re("T041", "_ON_COMMENT_PATTERN"))));
+        if turns_off(
+            opening.named(re, html, "off_comment_rules").unwrap_or(""),
+            name,
+        ) {
+            return Some((
+                start,
+                region_end(html, after, module_re("T041", "_ON_COMMENT_PATTERN")),
+            ));
         }
         return Some((start, after));
     }
@@ -137,7 +165,12 @@ fn block_span(
 }
 
 /// `_raw_text_span`: the body of a script, style, pre or textarea element.
-fn raw_text_span(html: &str, after: usize, name: &str, exhausted: &mut HashSet<&'static str>) -> Option<(usize, usize)> {
+fn raw_text_span(
+    html: &str,
+    after: usize,
+    name: &str,
+    exhausted: &mut HashSet<&'static str>,
+) -> Option<(usize, usize)> {
     if exhausted.contains("raw_text") {
         return None;
     }
@@ -169,7 +202,9 @@ fn skipped_spans(html: &str, name: &str) -> Vec<(usize, usize)> {
     let mut reader = super::t027::CapsReader::new(re);
     let mut exhausted: HashSet<&'static str> = HashSet::new();
     while position <= html.len() {
-        let Some(opening) = reader.captures_at(html, position) else { break };
+        let Some(opening) = reader.captures_at(html, position) else {
+            break;
+        };
         position = opening.whole().end;
         if let Some(s) = span(html, re, &opening, name, &mut exhausted) {
             spans.push(s);
@@ -218,14 +253,20 @@ fn something_precedes(html: &str, spans: &[(usize, usize)], end: usize, skippabl
 
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let html = doc.html;
-    let skippable = if module_set("T041", "_PROFILES_REJECTING_A_BRANCHED_EXTENDS").contains(&doc.config.profile) {
+    let skippable = if module_set("T041", "_PROFILES_REJECTING_A_BRANCHED_EXTENDS")
+        .contains(&doc.config.profile)
+    {
         module_re("T041", "_BLANK_PATTERN")
     } else {
         module_re("T041", "_BLANK_OR_BRANCH_PATTERN")
     };
     let spans = skipped_spans(html, &rule.name);
-    let extends = module_re("T041", "_EXTENDS_PATTERN").find_iter(html).find(|m| !skipped(&spans, m.start, m.end));
-    let Some(extends) = extends else { return Vec::new() };
+    let extends = module_re("T041", "_EXTENDS_PATTERN")
+        .find_iter(html)
+        .find(|m| !skipped(&spans, m.start, m.end));
+    let Some(extends) = extends else {
+        return Vec::new();
+    };
     if !something_precedes(html, &spans, extends.start, skippable) {
         return Vec::new();
     }
@@ -239,13 +280,26 @@ mod tests {
     #[test]
     fn text_before_extends() {
         let found = lint_rule("hi\n{% extends 'a.html' %}", "django", "T041");
-        assert_eq!(found, vec![("2:0".into(), "2:22".into(), "{% extends 'a.html' ".into())]);
+        assert_eq!(
+            found,
+            vec![("2:0".into(), "2:22".into(), "{% extends 'a.html' ".into())]
+        );
     }
 
     #[test]
     fn comments_may_precede() {
-        assert!(lint_rule("{# a #}\n{% comment %}x{% endcomment %}{% extends 'a' %}", "django", "T041").is_empty());
-        assert_eq!(lint_rule("<!-- a -->{% extends 'a' %}", "django", "T041").len(), 1);
+        assert!(
+            lint_rule(
+                "{# a #}\n{% comment %}x{% endcomment %}{% extends 'a' %}",
+                "django",
+                "T041"
+            )
+            .is_empty()
+        );
+        assert_eq!(
+            lint_rule("<!-- a -->{% extends 'a' %}", "django", "T041").len(),
+            1
+        );
     }
 
     #[test]

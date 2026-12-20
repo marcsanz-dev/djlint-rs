@@ -12,16 +12,25 @@ pub struct Style {
 
 impl Style {
     pub fn detect() -> Style {
-        Style { color: std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none() }
+        Style {
+            color: std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none(),
+        }
     }
 
     fn paint(&self, text: &str, code: &str) -> String {
-        if self.color && !text.is_empty() { format!("\x1b[{code}m{text}\x1b[0m") } else { text.to_string() }
+        if self.color && !text.is_empty() {
+            format!("\x1b[{code}m{text}\x1b[0m")
+        } else {
+            text.to_string()
+        }
     }
 }
 
 fn terminal_width() -> usize {
-    std::env::var("COLUMNS").ok().and_then(|c| c.parse().ok()).unwrap_or(80)
+    std::env::var("COLUMNS")
+        .ok()
+        .and_then(|c| c.parse().ok())
+        .unwrap_or(80)
 }
 
 /// `\s{2,}|\n` becomes one space, as djLint shows a match.
@@ -122,10 +131,16 @@ pub fn print_output(
                 &[
                     ("filename", filename.clone()),
                     ("line", style.paint(&e.line.to_string(), "34")),
-                    ("end", style.paint(&e.end.map(|p| p.to_string()).unwrap_or_default(), "34")),
+                    (
+                        "end",
+                        style.paint(&e.end.map(|p| p.to_string()).unwrap_or_default(), "34"),
+                    ),
                     ("code", style.paint(&e.code, code_color)),
                     ("message", e.message.clone()),
-                    ("match", style.paint(&squash_whitespace(&e.match_text), "34")),
+                    (
+                        "match",
+                        style.paint(&squash_whitespace(&e.match_text), "34"),
+                    ),
                 ],
             );
             writeln!(out, "{line}")?;
@@ -141,10 +156,18 @@ pub fn print_output(
         writeln!(out)?;
     }
     if !config.quiet {
-        let files = if file_count == 1 { "1 file".to_string() } else { format!("{file_count} files") };
+        let files = if file_count == 1 {
+            "1 file".to_string()
+        } else {
+            format!("{file_count} files")
+        };
         let noun = if total == 1 { "error" } else { "errors" };
         let msg = format!("Linted {files}, found {total} {noun}.");
-        writeln!(out, "{}", style.paint(&msg, if total > 0 { "1;31" } else { "34" }))?;
+        writeln!(
+            out,
+            "{}",
+            style.paint(&msg, if total > 0 { "1;31" } else { "34" })
+        )?;
     }
     if print_blanks {
         writeln!(out)?;
@@ -166,14 +189,28 @@ fn print_statistics(
     }
     let width = terminal_width();
     writeln!(out)?;
-    writeln!(out, "{}\n{}", style.paint("Statistics", "1;32"), style.paint(&"─".repeat(width), "2"))?;
+    writeln!(
+        out,
+        "{}\n{}",
+        style.paint("Statistics", "1;32"),
+        style.paint(&"─".repeat(width), "2")
+    )?;
     if counts.is_empty() {
         return Ok(());
     }
     let code_width = counts.keys().map(|c| c.len()).max().unwrap_or(0);
-    let count_width = counts.values().max().map(|n| n.to_string().len()).unwrap_or(1);
+    let count_width = counts
+        .values()
+        .max()
+        .map(|n| n.to_string().len())
+        .unwrap_or(1);
     for (code, count) in counts {
-        let message = config.linter_rules.iter().find(|r| r.name == code).map(|r| r.message.as_str()).unwrap_or("");
+        let message = config
+            .linter_rules
+            .iter()
+            .find(|r| r.name == code)
+            .map(|r| r.message.as_str())
+            .unwrap_or("");
         let line = format!(
             "{}{} {message}",
             style.paint(&format!("{code:<code_width$}"), "33"),
@@ -196,7 +233,10 @@ mod tests {
 
     #[test]
     fn python_format() {
-        let s = format_fields("{code}:{line} {{x}}", &[("code", "H001".into()), ("line", "1:2".into())]);
+        let s = format_fields(
+            "{code}:{line} {{x}}",
+            &[("code", "H001".into()), ("line", "1:2".into())],
+        );
         assert_eq!(s, "H001:1:2 {x}");
     }
 }
