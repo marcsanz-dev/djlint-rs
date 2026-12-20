@@ -100,6 +100,10 @@ fn toml_to_py(value: toml::Value) -> PyValue {
 /// crate's, on one line; tomllib words its errors differently.
 fn load_toml(path: &Path) -> Result<PyValue, String> {
     let text = read_text(path)?;
+    // The `toml` crate skips a byte order mark; tomllib refuses it.
+    if text.starts_with('\u{feff}') {
+        return Err("Invalid statement (at line 1, column 1)".to_string());
+    }
     let table: toml::Table = toml::from_str(&text).map_err(|e| {
         let message = e.message().to_string();
         match e.span() {

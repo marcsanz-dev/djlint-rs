@@ -256,23 +256,6 @@ fn unescape(s: &str) -> String {
     out
 }
 
-#[cfg(test)]
-mod tests {
-    use super::unescape;
-
-    #[test]
-    fn unescapes_like_python() {
-        assert_eq!(unescape("a&amp;b"), "a&b");
-        assert_eq!(unescape("&ampx"), "&x");
-        assert_eq!(unescape("&notit;"), "\u{ac}it;");
-        assert_eq!(unescape("&#65;&#x42"), "AB");
-        assert_eq!(unescape("&#128;"), "\u{20ac}");
-        assert_eq!(unescape("&#1;x"), "x");
-        assert_eq!(unescape("&#99999999999;"), "\u{fffd}");
-        assert_eq!(unescape("&bogus;"), "&bogus;");
-    }
-}
-
 /// `html.entities.html5`: each name, then its code points in hex.
 const ENTITIES: &str = "
 AElig=c6 AElig;=c6 AMP=26 AMP;=26 Aacute=c1 Aacute;=c1 Abreve;=102 Acirc=c2 Acirc;=c2 Acy;=410
@@ -608,3 +591,20 @@ yen;=a5 yfr;=1d536 yicy;=457 yopf;=1d56a yscr;=1d4ce yucy;=44e yuml=ff yuml;=ff 
 zcaron;=17e zcy;=437 zdot;=17c zeetrf;=2128 zeta;=3b6 zfr;=1d537 zhcy;=436 zigrarr;=21dd
 zopf;=1d56b zscr;=1d4cf zwj;=200d zwnj;=200c
 ";
+
+#[cfg(test)]
+mod tests {
+    use super::unescape;
+
+    #[test]
+    fn unescapes_like_python() {
+        assert_eq!(unescape("a&amp;b"), "a&b");
+        assert_eq!(unescape("&ampx"), "&x");
+        assert_eq!(unescape("&notit;"), "\u{ac}it;");
+        assert_eq!(unescape("&#65;&#x42"), "AB");
+        assert_eq!(unescape("&#128;"), "\u{20ac}");
+        assert_eq!(unescape("&#1;x"), "x");
+        assert_eq!(unescape("&#99999999999;"), "\u{fffd}");
+        assert_eq!(unescape("&bogus;"), "&bogus;");
+    }
+}

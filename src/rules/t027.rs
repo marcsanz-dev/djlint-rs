@@ -212,6 +212,33 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     errors
 }
 
+/// Lint a document with one rule turned on, for the unit tests of the
+/// rules in this group: (start, end, match) of each finding.
+#[cfg(test)]
+pub(crate) fn lint_rule(html: &str, profile: &str, code: &str) -> Vec<(String, String, String)> {
+    let options = crate::config::Options {
+        profile: Some(profile.to_string()),
+        include: code.to_string(),
+        ..Default::default()
+    };
+    let src = std::env::temp_dir()
+        .join("x.html")
+        .to_string_lossy()
+        .into_owned();
+    let config = crate::config::Config::with_reporter(&src, &options, &mut |_| {}).expect("config");
+    crate::engine::lint(html, "x.html", &config)
+        .into_iter()
+        .filter(|e| e.code == code)
+        .map(|e| {
+            (
+                e.line.to_string(),
+                e.end.map(|p| p.to_string()).unwrap_or_default(),
+                e.match_text,
+            )
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -253,31 +280,4 @@ mod tests {
         let html = "{{ 'a\\é' }}";
         assert!(!has_unclosed_string(html.as_bytes(), 0, html.len()));
     }
-}
-
-/// Lint a document with one rule turned on, for the unit tests of the
-/// rules in this group: (start, end, match) of each finding.
-#[cfg(test)]
-pub(crate) fn lint_rule(html: &str, profile: &str, code: &str) -> Vec<(String, String, String)> {
-    let options = crate::config::Options {
-        profile: Some(profile.to_string()),
-        include: code.to_string(),
-        ..Default::default()
-    };
-    let src = std::env::temp_dir()
-        .join("x.html")
-        .to_string_lossy()
-        .into_owned();
-    let config = crate::config::Config::with_reporter(&src, &options, &mut |_| {}).expect("config");
-    crate::engine::lint(html, "x.html", &config)
-        .into_iter()
-        .filter(|e| e.code == code)
-        .map(|e| {
-            (
-                e.line.to_string(),
-                e.end.map(|p| p.to_string()).unwrap_or_default(),
-                e.match_text,
-            )
-        })
-        .collect()
 }

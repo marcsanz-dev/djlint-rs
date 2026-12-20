@@ -158,10 +158,11 @@ impl Frame {
                 }
                 Step::Declaration => {
                     self.step = Step::Done;
-                    if text[p..].starts_with("<!") && !starts_doctype(text, p) {
-                        if let Some(i) = text[p + 2..].find('>') {
-                            return Some(p + 2 + i + 1);
-                        }
+                    if text[p..].starts_with("<!")
+                        && !starts_doctype(text, p)
+                        && let Some(i) = text[p + 2..].find('>')
+                    {
+                        return Some(p + 2 + i + 1);
                     }
                 }
                 Step::Done => return None,
