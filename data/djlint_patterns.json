@@ -1,880 +1,2894 @@
 {
- "codes_excluded_by_profile": {
-  "angular": [
-   "D",
-   "J",
-   "H012",
-   "H026"
+ "cli": {
+  "help": "djLint · HTML template linter and formatter.",
+  "help_option_width": 30,
+  "help_other": [
+   "version",
+   "help"
   ],
-  "askama": [
-   "D",
-   "J",
-   "N",
-   "M"
+  "help_sections": [
+   [
+    "Modes",
+    [
+     "lint",
+     "reformat",
+     "check",
+     "lsp"
+    ]
+   ],
+   [
+    "Files",
+    [
+     "extension",
+     "exclude",
+     "extend_exclude",
+     "use_gitignore",
+     "require_pragma",
+     "stdin_filename",
+     "allow_empty_input"
+    ]
+   ],
+   [
+    "Configuration",
+    [
+     "profile",
+     "configuration",
+     "prefer_configuration"
+    ]
+   ],
+   [
+    "Linter",
+    [
+     "ignore",
+     "include",
+     "per_file_ignores",
+     "rules"
+    ]
+   ],
+   [
+    "Output",
+    [
+     "quiet",
+     "warn",
+     "statistics",
+     "linter_output_format",
+     "github_output",
+     "sarif"
+    ]
+   ],
+   [
+    "Layout",
+    [
+     "indent",
+     "max_line_length",
+     "max_attribute_length",
+     "single_attribute_per_line",
+     "line_break_after_multiline_tag",
+     "no_indent_inner_html",
+     "keep_br_inline",
+     "custom_blocks",
+     "custom_html",
+     "ignore_blocks",
+     "blank_line_after_tag",
+     "blank_line_before_tag",
+     "max_blank_lines",
+     "preserve_blank_lines",
+     "preserve_leading_space",
+     "no_line_after_yaml"
+    ]
+   ],
+   [
+    "Rewrites",
+    [
+     "close_void_tags",
+     "ignore_case",
+     "sort_attributes",
+     "sort_load_tags",
+     "name_endblocks",
+     "quote_style",
+     "no_entity_formatting",
+     "no_function_formatting",
+     "no_set_formatting",
+     "preserve_class_newlines",
+     "format_attribute_template_tags"
+    ]
+   ],
+   [
+    "CSS and JavaScript",
+    [
+     "format_css",
+     "indent_css",
+     "format_js",
+     "indent_js",
+     "format_attribute_js_json",
+     "format_attribute_js_json_pattern",
+     "format_attribute_js_json_min_props"
+    ]
+   ]
   ],
-  "django": [
-   "J",
-   "N",
-   "M"
+  "params": [
+   {
+    "eager": false,
+    "kind": "argument",
+    "metavar": "SRC ...",
+    "multiple": false,
+    "name": "src",
+    "nargs": -1,
+    "opts": [
+     "src"
+    ],
+    "path": {
+     "allow_dash": true,
+     "dir_okay": true,
+     "exists": true,
+     "file_okay": true,
+     "resolve_path": false
+    },
+    "secondary_opts": [],
+    "type": "path"
+   },
+   {
+    "eager": true,
+    "help_record": [
+     "--version",
+     "Show the version and exit."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "version",
+    "nargs": 1,
+    "opts": [
+     "--version"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": true,
+    "help_record": [
+     "--lsp",
+     "Run as a language server over stdio, for editors."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "lsp",
+    "nargs": 1,
+    "opts": [
+     "--lsp"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "-e, --extension EXT",
+     "Extension of the files to look for in folders. [default: html]"
+    ],
+    "kind": "option",
+    "metavar": "EXT",
+    "multiple": false,
+    "name": "extension",
+    "nargs": 1,
+    "opts": [
+     "-e",
+     "--extension"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "-i, --ignore CODES",
+     "Linter codes to skip, comma-separated, for example H014,H017."
+    ],
+    "kind": "option",
+    "metavar": "CODES",
+    "multiple": false,
+    "name": "ignore",
+    "nargs": 1,
+    "opts": [
+     "-i",
+     "--ignore"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--reformat",
+     "Format the files in place."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "reformat",
+    "nargs": 1,
+    "opts": [
+     "--reformat"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--check",
+     "Show what formatting would change, without changing the files."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "check",
+    "nargs": 1,
+    "opts": [
+     "--check"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--stdin-filename PATH",
+     "Path that stands for stdin in messages, excludes and per-file ignores. [default: -]"
+    ],
+    "kind": "option",
+    "metavar": "PATH",
+    "multiple": false,
+    "name": "stdin_filename",
+    "nargs": 1,
+    "opts": [
+     "--stdin-filename"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--indent N",
+     "Spaces per indent level. [default: 4, or indent_size from .editorconfig]"
+    ],
+    "kind": "option",
+    "metavar": "N",
+    "multiple": false,
+    "name": "indent",
+    "nargs": 1,
+    "opts": [
+     "--indent"
+    ],
+    "secondary_opts": [],
+    "type": "integer"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--quiet",
+     "Do not print diffs, the progress bar or the summary."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "quiet",
+    "nargs": 1,
+    "opts": [
+     "--quiet"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--profile NAME",
+     "Template language: html, django, jinja, nunjucks, handlebars, liquid, golang, angular, tera, askama, mako or all. It decides which linter rules run and how template syntax is formatted. Without one, formatting follows all and the linter runs the rules of html."
+    ],
+    "kind": "option",
+    "metavar": "NAME",
+    "multiple": false,
+    "name": "profile",
+    "nargs": 1,
+    "opts": [
+     "--profile"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--require-pragma",
+     "Only format or lint files whose first line is a djlint:on comment."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "require_pragma",
+    "nargs": 1,
+    "opts": [
+     "--require-pragma"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--lint",
+     "Lint the files. This is the default when neither --reformat nor --check is given."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "lint",
+    "nargs": 1,
+    "opts": [
+     "--lint"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--use-gitignore",
+     "Also skip the paths that the .gitignore in the project root lists."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "use_gitignore",
+    "nargs": 1,
+    "opts": [
+     "--use-gitignore"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--allow-empty-input",
+     "Exit with 0 instead of 2 when the given paths match no files."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "allow_empty_input",
+    "nargs": 1,
+    "opts": [
+     "--allow-empty-input"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--warn",
+     "Exit with 0 instead of 1 when there are lint errors or files to reformat."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "warn",
+    "nargs": 1,
+    "opts": [
+     "--warn"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--preserve-leading-space",
+     "Keep the leading spaces of text lines where possible."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "preserve_leading_space",
+    "nargs": 1,
+    "opts": [
+     "--preserve-leading-space"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--preserve-blank-lines",
+     "Keep blank lines where possible."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "preserve_blank_lines",
+    "nargs": 1,
+    "opts": [
+     "--preserve-blank-lines"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--preserve-class-newlines",
+     "Keep the line breaks in class attributes written across lines."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "preserve_class_newlines",
+    "nargs": 1,
+    "opts": [
+     "--preserve-class-newlines"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--format-css",
+     "Also format the contents of <style> tags, with css-beautify."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "format_css",
+    "nargs": 1,
+    "opts": [
+     "--format-css"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--format-js",
+     "Also format JavaScript and JSON in <script> tags, with js-beautify."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "format_js",
+    "nargs": 1,
+    "opts": [
+     "--format-js"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--format-attribute-js-json",
+     "Also format JavaScript and JSON in attributes such as onclick and x-data."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "format_attribute_js_json",
+    "nargs": 1,
+    "opts": [
+     "--format-attribute-js-json"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--format-attribute-js-json-pattern REGEX",
+     "Regex for the names of the attributes to format as JavaScript or JSON. [default: on* event handlers and Alpine, Vue, Angular and Aurelia bindings]"
+    ],
+    "kind": "option",
+    "metavar": "REGEX",
+    "multiple": false,
+    "name": "format_attribute_js_json_pattern",
+    "nargs": 1,
+    "opts": [
+     "--format-attribute-js-json-pattern"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--format-attribute-js-json-min-props N",
+     "Format an object only when it has at least this many properties. [default: 2]"
+    ],
+    "kind": "option",
+    "metavar": "N",
+    "multiple": false,
+    "name": "format_attribute_js_json_min_props",
+    "nargs": 1,
+    "opts": [
+     "--format-attribute-js-json-min-props"
+    ],
+    "secondary_opts": [],
+    "type": "integer"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--configuration FILE",
+     "Global config file: a pyproject.toml, djlint.toml or .djlintrc. The project's own config file wins where both set an option."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "configuration",
+    "nargs": 1,
+    "opts": [
+     "--configuration"
+    ],
+    "path": {
+     "allow_dash": true,
+     "dir_okay": false,
+     "exists": true,
+     "file_okay": true,
+     "resolve_path": true
+    },
+    "secondary_opts": [],
+    "type": "path"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--prefer-configuration",
+     "Let the --configuration file win over the project's own config file."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "prefer_configuration",
+    "nargs": 1,
+    "opts": [
+     "--prefer-configuration"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--rules FILE",
+     "Custom linter rules, in the .djlint_rules.yaml format."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "rules",
+    "nargs": 1,
+    "opts": [
+     "--rules"
+    ],
+    "path": {
+     "allow_dash": false,
+     "dir_okay": false,
+     "exists": true,
+     "file_okay": true,
+     "resolve_path": true
+    },
+    "secondary_opts": [],
+    "type": "path"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--statistics",
+     "After linting, print how many times each code was found."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "statistics",
+    "nargs": 1,
+    "opts": [
+     "--statistics"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--include CODES",
+     "Linter codes to turn on, comma-separated, for example H017. Works for rules that are off by default and for rules the profile leaves out."
+    ],
+    "kind": "option",
+    "metavar": "CODES",
+    "multiple": false,
+    "name": "include",
+    "nargs": 1,
+    "opts": [
+     "--include"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--ignore-case",
+     "Do not fix the case of known HTML tags."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "ignore_case",
+    "nargs": 1,
+    "opts": [
+     "--ignore-case"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--ignore-blocks TAGS",
+     "Template blocks that do not indent their contents, comma-separated."
+    ],
+    "kind": "option",
+    "metavar": "TAGS",
+    "multiple": false,
+    "name": "ignore_blocks",
+    "nargs": 1,
+    "opts": [
+     "--ignore-blocks"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--blank-line-after-tag TAGS",
+     "Template tags to follow with a blank line, comma-separated, for example load,extends."
+    ],
+    "kind": "option",
+    "metavar": "TAGS",
+    "multiple": false,
+    "name": "blank_line_after_tag",
+    "nargs": 1,
+    "opts": [
+     "--blank-line-after-tag"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--blank-line-before-tag TAGS",
+     "Template tags to precede with a blank line, comma-separated, for example load,extends."
+    ],
+    "kind": "option",
+    "metavar": "TAGS",
+    "multiple": false,
+    "name": "blank_line_before_tag",
+    "nargs": 1,
+    "opts": [
+     "--blank-line-before-tag"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--line-break-after-multiline-tag",
+     "When a tag's attributes are spread over lines, start its content on a new line."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "line_break_after_multiline_tag",
+    "nargs": 1,
+    "opts": [
+     "--line-break-after-multiline-tag"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--custom-blocks TAGS",
+     "Names of the custom template blocks to indent, comma-separated, for example toc."
+    ],
+    "kind": "option",
+    "metavar": "TAGS",
+    "multiple": false,
+    "name": "custom_blocks",
+    "nargs": 1,
+    "opts": [
+     "--custom-blocks"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--custom-html TAGS",
+     "Names of the custom HTML tags to indent, comma-separated, for example mjml."
+    ],
+    "kind": "option",
+    "metavar": "TAGS",
+    "multiple": false,
+    "name": "custom_html",
+    "nargs": 1,
+    "opts": [
+     "--custom-html"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--exclude PATHS",
+     "Regexes of the paths to skip, comma-separated, in place of the default list."
+    ],
+    "kind": "option",
+    "metavar": "PATHS",
+    "multiple": false,
+    "name": "exclude",
+    "nargs": 1,
+    "opts": [
+     "--exclude"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--extend-exclude PATHS",
+     "Regexes of the paths to skip on top of the exclude list, comma-separated."
+    ],
+    "kind": "option",
+    "metavar": "PATHS",
+    "multiple": false,
+    "name": "extend_exclude",
+    "nargs": 1,
+    "opts": [
+     "--extend-exclude"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--linter-output-format FORMAT",
+     "Layout of each lint message, from {filename}, {line}, {end}, {code}, {message} and {match}. [default: {code} {line} {message} {match}]"
+    ],
+    "kind": "option",
+    "metavar": "FORMAT",
+    "multiple": false,
+    "name": "linter_output_format",
+    "nargs": 1,
+    "opts": [
+     "--linter-output-format"
+    ],
+    "secondary_opts": [],
+    "type": "text"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--max-line-length N",
+     "Join tags onto one line only when the line fits within this length. [default: 120, or max_line_length from .editorconfig]"
+    ],
+    "kind": "option",
+    "metavar": "N",
+    "multiple": false,
+    "name": "max_line_length",
+    "nargs": 1,
+    "opts": [
+     "--max-line-length"
+    ],
+    "secondary_opts": [],
+    "type": "integer"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--max-attribute-length N",
+     "Spread a tag's attributes over lines once they are longer than this. [default: 70]"
+    ],
+    "kind": "option",
+    "metavar": "N",
+    "multiple": false,
+    "name": "max_attribute_length",
+    "nargs": 1,
+    "opts": [
+     "--max-attribute-length"
+    ],
+    "secondary_opts": [],
+    "type": "integer"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--format-attribute-template-tags",
+     "Format template syntax inside tag attributes."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "format_attribute_template_tags",
+    "nargs": 1,
+    "opts": [
+     "--format-attribute-template-tags"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--single-attribute-per-line",
+     "When an opening tag wraps, put each attribute on its own line."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "single_attribute_per_line",
+    "nargs": 1,
+    "opts": [
+     "--single-attribute-per-line"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--per-file-ignores <PATTERN CODES>...",
+     "Skip linter codes in the files whose path matches a regex. Can be repeated."
+    ],
+    "kind": "option",
+    "metavar": "<PATTERN CODES>...",
+    "multiple": true,
+    "name": "per_file_ignores",
+    "nargs": 2,
+    "opts": [
+     "--per-file-ignores"
+    ],
+    "secondary_opts": [],
+    "type": "tuple"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--indent-css N",
+     "Indent width inside <style> tags, for --format-css. [default: 4]"
+    ],
+    "kind": "option",
+    "metavar": "N",
+    "multiple": false,
+    "name": "indent_css",
+    "nargs": 1,
+    "opts": [
+     "--indent-css"
+    ],
+    "secondary_opts": [],
+    "type": "integer"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--indent-js N",
+     "Indent width inside <script> tags, for --format-js. [default: 4]"
+    ],
+    "kind": "option",
+    "metavar": "N",
+    "multiple": false,
+    "name": "indent_js",
+    "nargs": 1,
+    "opts": [
+     "--indent-js"
+    ],
+    "secondary_opts": [],
+    "type": "integer"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--close-void-tags",
+     "Close void tags with a slash, so <img> becomes <img />."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "close_void_tags",
+    "nargs": 1,
+    "opts": [
+     "--close-void-tags"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--no-line-after-yaml",
+     "Do not add a blank line after YAML front matter."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "no_line_after_yaml",
+    "nargs": 1,
+    "opts": [
+     "--no-line-after-yaml"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--name-endblocks",
+     "Name the block in its {% endblock %} when the block spans lines."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "name_endblocks",
+    "nargs": 1,
+    "opts": [
+     "--name-endblocks"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--sort-attributes",
+     "Sort attributes by name, with id first and class second."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "sort_attributes",
+    "nargs": 1,
+    "opts": [
+     "--sort-attributes"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--sort-load-tags",
+     "Sort the libraries in {% load %} tags and drop repeated ones."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "sort_load_tags",
+    "nargs": 1,
+    "opts": [
+     "--sort-load-tags"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--no-indent-inner-html",
+     "Do not indent <head> and <body> inside <html>."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "no_indent_inner_html",
+    "nargs": 1,
+    "opts": [
+     "--no-indent-inner-html"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--no-function-formatting",
+     "Do not format the arguments of function calls inside {{ }}."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "no_function_formatting",
+    "nargs": 1,
+    "opts": [
+     "--no-function-formatting"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--no-set-formatting",
+     "Do not format the contents of {% set %} tags."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "no_set_formatting",
+    "nargs": 1,
+    "opts": [
+     "--no-set-formatting"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--keep-br-inline",
+     "Keep <br> on the line of the text it breaks."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "keep_br_inline",
+    "nargs": 1,
+    "opts": [
+     "--keep-br-inline"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--no-entity-formatting",
+     "Do not rewrite entity references such as &copy; as the characters they name."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "no_entity_formatting",
+    "nargs": 1,
+    "opts": [
+     "--no-entity-formatting"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "choices": [
+     "double",
+     "single"
+    ],
+    "eager": false,
+    "help_record": [
+     "--quote-style [double|single]",
+     "Quotes for strings inside template tags. [default: double]"
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "quote_style",
+    "nargs": 1,
+    "opts": [
+     "--quote-style"
+    ],
+    "secondary_opts": [],
+    "type": "choice"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--max-blank-lines N",
+     "Keep at most this many blank lines in a row. Has no effect with --preserve-blank-lines. [default: 0]"
+    ],
+    "kind": "option",
+    "metavar": "N",
+    "multiple": false,
+    "name": "max_blank_lines",
+    "nargs": 1,
+    "opts": [
+     "--max-blank-lines"
+    ],
+    "secondary_opts": [],
+    "type": "integer"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--github-output / --no-github-output",
+     "Print results as GitHub Actions annotations. On by default inside GitHub Actions."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "github_output",
+    "nargs": 1,
+    "opts": [
+     "--github-output"
+    ],
+    "secondary_opts": [
+     "--no-github-output"
+    ],
+    "type": "flag"
+   },
+   {
+    "eager": false,
+    "help_record": [
+     "--sarif",
+     "Print findings as a SARIF 2.1.0 JSON document, for GitHub code scanning and other tools."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "sarif",
+    "nargs": 1,
+    "opts": [
+     "--sarif"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   },
+   {
+    "eager": true,
+    "help_record": [
+     "-h, --help",
+     "Show this message and exit."
+    ],
+    "kind": "option",
+    "metavar": null,
+    "multiple": false,
+    "name": "_click_default_help",
+    "nargs": 1,
+    "opts": [
+     "-h",
+     "--help"
+    ],
+    "secondary_opts": [],
+    "type": "flag"
+   }
   ],
-  "golang": [
-   "D",
-   "J",
-   "N",
-   "M"
+  "usage_pieces": [
+   "[OPTIONS]",
+   "SRC ..."
   ],
-  "handlebars": [
-   "D",
-   "J",
-   "N"
+  "version": "1.54.9",
+  "wordsep_re": {
+   "flags": 64,
+   "pattern": "\n        ( # any whitespace\n          [\\\t\\\n\\\u000b\\\f\\\r\\ ]+\n        | # em-dash between words\n          (?<=[\\w!\"\\'&.,?]) -{2,} (?=\\w)\n        | # word, possibly hyphenated\n          [^\\\t\\\n\\\u000b\\\f\\\r\\ ]+? (?:\n            # hyphenated word\n              -(?: (?<=[^\\d\\W]{2}-) | (?<=[^\\d\\W]-[^\\d\\W]-))\n              (?= [^\\d\\W] -? [^\\d\\W])\n            | # end of word\n              (?=[\\\t\\\n\\\u000b\\\f\\\r\\ ]|\\Z)\n            | # em-dash\n              (?<=[\\w!\"\\'&.,?]) (?=-{2,}\\w)\n            )\n        )"
+  }
+ },
+ "config_literals": {
+  "alternatives": [
+   "|",
+   "(?:",
+   "\n)",
+   "(?!)"
   ],
-  "html": [
-   "D",
-   "J",
-   "T",
-   "N",
-   "M"
+  "custom_block_openers": [
+   "\\b"
   ],
-  "jinja": [
-   "D",
-   "N",
-   "M"
+  "custom_rules": [
+   "python_module",
+   "rule"
   ],
-  "liquid": [
-   "D",
-   "J",
-   "N",
-   "M"
+  "django_cotton_components": [
+   "|c-[\\w.-]+"
   ],
-  "mako": [
-   "D",
-   "J",
-   "T",
-   "N",
-   "M"
+  "editorconfig": [
+   "_."
   ],
-  "nunjucks": [
-   "D",
-   "J",
-   "M"
+  "enabled_rules": [
+   "rule",
+   "name"
   ],
-  "tera": [
-   "D",
-   "J",
-   "N",
-   "M"
+  "end_tag_guard": [
+   "(?!comment)",
+   "(?!comment|trans(?:late)?\\b)"
+  ],
+  "excluded_profiles": [
+   "exclude"
+  ],
+  "excludes": [
+   "exclude"
+  ],
+  "expressions_are_rust": [
+   "askama"
+  ],
+  "extensions": [
+   "extend_exclude",
+   ""
+  ],
+  "ignore_blocks_guard": [
+   "(?!",
+   ")",
+   ""
+  ],
+  "indent": [
+   "indent",
+   "indent_size"
+  ],
+  "indenting_html_tags": [
+   "html"
+  ],
+  "is_golang": [
+   "golang"
+  ],
+  "lint_profile": [
+   "html"
+  ],
+  "linter_rule": [
+   "rule"
+  ],
+  "linter_rule['compiled_patterns']": [
+   "patterns"
+  ],
+  "msg": [
+   "Invalid ",
+   " ",
+   " value ",
+   ". It must be a whole number."
+  ],
+  "msg#2": [
+   "Invalid ",
+   " ",
+   " value ",
+   ". It must be true or false."
+  ],
+  "msg#3": [
+   "Invalid quote style ",
+   ". Choose from ",
+   ", ",
+   "."
+  ],
+  "msg#4": [
+   "Invalid profile ",
+   ". Choose from ",
+   ", ",
+   "."
+  ],
+  "name": [
+   "name"
+  ],
+  "not_self_closed": [
+   "\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})"
+  ],
+  "profile_name": [
+   "the ",
+   " profile",
+   "no profile, where the linter follows html"
+  ],
+  "rule_flags": [
+   "flags",
+   "re.S"
+  ],
+  "rules_by_code": [
+   "rule",
+   "name",
+   "rule"
+  ],
+  "selected_profile": [
+   "profile",
+   ""
+  ],
+  "self.allow_empty_input": [
+   "allow_empty_input"
+  ],
+  "self.blank_line_after_tag": [
+   "blank_line_after_tag"
+  ],
+  "self.blank_line_before_tag": [
+   "blank_line_before_tag"
+  ],
+  "self.break_html_tags": [
+   "\n        "
+  ],
+  "self.break_template_tags": [
+   "liquid",
+   "|when\\b|elsif\\b",
+   "",
+   ")\n        "
+  ],
+  "self.close_void_tags": [
+   "close_void_tags"
+  ],
+  "self.css_config": [
+   "css"
+  ],
+  "self.custom_blocks": [
+   ",",
+   "custom_blocks",
+   "",
+   "",
+   ""
+  ],
+  "self.custom_html": [
+   "custom_html",
+   ""
+  ],
+  "self.editorconfig_defaults": [
+   "indent_size",
+   "indent",
+   "max_line_length",
+   "max_line_length"
+  ],
+  "self.entity_pattern": [
+   "rule",
+   "patterns",
+   "rule",
+   "flags",
+   "re.S",
+   "rule",
+   "name",
+   "H023",
+   "patterns",
+   "rule"
+  ],
+  "self.exclude": [
+   "\n| "
+  ],
+  "self.exclude_pattern": [
+   "(?:^|/)(?:",
+   ")(?=$|/|(?<=/))"
+  ],
+  "self.extension": [
+   "extension",
+   "html"
+  ],
+  "self.files": [
+   "files"
+  ],
+  "self.format_attribute_js_json": [
+   "format_attribute_js_json"
+  ],
+  "self.format_attribute_js_json_min_props": [
+   "format_attribute_js_json_min_props"
+  ],
+  "self.format_attribute_js_json_pattern": [
+   "format_attribute_js_json_pattern"
+  ],
+  "self.format_attribute_template_tags": [
+   "format_attribute_template_tags"
+  ],
+  "self.format_css": [
+   "format_css"
+  ],
+  "self.format_js": [
+   "format_js"
+  ],
+  "self.ignore": [
+   "ignore",
+   ""
+  ],
+  "self.ignore_blocks": [
+   "ignore_blocks",
+   ""
+  ],
+  "self.ignore_case": [
+   "ignore_case"
+  ],
+  "self.include": [
+   "include",
+   ""
+  ],
+  "self.indent": [
+   " "
+  ],
+  "self.indent_html_tags": [
+   "|"
+  ],
+  "self.js_config": [
+   "js"
+  ],
+  "self.keep_br_inline": [
+   "keep_br_inline"
+  ],
+  "self.line_break_after_multiline_tag": [
+   "line_break_after_multiline_tag"
+  ],
+  "self.linter_output_format": [
+   "linter_output_format",
+   "{code} {line} {message} {match}"
+  ],
+  "self.linter_rules": [
+   "rule",
+   "name",
+   "rule",
+   "rule",
+   "default",
+   "rule",
+   "name"
+  ],
+  "self.max_attribute_length": [
+   "max_attribute_length"
+  ],
+  "self.max_blank_lines": [
+   "max_blank_lines"
+  ],
+  "self.max_line_length": [
+   "max_line_length",
+   "max_line_length"
+  ],
+  "self.name_endblocks": [
+   "name_endblocks"
+  ],
+  "self.no_entity_formatting": [
+   "no_entity_formatting"
+  ],
+  "self.no_function_formatting": [
+   "no_function_formatting"
+  ],
+  "self.no_indent_inner_html": [
+   "no_indent_inner_html"
+  ],
+  "self.no_line_after_yaml": [
+   "no_line_after_yaml"
+  ],
+  "self.no_set_formatting": [
+   "no_set_formatting"
+  ],
+  "self.optional_single_line_template_pattern": [
+   "(?!)"
+  ],
+  "self.optional_single_line_template_pattern#2": [
+   "^(?:",
+   ")$"
+  ],
+  "self.optional_single_line_template_tags": [
+   "(?!)"
+  ],
+  "self.optional_single_line_template_tags#2": [
+   "|",
+   "|"
+  ],
+  "self.per_file_ignores": [
+   "per-file-ignores"
+  ],
+  "self.preserve_blank_lines": [
+   "preserve_blank_lines"
+  ],
+  "self.preserve_class_newlines": [
+   "preserve_class_newlines"
+  ],
+  "self.preserve_leading_space": [
+   "preserve_leading_space"
+  ],
+  "self.profile": [
+   "all"
+  ],
+  "self.quiet": [
+   "quiet"
+  ],
+  "self.quote_style": [
+   "quote_style",
+   "double"
+  ],
+  "self.require_pragma": [
+   "require_pragma"
+  ],
+  "self.single_attribute_per_line": [
+   "single_attribute_per_line"
+  ],
+  "self.single_line_template_tags": [
+   ")"
+  ],
+  "self.skipped_rules": [
+   "rule",
+   "name",
+   "undefined",
+   "python_module",
+   "rule"
+  ],
+  "self.sort_attributes": [
+   "sort_attributes"
+  ],
+  "self.sort_load_tags": [
+   "sort_load_tags"
+  ],
+  "self.start_template_tags": [
+   ")\n        ",
+   ""
+  ],
+  "self.stdin": [
+   "-"
+  ],
+  "self.tag_indent": [
+   "\n            | (?:<\n                (?:\n                    ",
+   "\n                )\\b\n              )\n            | (?:",
+   ")\n        "
+  ],
+  "self.tag_unindent": [
+   "\n                ^\n                ",
+   "\n            | (?:^</\n                (?:\n                    ",
+   "\n                )\\b\n              )\n            | (?:^</(?:",
+   "))\n            | (?:</\n                (?:\n                    ",
+   "\n                )>$\n              )\n            | (?:</(?:",
+   ")>$)\n        "
+  ],
+  "self.tag_unindent_line": [
+   "liquid"
+  ],
+  "self.template_indent": [
+   "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                (",
+   ")\\b",
+   "\n            ) | \\{{-?[ ]*form_start\n            ",
+   ""
+  ],
+  "self.template_unindent": [
+   "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end",
+   ")\n                | (?:\\{{-?[ ]*form_end)\n            ",
+   "",
+   "\n              )\n            "
+  ],
+  "self.use_gitignore": [
+   "use_gitignore"
+  ],
+  "trans_is_a_custom_block": [
+   "|trans\\b",
+   "|translate\\b"
   ]
  },
- "constants": {
-  "COLLAPSIBLE_WHITESPACE": " \t\n\r\f",
-  "HTML_ARIA_ATTRIBUTE_NAMES": [
-   "aria-activedescendant",
-   "aria-atomic",
-   "aria-autocomplete",
-   "aria-braillelabel",
-   "aria-brailleroledescription",
-   "aria-busy",
-   "aria-checked",
-   "aria-colcount",
-   "aria-colindex",
-   "aria-colindextext",
-   "aria-colspan",
-   "aria-controls",
-   "aria-current",
-   "aria-describedby",
-   "aria-description",
-   "aria-details",
-   "aria-disabled",
-   "aria-dropeffect",
-   "aria-errormessage",
-   "aria-expanded",
-   "aria-flowto",
-   "aria-grabbed",
-   "aria-haspopup",
-   "aria-hidden",
-   "aria-invalid",
-   "aria-keyshortcuts",
-   "aria-label",
-   "aria-labelledby",
-   "aria-level",
-   "aria-live",
-   "aria-modal",
-   "aria-multiline",
-   "aria-multiselectable",
-   "aria-orientation",
-   "aria-owns",
-   "aria-placeholder",
-   "aria-posinset",
-   "aria-pressed",
-   "aria-readonly",
-   "aria-relevant",
-   "aria-required",
-   "aria-roledescription",
-   "aria-rowcount",
-   "aria-rowindex",
-   "aria-rowindextext",
-   "aria-rowspan",
-   "aria-selected",
-   "aria-setsize",
-   "aria-sort",
-   "aria-valuemax",
-   "aria-valuemin",
-   "aria-valuenow",
-   "aria-valuetext"
-  ],
-  "HTML_ARIA_ROLE_NAMES": [
-   "alert",
-   "alertdialog",
-   "application",
-   "article",
-   "associationlist",
-   "associationlistitemkey",
-   "associationlistitemvalue",
-   "banner",
-   "blockquote",
-   "button",
-   "caption",
-   "cell",
-   "checkbox",
-   "code",
-   "columnheader",
-   "combobox",
-   "comment",
-   "complementary",
-   "contentinfo",
-   "definition",
-   "deletion",
-   "dialog",
-   "directory",
-   "doc-abstract",
-   "doc-acknowledgments",
-   "doc-afterword",
-   "doc-appendix",
-   "doc-backlink",
-   "doc-biblioentry",
-   "doc-bibliography",
-   "doc-biblioref",
-   "doc-chapter",
-   "doc-colophon",
-   "doc-conclusion",
-   "doc-cover",
-   "doc-credit",
-   "doc-credits",
-   "doc-dedication",
-   "doc-endnote",
-   "doc-endnotes",
-   "doc-epigraph",
-   "doc-epilogue",
-   "doc-errata",
-   "doc-example",
-   "doc-footnote",
-   "doc-foreword",
-   "doc-glossary",
-   "doc-glossref",
-   "doc-index",
-   "doc-introduction",
-   "doc-noteref",
-   "doc-notice",
-   "doc-pagebreak",
-   "doc-pagefooter",
-   "doc-pageheader",
-   "doc-pagelist",
-   "doc-part",
-   "doc-preface",
-   "doc-prologue",
-   "doc-pullquote",
-   "doc-qna",
-   "doc-subtitle",
-   "doc-tip",
-   "doc-toc",
-   "document",
-   "emphasis",
-   "feed",
-   "figure",
-   "form",
-   "generic",
-   "graphics-document",
-   "graphics-object",
-   "graphics-symbol",
-   "grid",
-   "gridcell",
-   "group",
-   "heading",
-   "image",
-   "img",
-   "insertion",
-   "link",
-   "list",
-   "listbox",
-   "listitem",
-   "log",
-   "main",
-   "mark",
-   "marquee",
-   "math",
-   "menu",
-   "menubar",
-   "menuitem",
-   "menuitemcheckbox",
-   "menuitemradio",
-   "meter",
-   "navigation",
-   "none",
-   "note",
-   "option",
-   "paragraph",
-   "presentation",
-   "progressbar",
-   "radio",
-   "radiogroup",
-   "region",
-   "row",
-   "rowgroup",
-   "rowheader",
-   "scrollbar",
-   "search",
-   "searchbox",
-   "separator",
-   "slider",
-   "spinbutton",
-   "status",
-   "strong",
-   "subscript",
-   "suggestion",
-   "superscript",
-   "switch",
-   "tab",
-   "table",
-   "tablist",
-   "tabpanel",
-   "term",
-   "textbox",
-   "time",
-   "timer",
-   "toolbar",
-   "tooltip",
-   "tree",
-   "treegrid",
-   "treeitem"
-  ],
-  "HTML_ATOMIC_INLINE_ELEMENTS": [
-   "audio",
-   "button",
-   "canvas",
-   "embed",
-   "iframe",
-   "img",
-   "input",
-   "math",
-   "meter",
-   "object",
-   "progress",
-   "select",
-   "svg",
-   "textarea",
-   "video"
-  ],
-  "HTML_INLINE_ELEMENTS": [
-   "a",
-   "abbr",
-   "acronym",
-   "b",
-   "bdi",
-   "bdo",
-   "big",
-   "cite",
-   "code",
-   "data",
-   "del",
-   "dfn",
-   "em",
-   "font",
-   "i",
-   "ins",
-   "kbd",
-   "mark",
-   "q",
-   "s",
-   "samp",
-   "small",
-   "span",
-   "strong",
-   "sub",
-   "sup",
-   "time",
-   "u",
-   "var"
-  ],
-  "HTML_INLINE_LEVEL_ELEMENTS": [
-   "a",
-   "abbr",
-   "acronym",
-   "audio",
-   "b",
-   "bdi",
-   "bdo",
-   "big",
-   "button",
-   "canvas",
-   "cite",
-   "code",
-   "data",
-   "del",
-   "dfn",
-   "em",
-   "embed",
-   "font",
-   "i",
-   "iframe",
-   "img",
-   "input",
-   "ins",
-   "kbd",
-   "label",
-   "mark",
-   "math",
-   "meter",
-   "object",
-   "output",
-   "picture",
-   "progress",
-   "q",
-   "s",
-   "samp",
-   "select",
-   "small",
-   "span",
-   "strong",
-   "sub",
-   "sup",
-   "svg",
-   "textarea",
-   "time",
-   "u",
-   "var",
-   "video"
-  ],
-  "HTML_LOWERCASE_ATTRIBUTE_NAMES": [
-   "alt",
-   "class",
-   "height",
-   "id",
-   "lang",
-   "media",
-   "src",
-   "srcset",
-   "style",
-   "title",
-   "width"
-  ],
-  "HTML_RAW_TEXT_ELEMENTS": [
-   "script",
-   "style",
-   "textarea",
-   "title"
-  ],
-  "HTML_TAG_NAMES": [
-   "a",
-   "abbr",
-   "acronym",
-   "address",
-   "applet",
-   "area",
-   "article",
-   "aside",
-   "audio",
-   "b",
-   "base",
-   "basefont",
-   "bdi",
-   "bdo",
-   "bgsound",
-   "big",
-   "blink",
-   "blockquote",
-   "body",
-   "br",
-   "button",
-   "canvas",
-   "caption",
-   "center",
-   "cite",
-   "code",
-   "col",
-   "colgroup",
-   "command",
-   "content",
-   "data",
-   "datalist",
-   "dd",
-   "del",
-   "details",
-   "dfn",
-   "dialog",
-   "dir",
-   "div",
-   "dl",
-   "dt",
-   "element",
-   "em",
-   "embed",
-   "fieldset",
-   "figcaption",
-   "figure",
-   "font",
-   "footer",
-   "form",
-   "frame",
-   "frameset",
-   "h1",
-   "h2",
-   "h3",
-   "h4",
-   "h5",
-   "h6",
-   "head",
-   "header",
-   "hgroup",
-   "hr",
-   "html",
-   "i",
-   "iframe",
-   "image",
-   "img",
-   "input",
-   "ins",
-   "isindex",
-   "kbd",
-   "keygen",
-   "label",
-   "legend",
-   "li",
-   "link",
-   "listing",
-   "main",
-   "map",
-   "mark",
-   "marquee",
-   "math",
-   "menu",
-   "menuitem",
-   "meta",
-   "meter",
-   "multicol",
-   "nav",
-   "nextid",
-   "nobr",
-   "noembed",
-   "noframes",
-   "noscript",
-   "object",
-   "ol",
-   "optgroup",
-   "option",
-   "output",
-   "p",
-   "param",
-   "picture",
-   "plaintext",
-   "pre",
-   "progress",
-   "q",
-   "rb",
-   "rbc",
-   "rp",
-   "rt",
-   "rtc",
-   "ruby",
-   "s",
-   "samp",
-   "script",
-   "search",
-   "section",
-   "select",
-   "selectedcontent",
-   "shadow",
-   "slot",
-   "small",
-   "source",
-   "spacer",
-   "span",
-   "strike",
-   "strong",
-   "style",
-   "sub",
-   "summary",
-   "sup",
-   "svg",
-   "table",
-   "tbody",
-   "td",
-   "template",
-   "textarea",
-   "tfoot",
-   "th",
-   "thead",
-   "time",
-   "title",
-   "tr",
-   "track",
-   "tt",
-   "u",
-   "ul",
-   "var",
-   "video",
-   "wbr",
-   "xmp"
-  ],
-  "HTML_TRANSPARENT_BOX_ELEMENTS": [
-   "label",
-   "output",
-   "picture"
-  ],
-  "HTML_VOID_ELEMENTS": [
-   "area",
-   "base",
-   "basefont",
-   "bgsound",
-   "br",
-   "col",
-   "command",
-   "embed",
-   "frame",
-   "hr",
-   "image",
-   "img",
-   "input",
-   "isindex",
-   "keygen",
-   "link",
-   "menuitem",
-   "meta",
-   "nextid",
-   "param",
-   "source",
-   "track",
-   "wbr"
-  ],
-  "QUOTED_ATTRIBUTE_VALUE": "\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'",
-  "SKIP_TEMPLATE_TAG": "\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)",
-  "TAG_ATTRIBUTES": "(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{(?:(?!<[a-zA-Z/!])[^}])*+\\}|(?!<[a-zA-Z/!])[^'\">{}])*+",
-  "TAG_START": "<[a-zA-Z/!]",
-  "TEMPLATE_TAGS_WITH_QUOTED_ARGUMENTS": "trans(?:late)?|with|extends|include|now",
-  "TEMPLATE_TAGS_WITH_QUOTED_CONDITIONS": "if|elif|elsif|unless",
-  "TEMPLATE_TAG_NAME": "\\{\\{(?:(?!\\}\\}).)*\\}\\}|\\$\\{[^{}]*\\}",
-  "TEMPLATE_TAG_WHOLE": "\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}"
- },
  "djlint_version": "1.54.9",
- "engine": {
-  "ignored_blocks": {
-   "flags": 8314,
-   "pattern": "\n      <(pre|textarea).*?</(\\1)>\n    | <(script|style).*?(?=(\\</(?:\\3)>))\n\n    # html comment\n    | <!--\\s*djlint\\:off\\s*-->(?:(?!<!--\\s*djlint\\:on\\s*-->).)*\n    # django/jinja/nunjucks\n    | {\\#\\s*djlint\\:\\s*off\\s*\\#}(?:(?!{\\#\\s*djlint\\:\\s*on\\s*\\#}).)*\n    | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}(?:(?!{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}).)*\n    # inline jinja comments; \"{{#\" opens a handlebars section, not a comment\n    | (?<!\\{){\\#(?!\\s*djlint\\:\\s*(?:off|on)).*?\\#}\n    # handlebars\n    | {{!--\\s*djlint\\:off\\s*--}}(?:(?!{{!--\\s*djlint\\:on\\s*--}}).)*\n    # golang\n    | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}(?:(?!{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}).)*\n    # inline golang comments\n    | {{-?\\s*/\\*(?!\\s*djlint\\:\\s*(?:off|on)).*?\\*/\\s*-?}}\n    | <!--.*?-->\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktranslate\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktranslate[ ]*%}\n    | {%[ ]*blocktrans\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans[ ]*%}\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?(?={%[ ]*endcomment[ ]*%})\n    |\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n|\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)"
-  },
-  "ignored_inline_blocks": {
-   "flags": 8290,
-   "pattern": "\n      <script.*?\\</script>\n    | <style.*?\\</style>\n    | <pre.*?\\</pre>\n    | <textarea.*?\\</textarea>\n    |\n      <!--.*?-->\n    | {\\*.*?\\*}\n    | (?<!\\{){\\#(?!.*djlint:[ ]*(?:off|on)\\b).*?\\#}\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?{%[ ]*endcomment[ ]*%}\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktrans(?:late)?\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans(?:late)?[ ]*%}\n|\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)"
-  },
-  "ignored_linter_blocks": {
-   "flags": 8314,
-   "pattern": "\n    {%[-+]?[ ]*(raw|verbatim)\\b(?:(?!%}).)*?[-+]?%}.*?{%[-+]?[ ]*end\\1[ ]*[-+]?%}\n    "
-  },
-  "ignored_rules": [
-   {
-    "flags": 8306,
-    "pattern": "\n        # html comment\n        <!--\\s*djlint\\:off(.+?)-->(?:(?!<!--\\s*djlint\\:on\\s*-->).)*\n        "
-   },
-   {
-    "flags": 8306,
-    "pattern": "\n        # django/jinja/nunjucks\n        {\\#\\s*djlint\\:\\s*off(.+?)\\#}(?:(?!{\\#\\s*djlint\\:\\s*on\\s*\\#}).)*\n        "
-   },
-   {
-    "flags": 8306,
-    "pattern": "\n        # django/jinja/nunjucks comment block\n        {%\\s*comment\\s*%\\}\\s*djlint\\:off(.*?)\\{%\\s*endcomment\\s*%\\}\n        (?:(?!{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}).)*\n        "
-   },
-   {
-    "flags": 8306,
-    "pattern": "\n        # handlebars\n        {{!--\\s*djlint\\:off(.*?)--}}(?:(?!{{!--\\s*djlint\\:on\\s*--}}).)*\n        "
-   },
-   {
-    "flags": 8306,
-    "pattern": "\n        # golang\n        {{-?\\s*/\\*\\s*djlint\\:off(.*?)\\*/\\s*-?}}(?:(?!{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}).)*\n        "
+ "modules": {
+  "const": {
+   "dicts": {},
+   "pattern_lists": {},
+   "patterns": {},
+   "strings": {
+    "COLLAPSIBLE_WHITESPACE": " \t\n\r\f",
+    "HTML_ARIA_ATTRIBUTE_NAMES": [
+     "aria-activedescendant",
+     "aria-atomic",
+     "aria-autocomplete",
+     "aria-braillelabel",
+     "aria-brailleroledescription",
+     "aria-busy",
+     "aria-checked",
+     "aria-colcount",
+     "aria-colindex",
+     "aria-colindextext",
+     "aria-colspan",
+     "aria-controls",
+     "aria-current",
+     "aria-describedby",
+     "aria-description",
+     "aria-details",
+     "aria-disabled",
+     "aria-dropeffect",
+     "aria-errormessage",
+     "aria-expanded",
+     "aria-flowto",
+     "aria-grabbed",
+     "aria-haspopup",
+     "aria-hidden",
+     "aria-invalid",
+     "aria-keyshortcuts",
+     "aria-label",
+     "aria-labelledby",
+     "aria-level",
+     "aria-live",
+     "aria-modal",
+     "aria-multiline",
+     "aria-multiselectable",
+     "aria-orientation",
+     "aria-owns",
+     "aria-placeholder",
+     "aria-posinset",
+     "aria-pressed",
+     "aria-readonly",
+     "aria-relevant",
+     "aria-required",
+     "aria-roledescription",
+     "aria-rowcount",
+     "aria-rowindex",
+     "aria-rowindextext",
+     "aria-rowspan",
+     "aria-selected",
+     "aria-setsize",
+     "aria-sort",
+     "aria-valuemax",
+     "aria-valuemin",
+     "aria-valuenow",
+     "aria-valuetext"
+    ],
+    "HTML_ARIA_ROLE_NAMES": [
+     "alert",
+     "alertdialog",
+     "application",
+     "article",
+     "associationlist",
+     "associationlistitemkey",
+     "associationlistitemvalue",
+     "banner",
+     "blockquote",
+     "button",
+     "caption",
+     "cell",
+     "checkbox",
+     "code",
+     "columnheader",
+     "combobox",
+     "comment",
+     "complementary",
+     "contentinfo",
+     "definition",
+     "deletion",
+     "dialog",
+     "directory",
+     "doc-abstract",
+     "doc-acknowledgments",
+     "doc-afterword",
+     "doc-appendix",
+     "doc-backlink",
+     "doc-biblioentry",
+     "doc-bibliography",
+     "doc-biblioref",
+     "doc-chapter",
+     "doc-colophon",
+     "doc-conclusion",
+     "doc-cover",
+     "doc-credit",
+     "doc-credits",
+     "doc-dedication",
+     "doc-endnote",
+     "doc-endnotes",
+     "doc-epigraph",
+     "doc-epilogue",
+     "doc-errata",
+     "doc-example",
+     "doc-footnote",
+     "doc-foreword",
+     "doc-glossary",
+     "doc-glossref",
+     "doc-index",
+     "doc-introduction",
+     "doc-noteref",
+     "doc-notice",
+     "doc-pagebreak",
+     "doc-pagefooter",
+     "doc-pageheader",
+     "doc-pagelist",
+     "doc-part",
+     "doc-preface",
+     "doc-prologue",
+     "doc-pullquote",
+     "doc-qna",
+     "doc-subtitle",
+     "doc-tip",
+     "doc-toc",
+     "document",
+     "emphasis",
+     "feed",
+     "figure",
+     "form",
+     "generic",
+     "graphics-document",
+     "graphics-object",
+     "graphics-symbol",
+     "grid",
+     "gridcell",
+     "group",
+     "heading",
+     "image",
+     "img",
+     "insertion",
+     "link",
+     "list",
+     "listbox",
+     "listitem",
+     "log",
+     "main",
+     "mark",
+     "marquee",
+     "math",
+     "menu",
+     "menubar",
+     "menuitem",
+     "menuitemcheckbox",
+     "menuitemradio",
+     "meter",
+     "navigation",
+     "none",
+     "note",
+     "option",
+     "paragraph",
+     "presentation",
+     "progressbar",
+     "radio",
+     "radiogroup",
+     "region",
+     "row",
+     "rowgroup",
+     "rowheader",
+     "scrollbar",
+     "search",
+     "searchbox",
+     "separator",
+     "slider",
+     "spinbutton",
+     "status",
+     "strong",
+     "subscript",
+     "suggestion",
+     "superscript",
+     "switch",
+     "tab",
+     "table",
+     "tablist",
+     "tabpanel",
+     "term",
+     "textbox",
+     "time",
+     "timer",
+     "toolbar",
+     "tooltip",
+     "tree",
+     "treegrid",
+     "treeitem"
+    ],
+    "HTML_ATOMIC_INLINE_ELEMENTS": [
+     "audio",
+     "button",
+     "canvas",
+     "embed",
+     "iframe",
+     "img",
+     "input",
+     "math",
+     "meter",
+     "object",
+     "progress",
+     "select",
+     "svg",
+     "textarea",
+     "video"
+    ],
+    "HTML_INLINE_ELEMENTS": [
+     "a",
+     "abbr",
+     "acronym",
+     "b",
+     "bdi",
+     "bdo",
+     "big",
+     "cite",
+     "code",
+     "data",
+     "del",
+     "dfn",
+     "em",
+     "font",
+     "i",
+     "ins",
+     "kbd",
+     "mark",
+     "q",
+     "s",
+     "samp",
+     "small",
+     "span",
+     "strong",
+     "sub",
+     "sup",
+     "time",
+     "u",
+     "var"
+    ],
+    "HTML_INLINE_LEVEL_ELEMENTS": [
+     "a",
+     "abbr",
+     "acronym",
+     "audio",
+     "b",
+     "bdi",
+     "bdo",
+     "big",
+     "button",
+     "canvas",
+     "cite",
+     "code",
+     "data",
+     "del",
+     "dfn",
+     "em",
+     "embed",
+     "font",
+     "i",
+     "iframe",
+     "img",
+     "input",
+     "ins",
+     "kbd",
+     "label",
+     "mark",
+     "math",
+     "meter",
+     "object",
+     "output",
+     "picture",
+     "progress",
+     "q",
+     "s",
+     "samp",
+     "select",
+     "small",
+     "span",
+     "strong",
+     "sub",
+     "sup",
+     "svg",
+     "textarea",
+     "time",
+     "u",
+     "var",
+     "video"
+    ],
+    "HTML_LOWERCASE_ATTRIBUTE_NAMES": [
+     "alt",
+     "class",
+     "height",
+     "id",
+     "lang",
+     "media",
+     "src",
+     "srcset",
+     "style",
+     "title",
+     "width"
+    ],
+    "HTML_RAW_TEXT_ELEMENTS": [
+     "script",
+     "style",
+     "textarea",
+     "title"
+    ],
+    "HTML_TAG_NAMES": [
+     "a",
+     "abbr",
+     "acronym",
+     "address",
+     "applet",
+     "area",
+     "article",
+     "aside",
+     "audio",
+     "b",
+     "base",
+     "basefont",
+     "bdi",
+     "bdo",
+     "bgsound",
+     "big",
+     "blink",
+     "blockquote",
+     "body",
+     "br",
+     "button",
+     "canvas",
+     "caption",
+     "center",
+     "cite",
+     "code",
+     "col",
+     "colgroup",
+     "command",
+     "content",
+     "data",
+     "datalist",
+     "dd",
+     "del",
+     "details",
+     "dfn",
+     "dialog",
+     "dir",
+     "div",
+     "dl",
+     "dt",
+     "element",
+     "em",
+     "embed",
+     "fieldset",
+     "figcaption",
+     "figure",
+     "font",
+     "footer",
+     "form",
+     "frame",
+     "frameset",
+     "h1",
+     "h2",
+     "h3",
+     "h4",
+     "h5",
+     "h6",
+     "head",
+     "header",
+     "hgroup",
+     "hr",
+     "html",
+     "i",
+     "iframe",
+     "image",
+     "img",
+     "input",
+     "ins",
+     "isindex",
+     "kbd",
+     "keygen",
+     "label",
+     "legend",
+     "li",
+     "link",
+     "listing",
+     "main",
+     "map",
+     "mark",
+     "marquee",
+     "math",
+     "menu",
+     "menuitem",
+     "meta",
+     "meter",
+     "multicol",
+     "nav",
+     "nextid",
+     "nobr",
+     "noembed",
+     "noframes",
+     "noscript",
+     "object",
+     "ol",
+     "optgroup",
+     "option",
+     "output",
+     "p",
+     "param",
+     "picture",
+     "plaintext",
+     "pre",
+     "progress",
+     "q",
+     "rb",
+     "rbc",
+     "rp",
+     "rt",
+     "rtc",
+     "ruby",
+     "s",
+     "samp",
+     "script",
+     "search",
+     "section",
+     "select",
+     "selectedcontent",
+     "shadow",
+     "slot",
+     "small",
+     "source",
+     "spacer",
+     "span",
+     "strike",
+     "strong",
+     "style",
+     "sub",
+     "summary",
+     "sup",
+     "svg",
+     "table",
+     "tbody",
+     "td",
+     "template",
+     "textarea",
+     "tfoot",
+     "th",
+     "thead",
+     "time",
+     "title",
+     "tr",
+     "track",
+     "tt",
+     "u",
+     "ul",
+     "var",
+     "video",
+     "wbr",
+     "xmp"
+    ],
+    "HTML_TRANSPARENT_BOX_ELEMENTS": [
+     "label",
+     "output",
+     "picture"
+    ],
+    "HTML_VOID_ELEMENTS": [
+     "area",
+     "base",
+     "basefont",
+     "bgsound",
+     "br",
+     "col",
+     "command",
+     "embed",
+     "frame",
+     "hr",
+     "image",
+     "img",
+     "input",
+     "isindex",
+     "keygen",
+     "link",
+     "menuitem",
+     "meta",
+     "nextid",
+     "param",
+     "source",
+     "track",
+     "wbr"
+    ],
+    "QUOTED_ATTRIBUTE_VALUE": "\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'",
+    "SKIP_TEMPLATE_TAG": "\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)",
+    "TAG_ATTRIBUTES": "(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{(?:(?!<[a-zA-Z/!])[^}])*+\\}|(?!<[a-zA-Z/!])[^'\">{}])*+",
+    "TAG_START": "<[a-zA-Z/!]",
+    "TEMPLATE_TAGS_WITH_QUOTED_ARGUMENTS": "trans(?:late)?|with|extends|include|now",
+    "TEMPLATE_TAGS_WITH_QUOTED_CONDITIONS": "if|elif|elsif|unless",
+    "TEMPLATE_TAG_NAME": "\\{\\{(?:(?!\\}\\}).)*\\}\\}|\\$\\{[^{}]*\\}",
+    "TEMPLATE_TAG_WHOLE": "\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}"
    }
-  ],
-  "lint_ignored_blocks": {
-   "flags": 8314,
-   "pattern": "\n      <(pre|textarea)(?![-.:\\w])(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|(?!<[a-zA-Z/!])[^>\\\"'{]|\\{)*+>\\K(?:(?!</(?:\\1)(?![-.:\\w]))[\\s\\S])*\n    | <(script|style)(?![-.:\\w])(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|(?!<[a-zA-Z/!])[^>\\\"'{]|\\{)*+>\\K(?:(?!</(?:\\2)(?![-.:\\w]))[\\s\\S])*\n\n    # html comment\n    | <!--\\s*djlint\\:off\\s*-->(?:(?!<!--\\s*djlint\\:on\\s*-->).)*\n    # django/jinja/nunjucks\n    | {\\#\\s*djlint\\:\\s*off\\s*\\#}(?:(?!{\\#\\s*djlint\\:\\s*on\\s*\\#}).)*\n    | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}(?:(?!{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}).)*\n    # inline jinja comments; \"{{#\" opens a handlebars section, not a comment\n    | (?<!\\{){\\#(?!\\s*djlint\\:\\s*(?:off|on)).*?\\#}\n    # handlebars\n    | {{!--\\s*djlint\\:off\\s*--}}(?:(?!{{!--\\s*djlint\\:on\\s*--}}).)*\n    # golang\n    | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}(?:(?!{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}).)*\n    # inline golang comments\n    | {{-?\\s*/\\*(?!\\s*djlint\\:\\s*(?:off|on)).*?\\*/\\s*-?}}\n    | <!--.*?-->\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktranslate\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktranslate[ ]*%}\n    | {%[ ]*blocktrans\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans[ ]*%}\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?(?={%[ ]*endcomment[ ]*%})\n    |\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n|\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)"
   },
-  "lint_ignored_inline_blocks": {
-   "flags": 8290,
-   "pattern": "\n      <!--.*?-->\n    | {\\*.*?\\*}\n    | (?<!\\{){\\#(?!.*djlint:[ ]*(?:off|on)\\b).*?\\#}\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?{%[ ]*endcomment[ ]*%}\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktrans(?:late)?\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans(?:late)?[ ]*%}\n|\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)"
-  },
-  "template_blocks": {
-   "flags": 8314,
-   "pattern": "\n    {%((?!%}|{%).)+%}|{{((?!}}|{{).)+}}\n    "
-  },
-  "unformatted_blocks": {
-   "flags": 8314,
-   "pattern": "\n    # html comment\n      <!--\\s*djlint\\:off\\s*-->(?:(?!<!--\\s*djlint\\:on\\s*-->).)*\n    # django/jinja/nunjucks\n    | (?<!{){\\#\\s*djlint\\:\\s*off\\s*\\#}(?:(?!{\\#\\s*djlint\\:\\s*on\\s*\\#}).)*\n    | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}(?:(?!{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}).)*\n    # inline jinja comments\n    | (?<!{){\\#(?!\\s*djlint\\:\\s*(?:off|on)).*?\\#}\n    # handlebars\n    | {{!--\\s*djlint\\:off\\s*--}}(?:(?!{{!--\\s*djlint\\:on\\s*--}}).)*\n    # golang\n    | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}(?:(?!{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}).)*\n    |\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n|\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)"
-  },
-  "unformatted_blocks_coarse": {
-   "flags": 8314,
-   "pattern": "djlint\\:\\s*off"
-  }
- },
- "helper_patterns": {
-  "_BRANCHED_BLOCK_PATTERN": {
-   "flags": 8288,
-   "pattern": "\n      \\{%[-+]?\\s*(?P<statement>endif|endfor|elseif|elif|else|empty|if|for)\\b\n    | \\{\\{-?\\s*(?P<section>[#^/])?(?P<name>if|unless|each|with|range|block|else|end)\\b\n    "
-  },
-  "_DJANGO_OPENER_PATTERN": {
-   "flags": 8224,
-   "pattern": "\\{[%{\\#]"
-  },
-  "_NON_NEWLINE_PATTERN": {
-   "flags": 8224,
-   "pattern": "[^\\n]"
-  },
-  "_OPENING_HTML_TAG_PATTERN": {
-   "flags": 8224,
-   "pattern": "</?\\w"
-  },
-  "_RAW_TEXT_ELEMENT_OR_COMMENT_PATTERN": {
-   "flags": 8306,
-   "pattern": "\n      (?P<comment><!--.*?-->)\n    | \n    (?P<opening><(?P<name>script|style|textarea)\\b(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{(?:(?!<[a-zA-Z/!])[^}])*+\\}|(?!<[a-zA-Z/!])[^'\">{}])*+>)\n    (?P<body>.*?)\n    (?=</(?P=name))\n\n    | <[a-z][-.:\\w]*+(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{(?:(?!<[a-zA-Z/!])[^}])*+\\}|(?!<[a-zA-Z/!])[^'\">{}])*+>(*SKIP)(*FAIL)\n    "
-  },
-  "_RAW_TEXT_ELEMENT_PATTERN": {
-   "flags": 8306,
-   "pattern": "\n    (?P<opening><(?P<name>script|style|textarea)\\b(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{(?:(?!<[a-zA-Z/!])[^}])*+\\}|(?!<[a-zA-Z/!])[^'\">{}])*+>)\n    (?P<body>.*?)\n    (?=</(?P=name))\n"
-  },
-  "_RAW_TEXT_TAG_PATTERN": {
-   "flags": 8226,
-   "pattern": "<(/?)(script|style|pre|textarea)(>?)"
-  },
-  "_RULE_SEPARATOR_PATTERN": {
-   "flags": 8224,
-   "pattern": "\\s|,"
-  },
-  "_UNFORMATTED_BLOCK_PATTERN": {
-   "flags": 8314,
-   "pattern": "\n          <!--\\s*djlint\\:off\\s*-->.*?(?:<!--\\s*djlint\\:on\\s*-->|\\Z)\n        | {\\#\\s*djlint\\:\\s*off\\s*\\#}.*?(?:{\\#\\s*djlint\\:\\s*on\\s*\\#}|\\Z)\n        | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}.*?(?:{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}|\\Z)\n        | {{!--\\s*djlint\\:off\\s*--}}.*?(?:{{!--\\s*djlint\\:on\\s*--}}|\\Z)\n        | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}.*?(?:{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}|\\Z)\n    "
-  }
- },
- "profile_patterns": {
-  "all": {
-   "attribute_pattern": {
-    "flags": 8288,
-    "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
+  "helpers": {
+   "dicts": {
+    "_DJANGO_CLOSINGS": {
+     "#": "#}",
+     "%": "%}",
+     "{": "}}"
+    }
    },
-   "tag_unindent_line_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n      (?:\\{%[-+]?[ ]*(?:elif|else|empty|plural))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n"
+   "pattern_lists": {},
+   "patterns": {
+    "_BRANCHED_BLOCK_PATTERN": {
+     "flags": 8288,
+     "pattern": "\n      \\{%[-+]?\\s*(?P<statement>endif|endfor|elseif|elif|else|empty|if|for)\\b\n    | \\{\\{-?\\s*(?P<section>[#^/])?(?P<name>if|unless|each|with|range|block|else|end)\\b\n    "
+    },
+    "_DJANGO_OPENER_PATTERN": {
+     "flags": 8224,
+     "pattern": "\\{[%{\\#]"
+    },
+    "_NON_NEWLINE_PATTERN": {
+     "flags": 8224,
+     "pattern": "[^\\n]"
+    },
+    "_OPENING_HTML_TAG_PATTERN": {
+     "flags": 8224,
+     "pattern": "</?\\w"
+    },
+    "_RAW_TEXT_ELEMENT_OR_COMMENT_PATTERN": {
+     "flags": 8306,
+     "pattern": "\n      (?P<comment><!--.*?-->)\n    | \n    (?P<opening><(?P<name>script|style|textarea)\\b(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{(?:(?!<[a-zA-Z/!])[^}])*+\\}|(?!<[a-zA-Z/!])[^'\">{}])*+>)\n    (?P<body>.*?)\n    (?=</(?P=name))\n\n    | <[a-z][-.:\\w]*+(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{(?:(?!<[a-zA-Z/!])[^}])*+\\}|(?!<[a-zA-Z/!])[^'\">{}])*+>(*SKIP)(*FAIL)\n    "
+    },
+    "_RAW_TEXT_ELEMENT_PATTERN": {
+     "flags": 8306,
+     "pattern": "\n    (?P<opening><(?P<name>script|style|textarea)\\b(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{(?:(?!<[a-zA-Z/!])[^}])*+\\}|(?!<[a-zA-Z/!])[^'\">{}])*+>)\n    (?P<body>.*?)\n    (?=</(?P=name))\n"
+    },
+    "_RAW_TEXT_TAG_PATTERN": {
+     "flags": 8226,
+     "pattern": "<(/?)(script|style|pre|textarea)(>?)"
+    },
+    "_RULE_SEPARATOR_PATTERN": {
+     "flags": 8224,
+     "pattern": "\\s|,"
+    },
+    "_UNFORMATTED_BLOCK_PATTERN": {
+     "flags": 8314,
+     "pattern": "\n          <!--\\s*djlint\\:off\\s*-->.*?(?:<!--\\s*djlint\\:on\\s*-->|\\Z)\n        | {\\#\\s*djlint\\:\\s*off\\s*\\#}.*?(?:{\\#\\s*djlint\\:\\s*on\\s*\\#}|\\Z)\n        | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}.*?(?:{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}|\\Z)\n        | {{!--\\s*djlint\\:off\\s*--}}.*?(?:{{!--\\s*djlint\\:on\\s*--}}|\\Z)\n        | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}.*?(?:{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}|\\Z)\n    "
+    }
    },
-   "template_indent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                ( (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n)\\b\n            ) | \\{{-?[ ]*form_start\n            "
-   },
-   "template_unindent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end(?!comment|trans(?:late)?\\b))\n                | (?:\\{{-?[ ]*form_end)\n            \n              )\n            "
+   "strings": {
+    "TAG_ATTRIBUTES": "(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{(?:(?!<[a-zA-Z/!])[^}])*+\\}|(?!<[a-zA-Z/!])[^'\">{}])*+",
+    "YAML_FRONT_MATTER": "\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n",
+    "_BLOCK_ENDINGS": [
+     "endfor",
+     "endif"
+    ],
+    "_BLOCK_OPENINGS": [
+     "for",
+     "if"
+    ],
+    "_MUSTACHE_OPENINGS": [
+     "block",
+     "if",
+     "range",
+     "with"
+    ],
+    "_RAW_TEXT_ELEMENT": "\n    (?P<opening><(?P<name>script|style|textarea)\\b(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{(?:(?!<[a-zA-Z/!])[^}])*+\\}|(?!<[a-zA-Z/!])[^'\">{}])*+>)\n    (?P<body>.*?)\n    (?=</(?P=name))\n"
    }
   },
-  "angular": {
-   "attribute_pattern": {
-    "flags": 8288,
-    "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
+  "lint": {
+   "dicts": {},
+   "pattern_lists": {},
+   "patterns": {
+    "_LINE_PATTERN": {
+     "flags": 8224,
+     "pattern": "(?:.*\\n)|(?:[^\\n]+$)"
+    },
+    "_POSITION_PATTERN": {
+     "flags": 8224,
+     "pattern": "\\d+:\\d+"
+    }
    },
-   "tag_unindent_line_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n      (?:\\{%[-+]?[ ]*(?:elif|else|empty|plural))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n"
+   "strings": {}
+  },
+  "output": {
+   "dicts": {},
+   "pattern_lists": {},
+   "patterns": {
+    "_OUTPUT_WHITESPACE_PATTERN": {
+     "flags": 8224,
+     "pattern": "\\s{2,}|\\n"
+    }
    },
-   "template_indent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                ( (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n)\\b\n            ) | \\{{-?[ ]*form_start\n            "
+   "strings": {}
+  },
+  "settings": {
+   "dicts": {
+    "_CODES_EXCLUDED_BY_PROFILE": {
+     "angular": [
+      "D",
+      "J",
+      "H012",
+      "H026"
+     ],
+     "askama": [
+      "D",
+      "J",
+      "N",
+      "M"
+     ],
+     "django": [
+      "J",
+      "N",
+      "M"
+     ],
+     "golang": [
+      "D",
+      "J",
+      "N",
+      "M"
+     ],
+     "handlebars": [
+      "D",
+      "J",
+      "N"
+     ],
+     "html": [
+      "D",
+      "J",
+      "T",
+      "N",
+      "M"
+     ],
+     "jinja": [
+      "D",
+      "N",
+      "M"
+     ],
+     "liquid": [
+      "D",
+      "J",
+      "N",
+      "M"
+     ],
+     "mako": [
+      "D",
+      "J",
+      "T",
+      "N",
+      "M"
+     ],
+     "nunjucks": [
+      "D",
+      "J",
+      "M"
+     ],
+     "tera": [
+      "D",
+      "J",
+      "N",
+      "M"
+     ]
+    },
+    "_PROFILE_ONLY_BLOCKS": {
+     "liquid": "case,capture,tablerow,form,paginate,highlight",
+     "tera": "component"
+    }
    },
-   "template_unindent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end(?!comment|trans(?:late)?\\b))\n                | (?:\\{{-?[ ]*form_end)\n            \n              )\n            "
+   "pattern_lists": {
+    "_IGNORED_RULE_PATTERNS": [
+     {
+      "flags": 8306,
+      "pattern": "\n        # html comment\n        <!--\\s*djlint\\:off(.+?)-->(?:(?!<!--\\s*djlint\\:on\\s*-->).)*\n        "
+     },
+     {
+      "flags": 8306,
+      "pattern": "\n        # django/jinja/nunjucks\n        {\\#\\s*djlint\\:\\s*off(.+?)\\#}(?:(?!{\\#\\s*djlint\\:\\s*on\\s*\\#}).)*\n        "
+     },
+     {
+      "flags": 8306,
+      "pattern": "\n        # django/jinja/nunjucks comment block\n        {%\\s*comment\\s*%\\}\\s*djlint\\:off(.*?)\\{%\\s*endcomment\\s*%\\}\n        (?:(?!{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}).)*\n        "
+     },
+     {
+      "flags": 8306,
+      "pattern": "\n        # handlebars\n        {{!--\\s*djlint\\:off(.*?)--}}(?:(?!{{!--\\s*djlint\\:on\\s*--}}).)*\n        "
+     },
+     {
+      "flags": 8306,
+      "pattern": "\n        # golang\n        {{-?\\s*/\\*\\s*djlint\\:off(.*?)\\*/\\s*-?}}(?:(?!{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}).)*\n        "
+     }
+    ]
+   },
+   "patterns": {
+    "_ATTRIBUTE_X_PATTERN": {
+     "flags": 8288,
+     "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
+    },
+    "_IGNORED_BLOCKS_INLINE_PATTERN": {
+     "flags": 8314,
+     "pattern": "\n      <(pre|textarea).*?</(\\1)>\n    | <(script|style).*?(?=(\\</(?:\\3)>))\n    # html comment\n    | <!--\\s*djlint\\:off\\s*-->.*?(?=<!--\\s*djlint\\:on\\s*-->)\n    # django/jinja/nunjucks\n    | {\\#\\s*djlint\\:\\s*off\\s*\\#}.*?(?={\\#\\s*djlint\\:\\s*on\\s*\\#})\n    | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}.*?(?={%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\})\n    # inline jinja comments; \"{{#\" opens a handlebars section, not a comment\n    | (?<!\\{){\\#(?!\\s*djlint\\:\\s*(?:off|on)).*?\\#}\n    # handlebars\n    | {{!--\\s*djlint\\:off\\s*--}}.*?(?={{!--\\s*djlint\\:on\\s*--}})\n    # golang\n    | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}.*?(?={{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}})\n    # inline golang comments\n    | {{-?\\s*/\\*(?!\\s*djlint\\:\\s*(?:off|on)).*?\\*/\\s*-?}}\n    | <!--.*?-->\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    | {%[ ]*blocktranslate\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktranslate[ ]*%}\n    | {%[ ]*blocktrans\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans[ ]*%}\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?(?={%[ ]*endcomment[ ]*%})\n    |\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n|\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)"
+    },
+    "_IGNORED_BLOCKS_PATTERN": {
+     "flags": 8314,
+     "pattern": "\n      <(pre|textarea).*?</(\\1)>\n    | <(script|style).*?(?=(\\</(?:\\3)>))\n\n    # html comment\n    | <!--\\s*djlint\\:off\\s*-->(?:(?!<!--\\s*djlint\\:on\\s*-->).)*\n    # django/jinja/nunjucks\n    | {\\#\\s*djlint\\:\\s*off\\s*\\#}(?:(?!{\\#\\s*djlint\\:\\s*on\\s*\\#}).)*\n    | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}(?:(?!{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}).)*\n    # inline jinja comments; \"{{#\" opens a handlebars section, not a comment\n    | (?<!\\{){\\#(?!\\s*djlint\\:\\s*(?:off|on)).*?\\#}\n    # handlebars\n    | {{!--\\s*djlint\\:off\\s*--}}(?:(?!{{!--\\s*djlint\\:on\\s*--}}).)*\n    # golang\n    | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}(?:(?!{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}).)*\n    # inline golang comments\n    | {{-?\\s*/\\*(?!\\s*djlint\\:\\s*(?:off|on)).*?\\*/\\s*-?}}\n    | <!--.*?-->\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktranslate\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktranslate[ ]*%}\n    | {%[ ]*blocktrans\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans[ ]*%}\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?(?={%[ ]*endcomment[ ]*%})\n    |\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n|\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)"
+    },
+    "_IGNORED_BLOCK_CLOSING_ANYWHERE_PATTERN": {
+     "flags": 8290,
+     "pattern": "\n      </style\n    | \\*}\n    | \\?>\n    | %>\n    | </script\n|\n      </pre\n    | </textarea\n    | {%[ ]*endfilter(?:(?!%}).)*?%}\n    | {\\#\\s*djlint\\:\\s*on\\s*\\#}\n    | {%[ ]+?endcomment[ ]+?%}(?<!djlint:off\\s*?{%[ ]+endcomment[ ]+%})\n    | {{!--\\s*djlint\\:on\\s*--}}\n    | {{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}\n    | {%[ ]*endblocktrans(?:late)?(?:(?!%}).)*?%}\n    | {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n"
+    },
+    "_IGNORED_BLOCK_CLOSING_AT_START_PATTERN": {
+     "flags": 8290,
+     "pattern": "\n      (?:(?!<pre\\b|<textarea\\b).)*?-->\n    | (?:(?!{\\#).)*\\#} # lines that have a #}, but not a {#\n"
+    },
+    "_IGNORED_BLOCK_CLOSING_PATTERN": {
+     "flags": 8290,
+     "pattern": "\n      </style\n    | \\*}\n    | \\?>\n    | %>\n    | </script\n| ^(?:\n      (?:(?!<pre\\b|<textarea\\b).)*?-->\n    | (?:(?!{\\#).)*\\#} # lines that have a #}, but not a {#\n)|\n      </pre\n    | </textarea\n    | {%[ ]*endfilter(?:(?!%}).)*?%}\n    | {\\#\\s*djlint\\:\\s*on\\s*\\#}\n    | {%[ ]+?endcomment[ ]+?%}(?<!djlint:off\\s*?{%[ ]+endcomment[ ]+%})\n    | {{!--\\s*djlint\\:on\\s*--}}\n    | {{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}\n    | {%[ ]*endblocktrans(?:late)?(?:(?!%}).)*?%}\n    | {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n"
+    },
+    "_IGNORED_BLOCK_OPENING_PATTERN": {
+     "flags": 8290,
+     "pattern": "\n      <style\n    | {\\*\n    | <\\?php\n    | <%(?!\\w)\n    | <script\n    | <!--\n    | [^\\{]{\\#(?!\\s*djlint\\:\\s*(?:on|off))\n    | ^{\\#(?!\\s*djlint\\:\\s*(?:on|off))\n    | <pre\n    | <textarea\n    | {%[ ]*blocktrans(?:late)?(?:(?!%}|\\btrimmed\\b).)*?%}\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}\n    | {\\#\\s*djlint\\:\\s*off\\s*\\#}\n    | {%[ ]+?comment[ ]+?(?:(?!%}).)*?%}\n    | {{!--\\s*djlint\\:off\\s*--}}\n    | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}\n    |\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)"
+    },
+    "_IGNORED_INLINE_BLOCKS_IX_PATTERN": {
+     "flags": 8290,
+     "pattern": "\n      <script.*?\\</script>\n    | <style.*?\\</style>\n    | <pre.*?\\</pre>\n    | <textarea.*?\\</textarea>\n    |\n      <!--.*?-->\n    | {\\*.*?\\*}\n    | (?<!\\{){\\#(?!.*djlint:[ ]*(?:off|on)\\b).*?\\#}\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?{%[ ]*endcomment[ ]*%}\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktrans(?:late)?\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans(?:late)?[ ]*%}\n|\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)"
+    },
+    "_IGNORED_LINTER_BLOCKS_PATTERN": {
+     "flags": 8314,
+     "pattern": "\n    {%[-+]?[ ]*(raw|verbatim)\\b(?:(?!%}).)*?[-+]?%}.*?{%[-+]?[ ]*end\\1[ ]*[-+]?%}\n    "
+    },
+    "_IGNORED_TRANS_BLOCKS_CLOSING_PATTERN": {
+     "flags": 8290,
+     "pattern": "\n    {%[ ]*endblocktrans(?:late)?(?:(?!%}).)*?%}\n    "
+    },
+    "_IGNORED_TRANS_BLOCKS_PATTERN": {
+     "flags": 8306,
+     "pattern": "\n      {%[ ]*blocktranslate?\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktranslate?[ ]*%}\n    | {%[ ]*blocktrans\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans[ ]*%}\n    "
+    },
+    "_JS_JSON_OBJECT_PATTERN": {
+     "flags": 8290,
+     "pattern": "^\\s*\\{(?![{%]).*\\}\\s*$"
+    },
+    "_JS_JSON_PROPERTY_PATTERN": {
+     "flags": 8290,
+     "pattern": "\n    (?:^|[,{]\\s*)\n    (?:\n        [a-zA-Z_$][a-zA-Z0-9_$]*\\s*:\n      | (?:get|set)\\s+[a-zA-Z_$][a-zA-Z0-9_$]*\\s*\\(\n      | (?:async\\s+)?\\*?\\s*[a-zA-Z_$][a-zA-Z0-9_$]*\\s*\\(\n    )\n    "
+    },
+    "_JS_JSON_STRING_PATTERN": {
+     "flags": 8290,
+     "pattern": "[\"\\']([^\"\\']*)[\"\\']"
+    },
+    "_LINT_IGNORED_BLOCKS_PATTERN": {
+     "flags": 8314,
+     "pattern": "\n      <(pre|textarea)(?![-.:\\w])(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|(?!<[a-zA-Z/!])[^>\\\"'{]|\\{)*+>\\K(?:(?!</(?:\\1)(?![-.:\\w]))[\\s\\S])*\n    | <(script|style)(?![-.:\\w])(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|(?!<[a-zA-Z/!])[^>\\\"'{]|\\{)*+>\\K(?:(?!</(?:\\2)(?![-.:\\w]))[\\s\\S])*\n\n    # html comment\n    | <!--\\s*djlint\\:off\\s*-->(?:(?!<!--\\s*djlint\\:on\\s*-->).)*\n    # django/jinja/nunjucks\n    | {\\#\\s*djlint\\:\\s*off\\s*\\#}(?:(?!{\\#\\s*djlint\\:\\s*on\\s*\\#}).)*\n    | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}(?:(?!{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}).)*\n    # inline jinja comments; \"{{#\" opens a handlebars section, not a comment\n    | (?<!\\{){\\#(?!\\s*djlint\\:\\s*(?:off|on)).*?\\#}\n    # handlebars\n    | {{!--\\s*djlint\\:off\\s*--}}(?:(?!{{!--\\s*djlint\\:on\\s*--}}).)*\n    # golang\n    | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}(?:(?!{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}).)*\n    # inline golang comments\n    | {{-?\\s*/\\*(?!\\s*djlint\\:\\s*(?:off|on)).*?\\*/\\s*-?}}\n    | <!--.*?-->\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktranslate\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktranslate[ ]*%}\n    | {%[ ]*blocktrans\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans[ ]*%}\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?(?={%[ ]*endcomment[ ]*%})\n    |\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n|\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)"
+    },
+    "_LINT_IGNORED_INLINE_BLOCKS_IX_PATTERN": {
+     "flags": 8290,
+     "pattern": "\n      <!--.*?-->\n    | {\\*.*?\\*}\n    | (?<!\\{){\\#(?!.*djlint:[ ]*(?:off|on)\\b).*?\\#}\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?{%[ ]*endcomment[ ]*%}\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktrans(?:late)?\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans(?:late)?[ ]*%}\n|\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)"
+    },
+    "_OPTIONAL_SINGLE_LINE_HTML_PATTERN": {
+     "flags": 8290,
+     "pattern": "^(?:\n      button\n    | a\n    | h1\n    | h2\n    | h3\n    | h4\n    | h5\n    | h6\n    | td\n    | th\n    | strong\n    | small\n    | em\n    | icon\n    | span\n    | title\n    | link\n    | path\n    | label\n    | div\n    | li\n    | script\n    | style\n    | head\n    | body\n    | p\n    | select\n    | article\n    | option\n    | legend\n    | summary\n    | dt\n    | figcaption\n    | tr\n    | li\n)$"
+    },
+    "_OPTIONAL_SINGLE_LINE_TEMPLATE_PATTERN": {
+     "flags": 8290,
+     "pattern": "^(?:\n      if\n    | for\n    | unless\n    | block\n    | with\n    | asyncEach\n    | asyncAll\n)$"
+    },
+    "_RAW_TEXT_CLOSING_PATTERN": {
+     "flags": 8290,
+     "pattern": "\n      </style\n    | </script\n    | </pre\n    | </textarea\n    "
+    },
+    "_RAW_TEXT_INLINE_IMSX_PATTERN": {
+     "flags": 8314,
+     "pattern": "\n    <(script|style|pre|textarea).*?</(?:\\1)>\n"
+    },
+    "_RAW_TEXT_INLINE_IX_PATTERN": {
+     "flags": 8290,
+     "pattern": "\n    <(script|style|pre|textarea).*?</(?:\\1)>\n"
+    },
+    "_RAW_TEXT_OPENING_PATTERN": {
+     "flags": 8290,
+     "pattern": "\n      <style\n    | <script\n    | <pre\n    | <textarea\n    "
+    },
+    "_SAFE_CLOSING_BLOCK_PATTERN": {
+     "flags": 8314,
+     "pattern": "\n      <script.*?\\</script>\n    | <style.*?\\</style>\n    | <pre.*?\\</pre>\n    | <textarea.*?\\</textarea>\n    |\n      <!--.*?-->\n    | {\\*.*?\\*}\n    | (?<!\\{){\\#(?!.*djlint:[ ]*(?:off|on)\\b).*?\\#}\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?{%[ ]*endcomment[ ]*%}\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktrans(?:late)?\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans(?:late)?[ ]*%}\n | \n      <(pre|textarea).*?</(\\1)>\n    | <(script|style).*?(?=(\\</(?:\\3)>))\n\n    # html comment\n    | <!--\\s*djlint\\:off\\s*-->(?:(?!<!--\\s*djlint\\:on\\s*-->).)*\n    # django/jinja/nunjucks\n    | {\\#\\s*djlint\\:\\s*off\\s*\\#}(?:(?!{\\#\\s*djlint\\:\\s*on\\s*\\#}).)*\n    | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}(?:(?!{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}).)*\n    # inline jinja comments; \"{{#\" opens a handlebars section, not a comment\n    | (?<!\\{){\\#(?!\\s*djlint\\:\\s*(?:off|on)).*?\\#}\n    # handlebars\n    | {{!--\\s*djlint\\:off\\s*--}}(?:(?!{{!--\\s*djlint\\:on\\s*--}}).)*\n    # golang\n    | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}(?:(?!{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}).)*\n    # inline golang comments\n    | {{-?\\s*/\\*(?!\\s*djlint\\:\\s*(?:off|on)).*?\\*/\\s*-?}}\n    | <!--.*?-->\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktranslate\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktranslate[ ]*%}\n    | {%[ ]*blocktrans\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans[ ]*%}\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?(?={%[ ]*endcomment[ ]*%})\n    |\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n"
+    },
+    "_SAFE_CLOSING_TAG_PATTERN": {
+     "flags": 8290,
+     "pattern": "\n      </script\n    | </style\n    | {\\#\\s*djlint\\:\\s*on\\s*\\#}\n    | {%[ ]+?endcomment[ ]+?%}\n    | {{!--\\s*djlint\\:on\\s*--}}\n    | {{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}\n    "
+    },
+    "_TEMPLATE_BLOCKS_PATTERN": {
+     "flags": 8314,
+     "pattern": "\n    {%((?!%}|{%).)+%}|{{((?!}}|{{).)+}}\n    "
+    },
+    "_TEMPLATE_TAGS_IMX_PATTERN": {
+     "flags": 8298,
+     "pattern": "\n    {{(?:(?!}}|{{).)*}}|{%(?:(?!%}|{%).)*%}\n"
+    },
+    "_TRANS_TRIMMED_BLOCKS_PATTERN": {
+     "flags": 8306,
+     "pattern": "\n      {%[ ]*blocktranslate\\b(?:(?!%}).)*?\\btrimmed\\b(?:(?!%}).)*?%}.*?{%[ ]*endblocktranslate[ ]*%}\n    | {%[ ]*blocktrans\\b(?:(?!%}).)*?\\btrimmed\\b(?:(?!%}).)*?%}.*?{%[ ]*endblocktrans[ ]*%}\n    "
+    },
+    "_UNFORMATTED_BLOCKS_COARSE_PATTERN": {
+     "flags": 8314,
+     "pattern": "djlint\\:\\s*off"
+    },
+    "_UNFORMATTED_BLOCKS_PATTERN": {
+     "flags": 8314,
+     "pattern": "\n    # html comment\n      <!--\\s*djlint\\:off\\s*-->(?:(?!<!--\\s*djlint\\:on\\s*-->).)*\n    # django/jinja/nunjucks\n    | (?<!{){\\#\\s*djlint\\:\\s*off\\s*\\#}(?:(?!{\\#\\s*djlint\\:\\s*on\\s*\\#}).)*\n    | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}(?:(?!{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}).)*\n    # inline jinja comments\n    | (?<!{){\\#(?!\\s*djlint\\:\\s*(?:off|on)).*?\\#}\n    # handlebars\n    | {{!--\\s*djlint\\:off\\s*--}}(?:(?!{{!--\\s*djlint\\:on\\s*--}}).)*\n    # golang\n    | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}(?:(?!{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}).)*\n    |\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n|\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)"
+    }
+   },
+   "strings": {
+    "DJLINT_TOML_CONFIG_FILES": [
+     "djlint.toml",
+     ".djlint.toml"
+    ],
+    "HTML_TAG_NAMES": [
+     "a",
+     "abbr",
+     "acronym",
+     "address",
+     "applet",
+     "area",
+     "article",
+     "aside",
+     "audio",
+     "b",
+     "base",
+     "basefont",
+     "bdi",
+     "bdo",
+     "bgsound",
+     "big",
+     "blink",
+     "blockquote",
+     "body",
+     "br",
+     "button",
+     "canvas",
+     "caption",
+     "center",
+     "cite",
+     "code",
+     "col",
+     "colgroup",
+     "command",
+     "content",
+     "data",
+     "datalist",
+     "dd",
+     "del",
+     "details",
+     "dfn",
+     "dialog",
+     "dir",
+     "div",
+     "dl",
+     "dt",
+     "element",
+     "em",
+     "embed",
+     "fieldset",
+     "figcaption",
+     "figure",
+     "font",
+     "footer",
+     "form",
+     "frame",
+     "frameset",
+     "h1",
+     "h2",
+     "h3",
+     "h4",
+     "h5",
+     "h6",
+     "head",
+     "header",
+     "hgroup",
+     "hr",
+     "html",
+     "i",
+     "iframe",
+     "image",
+     "img",
+     "input",
+     "ins",
+     "isindex",
+     "kbd",
+     "keygen",
+     "label",
+     "legend",
+     "li",
+     "link",
+     "listing",
+     "main",
+     "map",
+     "mark",
+     "marquee",
+     "math",
+     "menu",
+     "menuitem",
+     "meta",
+     "meter",
+     "multicol",
+     "nav",
+     "nextid",
+     "nobr",
+     "noembed",
+     "noframes",
+     "noscript",
+     "object",
+     "ol",
+     "optgroup",
+     "option",
+     "output",
+     "p",
+     "param",
+     "picture",
+     "plaintext",
+     "pre",
+     "progress",
+     "q",
+     "rb",
+     "rbc",
+     "rp",
+     "rt",
+     "rtc",
+     "ruby",
+     "s",
+     "samp",
+     "script",
+     "search",
+     "section",
+     "select",
+     "selectedcontent",
+     "shadow",
+     "slot",
+     "small",
+     "source",
+     "spacer",
+     "span",
+     "strike",
+     "strong",
+     "style",
+     "sub",
+     "summary",
+     "sup",
+     "svg",
+     "table",
+     "tbody",
+     "td",
+     "template",
+     "textarea",
+     "tfoot",
+     "th",
+     "thead",
+     "time",
+     "title",
+     "tr",
+     "track",
+     "tt",
+     "u",
+     "ul",
+     "var",
+     "video",
+     "wbr",
+     "xmp"
+    ],
+    "HTML_VOID_ELEMENTS": [
+     "area",
+     "base",
+     "basefont",
+     "bgsound",
+     "br",
+     "col",
+     "command",
+     "embed",
+     "frame",
+     "hr",
+     "image",
+     "img",
+     "input",
+     "isindex",
+     "keygen",
+     "link",
+     "menuitem",
+     "meta",
+     "nextid",
+     "param",
+     "source",
+     "track",
+     "wbr"
+    ],
+    "QUOTED_ATTRIBUTE_VALUE": "\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'",
+    "SKIP_TEMPLATE_TAG": "\\{\\{(?:(?!\\}\\}|\\{[{%]).)*\\}\\}(*SKIP)(*FAIL)|\\{%(?:(?!%\\}|\\{[{%]).)*%\\}(*SKIP)(*FAIL)",
+    "TAG_START": "<[a-zA-Z/!]",
+    "TEMPLATE_TAG_NAME": "\\{\\{(?:(?!\\}\\}).)*\\}\\}|\\$\\{[^{}]*\\}",
+    "TEMPLATE_TAG_WHOLE": "\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}",
+    "YAML_FRONT_MATTER": "\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n",
+    "_ATTRIBUTE_NAME_CHAR": "(?:[^\\s\"'=<>/{}\\x00]|/(?!>))",
+    "_ATTRIBUTE_PATTERN": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    ",
+    "_BREAK_BEFORE": "(?<!\\n[ \\t]*?)",
+    "_BREAK_HTML_TAGS": "\n      html\n    | head\n    | body\n    | div\n    #   | a # a gets no breaks #177\n    | nav\n    | ul\n    | ol\n    | dl\n    | dd\n    | dt\n    | li\n    | table\n    | thead\n    | tbody\n    | tr\n    | th\n    | td\n    | blockquote\n    | select\n    | form\n    | option\n    | optgroup\n    | fieldset\n    | legend\n    | label\n    | header\n    | cache\n    | main\n    | section\n    | aside\n    | footer\n    | figure\n    | figcaption\n    | video\n    #   | span # span gets no breaks #171\n    | p\n    | g\n    | svg\n    | h\\d\n    | button\n    | path\n    | picture\n    | script\n    | style\n    | details\n    | summary\n    | ",
+    "_BREAK_TEMPLATE_TAGS": "\n      (?:if\n    | unless\n    | endif\n    | for\n    | endfor\n    | asyncEach\n    | endeach\n    | asyncAll\n    | endall\n    | block(?!trans)\n    | endblock(?!trans)\n    | else\n    | plural\n    | spaceless\n    | endspaceless\n    | compress\n    | endcompress\n    | cache\n    | endcache\n    | localize\n    | endlocalize\n    | localtime\n    | endlocaltime\n    | timezone\n    | endtimezone\n    | load\n    | include\n    | assets\n    | endassets\n    | addto\n    | language\n    | with\n    | endwith\n    | autoescape\n    | endautoescape\n    | apply\n    | endapply\n    | sandbox\n    | endsandbox\n    | guard\n    | endguard\n    | ifequal\n    | endifequal\n    | ifnotequal\n    | endifnotequal\n    | filter\n    | endfilter\n    | elif\n    | resetcycle\n    | verbatim\n    | endverbatim\n    | each\n    | macro\n    | endmacro\n    | raw\n    | endraw\n    | call\n    | endcall\n    | image\n    | blocktrans(?!late)\n    | endblocktrans(?!late)\n    | blocktranslate\n    | endblocktranslate\n    | partialdef\n    | endpartialdef\n    | partial\n    | set(?!(?:(?!%}).)*=)\n    | endset\n    | thumbnail\n    | endthumbnail\n",
+    "_DEFAULT_EXCLUDE": "\n    __pypackages__\n    | _build\n    | _site\n    | \\.bzr\n    | \\.direnv\n    | \\.eggs\n    | \\.git\n    | \\.git-rewrite\n    | \\.hg\n    | \\.nox\n    | \\.svn\n    | \\.tox\n    | \\.venv\n    | build\n    | dist\n    | htmlcov\n    | node_modules\n    | site-packages\n    | venv\n",
+    "_DEFAULT_JS_JSON_PATTERN": "^(?:on[a-z]+|x-[a-z\\-]+|@[a-z\\-]+|:[a-z\\-]+|v-[a-z\\-]+|\\([a-z\\-]+\\)|\\[[a-z\\-]+\\]|\\*ng[A-Z][a-zA-Z]*|[a-z\\-]+\\.(bind|delegate|call|trigger))$",
+    "_EDITORCONFIG_PROPERTIES": [
+     "indent_size",
+     "max_line_length"
+    ],
+    "_GOLANG_BLOCK_CLOSE": "|(?:\\{\\{-?[ ]*end(?![\\w]))",
+    "_GOLANG_BLOCK_OPEN": "|\\{\\{-?[ ]*(?:if|range|with|block|define)\\b",
+    "_GOLANG_BRANCH": "|(?:\\{\\{-?[ ]*else(?![\\w]))",
+    "_IGNORED_ATTRIBUTES": [
+     "action",
+     "data-src",
+     "data-url",
+     "href",
+     "src",
+     "srcset",
+     "url"
+    ],
+    "_IGNORED_BLOCKS": "\n      <(pre|textarea).*?</(\\1)>\n    | <(script|style).*?(?=(\\</(?:\\3)>))\n\n    # html comment\n    | <!--\\s*djlint\\:off\\s*-->(?:(?!<!--\\s*djlint\\:on\\s*-->).)*\n    # django/jinja/nunjucks\n    | {\\#\\s*djlint\\:\\s*off\\s*\\#}(?:(?!{\\#\\s*djlint\\:\\s*on\\s*\\#}).)*\n    | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}(?:(?!{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}).)*\n    # inline jinja comments; \"{{#\" opens a handlebars section, not a comment\n    | (?<!\\{){\\#(?!\\s*djlint\\:\\s*(?:off|on)).*?\\#}\n    # handlebars\n    | {{!--\\s*djlint\\:off\\s*--}}(?:(?!{{!--\\s*djlint\\:on\\s*--}}).)*\n    # golang\n    | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}(?:(?!{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}).)*\n    # inline golang comments\n    | {{-?\\s*/\\*(?!\\s*djlint\\:\\s*(?:off|on)).*?\\*/\\s*-?}}\n    | <!--.*?-->\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktranslate\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktranslate[ ]*%}\n    | {%[ ]*blocktrans\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans[ ]*%}\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?(?={%[ ]*endcomment[ ]*%})\n    |\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n",
+    "_IGNORED_BLOCKS_TAIL": "\n    # html comment\n    | <!--\\s*djlint\\:off\\s*-->(?:(?!<!--\\s*djlint\\:on\\s*-->).)*\n    # django/jinja/nunjucks\n    | {\\#\\s*djlint\\:\\s*off\\s*\\#}(?:(?!{\\#\\s*djlint\\:\\s*on\\s*\\#}).)*\n    | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}(?:(?!{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}).)*\n    # inline jinja comments; \"{{#\" opens a handlebars section, not a comment\n    | (?<!\\{){\\#(?!\\s*djlint\\:\\s*(?:off|on)).*?\\#}\n    # handlebars\n    | {{!--\\s*djlint\\:off\\s*--}}(?:(?!{{!--\\s*djlint\\:on\\s*--}}).)*\n    # golang\n    | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}(?:(?!{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}).)*\n    # inline golang comments\n    | {{-?\\s*/\\*(?!\\s*djlint\\:\\s*(?:off|on)).*?\\*/\\s*-?}}\n    | <!--.*?-->\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktranslate\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktranslate[ ]*%}\n    | {%[ ]*blocktrans\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans[ ]*%}\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?(?={%[ ]*endcomment[ ]*%})\n    |\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n",
+    "_IGNORED_BLOCK_CLOSING_AFTER": "\n      </pre\n    | </textarea\n    | {%[ ]*endfilter(?:(?!%}).)*?%}\n    | {\\#\\s*djlint\\:\\s*on\\s*\\#}\n    | {%[ ]+?endcomment[ ]+?%}(?<!djlint:off\\s*?{%[ ]+endcomment[ ]+%})\n    | {{!--\\s*djlint\\:on\\s*--}}\n    | {{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}\n    | {%[ ]*endblocktrans(?:late)?(?:(?!%}).)*?%}\n    | {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n",
+    "_IGNORED_BLOCK_CLOSING_AT_START": "\n      (?:(?!<pre\\b|<textarea\\b).)*?-->\n    | (?:(?!{\\#).)*\\#} # lines that have a #}, but not a {#\n",
+    "_IGNORED_BLOCK_CLOSING_BEFORE": "\n      </style\n    | \\*}\n    | \\?>\n    | %>\n    | </script\n",
+    "_IGNORED_INLINE_BLOCKS": "\n      <script.*?\\</script>\n    | <style.*?\\</style>\n    | <pre.*?\\</pre>\n    | <textarea.*?\\</textarea>\n    |\n      <!--.*?-->\n    | {\\*.*?\\*}\n    | (?<!\\{){\\#(?!.*djlint:[ ]*(?:off|on)\\b).*?\\#}\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?{%[ ]*endcomment[ ]*%}\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktrans(?:late)?\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans(?:late)?[ ]*%}\n",
+    "_IGNORED_INLINE_BLOCKS_TAIL": "\n      <!--.*?-->\n    | {\\*.*?\\*}\n    | (?<!\\{){\\#(?!.*djlint:[ ]*(?:off|on)\\b).*?\\#}\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?{%[ ]*endcomment[ ]*%}\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktrans(?:late)?\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans(?:late)?[ ]*%}\n",
+    "_INDENT_TEMPLATE_TAGS": " (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n",
+    "_LINT_IGNORED_BLOCKS": "\n      <(pre|textarea)(?![-.:\\w])(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|(?!<[a-zA-Z/!])[^>\\\"'{]|\\{)*+>\\K(?:(?!</(?:\\1)(?![-.:\\w]))[\\s\\S])*\n    | <(script|style)(?![-.:\\w])(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|(?!<[a-zA-Z/!])[^>\\\"'{]|\\{)*+>\\K(?:(?!</(?:\\2)(?![-.:\\w]))[\\s\\S])*\n\n    # html comment\n    | <!--\\s*djlint\\:off\\s*-->(?:(?!<!--\\s*djlint\\:on\\s*-->).)*\n    # django/jinja/nunjucks\n    | {\\#\\s*djlint\\:\\s*off\\s*\\#}(?:(?!{\\#\\s*djlint\\:\\s*on\\s*\\#}).)*\n    | {%\\s*comment\\s*%\\}\\s*djlint\\:off\\s*\\{%\\s*endcomment\\s*%\\}(?:(?!{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}).)*\n    # inline jinja comments; \"{{#\" opens a handlebars section, not a comment\n    | (?<!\\{){\\#(?!\\s*djlint\\:\\s*(?:off|on)).*?\\#}\n    # handlebars\n    | {{!--\\s*djlint\\:off\\s*--}}(?:(?!{{!--\\s*djlint\\:on\\s*--}}).)*\n    # golang\n    | {{-?\\s*/\\*\\s*djlint\\:off\\s*\\*/\\s*-?}}(?:(?!{{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?}}).)*\n    # inline golang comments\n    | {{-?\\s*/\\*(?!\\s*djlint\\:\\s*(?:off|on)).*?\\*/\\s*-?}}\n    | <!--.*?-->\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktranslate\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktranslate[ ]*%}\n    | {%[ ]*blocktrans\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans[ ]*%}\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?(?={%[ ]*endcomment[ ]*%})\n    |\n    # front matter opens the file and holds the site generator's own data,\n    # so a block tag in it means \"---\" is a yaml document separator instead\n    \\A---(?:(?!\\{%)[\\s\\S])*?^---[^\\S\\n]*$\n",
+    "_LINT_IGNORED_INLINE_BLOCKS": "\n      <!--.*?-->\n    | {\\*.*?\\*}\n    | (?<!\\{){\\#(?!.*djlint:[ ]*(?:off|on)\\b).*?\\#}\n    | <\\?php.*?\\?>\n    | <%(?!\\w).*?%>\n    | {%[ ]*comment\\b(?:(?!%}).)*?%}(?:(?!djlint:(?:off|on)).)*?{%[ ]*endcomment[ ]*%}\n    | {%[ ]*filter\\b(?:(?!%}).)*?%}.*?{%[ ]*endfilter[ ]*%}\n    # liquid/shopify blocks whose bodies are json, css or js\n    | {%[-+]?[ ]*(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n      .*?\n      {%[-+]?[ ]*end(?:schema|javascript|stylesheet|style)[ ]*[-+]?%}\n    | {%[ ]*blocktrans(?:late)?\\b(?:(?!%}|\\btrimmed\\b).)*?%}.*?{%[ ]*endblocktrans(?:late)?[ ]*%}\n",
+    "_LIQUID_TAG_UNINDENT_LINE": "\n      (?:\\{%[-+]?[ ]*(?:elif|elsif|else|empty|plural|when))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n",
+    "_OPTIONAL_SINGLE_LINE_HTML_TAGS": "\n      button\n    | a\n    | h1\n    | h2\n    | h3\n    | h4\n    | h5\n    | h6\n    | td\n    | th\n    | strong\n    | small\n    | em\n    | icon\n    | span\n    | title\n    | link\n    | path\n    | label\n    | div\n    | li\n    | script\n    | style\n    | head\n    | body\n    | p\n    | select\n    | article\n    | option\n    | legend\n    | summary\n    | dt\n    | figcaption\n    | tr\n    | li\n",
+    "_OPTIONAL_SINGLE_LINE_TEMPLATE_TAGS": "\n      if\n    | for\n    | unless\n    | block\n    | with\n    | asyncEach\n    | asyncAll\n",
+    "_OUTPUT_FIELDS": [
+     "code",
+     "end",
+     "filename",
+     "line",
+     "match",
+     "message"
+    ],
+    "_PROFILES": [
+     "all",
+     "angular",
+     "askama",
+     "django",
+     "golang",
+     "handlebars",
+     "html",
+     "jinja",
+     "liquid",
+     "mako",
+     "nunjucks",
+     "tera"
+    ],
+    "_QUOTE_STYLES": [
+     "double",
+     "single"
+    ],
+    "_RAW_TEXT_INLINE": "\n    <(script|style|pre|textarea).*?</(?:\\1)>\n",
+    "_RAW_TEXT_OPENING_TAG": "(?:\\\"(?:[^\\\"{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+\\\"|'(?:[^'{]++|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|\\{)*+'|\\{\\{(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!\\}\\}|\\{\\{).)*+\\}\\}|\\{%(?:\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'|(?!%\\}|\\{%).)*+%\\}|\\{\\#(?:(?!\\#\\}|\\{\\#).)*+\\#\\}|(?!<[a-zA-Z/!])[^>\\\"'{]|\\{)*+>",
+    "_SETTINGS": [
+     "allow_empty_input",
+     "blank_line_after_tag",
+     "blank_line_before_tag",
+     "close_void_tags",
+     "css",
+     "custom_blocks",
+     "custom_html",
+     "exclude",
+     "extend_exclude",
+     "extension",
+     "files",
+     "format_attribute_js_json",
+     "format_attribute_js_json_min_props",
+     "format_attribute_js_json_pattern",
+     "format_attribute_template_tags",
+     "format_css",
+     "format_js",
+     "ignore",
+     "ignore_blocks",
+     "ignore_case",
+     "include",
+     "indent",
+     "js",
+     "keep_br_inline",
+     "line_break_after_multiline_tag",
+     "linter_output_format",
+     "max_attribute_length",
+     "max_blank_lines",
+     "max_line_length",
+     "name_endblocks",
+     "no_entity_formatting",
+     "no_function_formatting",
+     "no_indent_inner_html",
+     "no_line_after_yaml",
+     "no_set_formatting",
+     "per-file-ignores",
+     "preserve_blank_lines",
+     "preserve_class_newlines",
+     "preserve_leading_space",
+     "profile",
+     "quiet",
+     "quote_style",
+     "require_pragma",
+     "single_attribute_per_line",
+     "sort_attributes",
+     "sort_load_tags",
+     "use_gitignore"
+    ],
+    "_START_TEMPLATE_TAGS": "\n      (?:if\n    | ifchanged\n    | unless\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | for\n    | asyncEach\n    | asyncAll\n    | block(?!trans)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | load\n    | assets\n    | addto\n    | language\n    | with\n    | assets\n    | autoescape\n    | filter\n    | verbatim\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n\n",
+    "_TAG_UNINDENT_LINE": "\n      (?:\\{%[-+]?[ ]*(?:elif|else|empty|plural))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n",
+    "_TAG_UNINDENT_LINE_TEMPLATE": "\n      (?:\\{%[-+]?[ ]*(?:BRANCHES))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n",
+    "_TEMPLATE_IF_FOR_BLOCK_WITH_END_TAG": "\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n",
+    "_TEMPLATE_NAMED_OPENING_TAG": "<(?:\\{\\{(?:(?!\\}\\}).)*\\}\\}|\\$\\{[^{}]*\\})(?!(?:[^>\\\"']|\\\"[^\\\"]*\\\"|'[^']*')*?/>)",
+    "_TEMPLATE_TAGS": "\n    {{(?:(?!}}|{{).)*}}|{%(?:(?!%}|{%).)*%}\n"
    }
   },
-  "askama": {
-   "attribute_pattern": {
-    "flags": 8288,
-    "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
+  "src": {
+   "dicts": {},
+   "pattern_lists": {
+    "_DJANGO_JINJA_PRAGMA_PATTERNS": [
+     {
+      "flags": 8224,
+      "pattern": "\\{#\\s*djlint\\:on\\s*#\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "\\{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}"
+     }
+    ],
+    "_GOLANG_PRAGMA_PATTERNS": [
+     {
+      "flags": 8224,
+      "pattern": "\\{\\{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?\\}\\}"
+     }
+    ],
+    "_HANDLEBARS_PRAGMA_PATTERNS": [
+     {
+      "flags": 8224,
+      "pattern": "\\{\\{!--\\s*djlint\\:on\\s*--\\}\\}"
+     }
+    ],
+    "_HTML_PRAGMA_PATTERNS": [
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ],
+    "_MAKO_PRAGMA_PATTERNS": [
+     {
+      "flags": 8224,
+      "pattern": "[ \\t]*\\#\\#\\s*djlint\\:on\\b"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<%doc>\\s*djlint\\:on\\s*</%doc>"
+     }
+    ],
+    "_NUNJUCKS_PRAGMA_PATTERNS": [
+     {
+      "flags": 8224,
+      "pattern": "\\{#\\s*djlint\\:on\\s*#\\}"
+     }
+    ],
+    "_PRAGMA_PATTERNS[all]": [
+     {
+      "flags": 8224,
+      "pattern": "\\{#\\s*djlint\\:on\\s*#\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "\\{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "\\{#\\s*djlint\\:on\\s*#\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "\\{\\{!--\\s*djlint\\:on\\s*--\\}\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "\\{\\{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?\\}\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "[ \\t]*\\#\\#\\s*djlint\\:on\\b"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<%doc>\\s*djlint\\:on\\s*</%doc>"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ],
+    "_PRAGMA_PATTERNS[angular]": [
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ],
+    "_PRAGMA_PATTERNS[askama]": [
+     {
+      "flags": 8224,
+      "pattern": "\\{#\\s*djlint\\:on\\s*#\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "\\{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ],
+    "_PRAGMA_PATTERNS[django]": [
+     {
+      "flags": 8224,
+      "pattern": "\\{#\\s*djlint\\:on\\s*#\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "\\{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ],
+    "_PRAGMA_PATTERNS[golang]": [
+     {
+      "flags": 8224,
+      "pattern": "\\{\\{-?\\s*/\\*\\s*djlint\\:on\\s*\\*/\\s*-?\\}\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ],
+    "_PRAGMA_PATTERNS[handlebars]": [
+     {
+      "flags": 8224,
+      "pattern": "\\{\\{!--\\s*djlint\\:on\\s*--\\}\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ],
+    "_PRAGMA_PATTERNS[html]": [
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ],
+    "_PRAGMA_PATTERNS[jinja]": [
+     {
+      "flags": 8224,
+      "pattern": "\\{#\\s*djlint\\:on\\s*#\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "\\{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ],
+    "_PRAGMA_PATTERNS[liquid]": [
+     {
+      "flags": 8224,
+      "pattern": "\\{#\\s*djlint\\:on\\s*#\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "\\{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ],
+    "_PRAGMA_PATTERNS[mako]": [
+     {
+      "flags": 8224,
+      "pattern": "[ \\t]*\\#\\#\\s*djlint\\:on\\b"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<%doc>\\s*djlint\\:on\\s*</%doc>"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ],
+    "_PRAGMA_PATTERNS[nunjucks]": [
+     {
+      "flags": 8224,
+      "pattern": "\\{#\\s*djlint\\:on\\s*#\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ],
+    "_PRAGMA_PATTERNS[tera]": [
+     {
+      "flags": 8224,
+      "pattern": "\\{#\\s*djlint\\:on\\s*#\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "\\{%\\s*comment\\s*%\\}\\s*djlint\\:on\\s*\\{%\\s*endcomment\\s*%\\}"
+     },
+     {
+      "flags": 8224,
+      "pattern": "<!--\\s*djlint\\:on\\s*-->"
+     }
+    ]
    },
-   "tag_unindent_line_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n      (?:\\{%[-+]?[ ]*(?:elif|else|empty|plural))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n"
+   "patterns": {
+    "_TEMPLATE_COMMENT_PRAGMA_PATTERN": {
+     "flags": 8224,
+     "pattern": "\\{#\\s*djlint\\:on\\s*#\\}"
+    }
    },
-   "template_indent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                ( (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n)\\b\n            ) | \\{{-?[ ]*form_start\n            "
-   },
-   "template_unindent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end(?!comment|trans(?:late)?\\b))\n                | (?:\\{{-?[ ]*form_end)\n            \n              )\n            "
-   }
-  },
-  "django": {
-   "attribute_pattern": {
-    "flags": 8288,
-    "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
-   },
-   "tag_unindent_line_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n      (?:\\{%[-+]?[ ]*(?:elif|else|empty|plural))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n"
-   },
-   "template_indent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                ( (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n)\\b\n            ) | \\{{-?[ ]*form_start\n            "
-   },
-   "template_unindent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end(?!comment|trans(?:late)?\\b))\n                | (?:\\{{-?[ ]*form_end)\n            \n              )\n            "
-   }
-  },
-  "golang": {
-   "attribute_pattern": {
-    "flags": 8288,
-    "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
-   },
-   "tag_unindent_line_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n      (?:\\{%[-+]?[ ]*(?:elif|else|empty|plural))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n|(?:\\{\\{-?[ ]*else(?![\\w]))"
-   },
-   "template_indent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                ( (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n)\\b\n            ) | \\{{-?[ ]*form_start\n            |\\{\\{-?[ ]*(?:if|range|with|block|define)\\b"
-   },
-   "template_unindent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end(?!comment|trans(?:late)?\\b))\n                | (?:\\{{-?[ ]*form_end)\n            |(?:\\{\\{-?[ ]*end(?![\\w]))\n              )\n            "
-   }
-  },
-  "handlebars": {
-   "attribute_pattern": {
-    "flags": 8288,
-    "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
-   },
-   "tag_unindent_line_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n      (?:\\{%[-+]?[ ]*(?:elif|else|empty|plural))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n"
-   },
-   "template_indent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                ( (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n)\\b\n            ) | \\{{-?[ ]*form_start\n            "
-   },
-   "template_unindent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end(?!comment|trans(?:late)?\\b))\n                | (?:\\{{-?[ ]*form_end)\n            \n              )\n            "
-   }
-  },
-  "html": {
-   "attribute_pattern": {
-    "flags": 8288,
-    "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
-   },
-   "tag_unindent_line_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n      (?:\\{%[-+]?[ ]*(?:elif|else|empty|plural))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n"
-   },
-   "template_indent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                ( (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n)\\b\n            ) | \\{{-?[ ]*form_start\n            "
-   },
-   "template_unindent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end(?!comment|trans(?:late)?\\b))\n                | (?:\\{{-?[ ]*form_end)\n            \n              )\n            "
-   }
-  },
-  "jinja": {
-   "attribute_pattern": {
-    "flags": 8288,
-    "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
-   },
-   "tag_unindent_line_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n      (?:\\{%[-+]?[ ]*(?:elif|else|empty|plural))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n"
-   },
-   "template_indent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                ( (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n)\\b\n            ) | \\{{-?[ ]*form_start\n            "
-   },
-   "template_unindent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end(?!comment|trans(?:late)?\\b))\n                | (?:\\{{-?[ ]*form_end)\n            \n              )\n            "
-   }
-  },
-  "liquid": {
-   "attribute_pattern": {
-    "flags": 8288,
-    "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
-   },
-   "tag_unindent_line_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n      (?:\\{%[-+]?[ ]*(?:elif|elsif|else|empty|plural|when))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n"
-   },
-   "template_indent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                ( (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n|capture\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})|case\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})|endcapture\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})|endcase\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})|endform\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})|endhighlight\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})|endpaginate\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})|endtablerow\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})|form\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})|highlight\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})|paginate\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})|tablerow\\b(?!(?:(?!%\\}).)*/\\s*-?%\\}))\\b\n            ) | \\{{-?[ ]*form_start\n            "
-   },
-   "template_unindent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end(?!comment|trans(?:late)?\\b))\n                | (?:\\{{-?[ ]*form_end)\n            \n              )\n            "
-   }
-  },
-  "mako": {
-   "attribute_pattern": {
-    "flags": 8288,
-    "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
-   },
-   "tag_unindent_line_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n      (?:\\{%[-+]?[ ]*(?:elif|else|empty|plural))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n"
-   },
-   "template_indent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                ( (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n)\\b\n            ) | \\{{-?[ ]*form_start\n            "
-   },
-   "template_unindent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end(?!comment|trans(?:late)?\\b))\n                | (?:\\{{-?[ ]*form_end)\n            \n              )\n            "
-   }
-  },
-  "nunjucks": {
-   "attribute_pattern": {
-    "flags": 8288,
-    "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
-   },
-   "tag_unindent_line_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n      (?:\\{%[-+]?[ ]*(?:elif|else|empty|plural))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n"
-   },
-   "template_indent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                ( (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n)\\b\n            ) | \\{{-?[ ]*form_start\n            "
-   },
-   "template_unindent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end(?!comment|trans(?:late)?\\b))\n                | (?:\\{{-?[ ]*form_end)\n            \n              )\n            "
-   }
-  },
-  "tera": {
-   "attribute_pattern": {
-    "flags": 8288,
-    "pattern": "\n    (?:\n        (\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # a name character\n               | (?>{{[\\s\\S]*?}})\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template variable\n               | (?!{%[-+]?\\s*(?:for|asyncAll|asyncEach)\\b)\n                 (?!{%[-+]?\\s*if\\b[^}]*?%}(?:required|checked){%[-+]?\\s*endif\\b[^}]*?%})\n                 (?>\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n)\n                 (?=(?:[^\\s\"'=<>/{}\\x00]|/(?!>))|[ ]*=) # a leading template block\n            )\n            (?:\n                (?:[^\\s\"'=<>/{}\\x00]|/(?!>)) # more name characters\n               | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # or an embedded template tag\n            )*\n            | required | checked\n        )? # attribute name\n        (?:  [ ]*=[ ]* # followed by \"=\"\n            (\n                \\\"[^\\\"]*? # double quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^\\\"] # anything else\n                )*?\n                \\\" # closing quote\n              | '[^']*? # single quoted attribute\n                (?:\n                    \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # if or for loop\n                   | {{[\\s\\S]*?}} # template stuff\n                   | {%[\\s\\S]*?%}\n                   | [^'] # anything else\n                )*?\n                \\' # closing quote\n              | (?: # or a non-quoted string value. A template tag glued to\n                    # the rest of the value is part of that one value, not\n                    # the start of a second attribute.\n                    (?:[^\\s\"'=<>/{}\\x00]|/(?!>))\n                   | (?>{{[\\s\\S]*?}}|{%[\\s\\S]*?%}) # embedded template tag\n                )+\n              | \n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n # a non-quoted if statement\n\n            )\n        )? # attribute value\n    )\n    | (\n    (?:\n        {%[-+]?\\s?(?:if|for|asyncAll|asyncEach)[^}]*?%}\n        (?:.*?{%[-+]?\\s?end(?:if|for|each|all)[^}]*?[-+]?%})+?\n    )\n\n    \n    | (?:\\'|\\\") # allow random trailing quotes\n    | {{[\\s\\S]*?}}\n    | {\\#[\\s\\S]*?\\#}\n    | {%[\\s\\S]*?%})\n    "
-   },
-   "tag_unindent_line_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n      (?:\\{%[-+]?[ ]*(?:elif|else|empty|plural))\n    | (?:\n        \\{\\{[ ]*\n        (\n            (?:else|\\^)\n            [ ]*\\}\\}\n        )\n      )\n"
-   },
-   "template_indent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n            (?:\\{\\{\\#|\\{%[-+]?)[ ]*\n                ( (?:if\n    | unless\n    | ifchanged\n    | for\n    | asyncEach\n    | asyncAll\n    | embed\n    | apply\n    | sandbox\n    | guard\n    | ifequal\n    | ifnotequal\n    | block(?!trans|translate)\n    | spaceless\n    | compress\n    | cache\n    | localize\n    | localtime\n    | timezone\n    | addto\n    | language\n    | with\n    | assets\n    | verbatim\n    | autoescape\n    | filter\n    | each\n    | macro\n    | call\n    | raw\n    | blocktrans(?!late)\n    | blocktranslate\n    | partialdef\n    | thumbnail\n    | set(?!(?:(?!%}).)*=)\n|component\\b(?!(?:(?!%\\}).)*/\\s*-?%\\})|endcomponent\\b(?!(?:(?!%\\}).)*/\\s*-?%\\}))\\b\n            ) | \\{{-?[ ]*form_start\n            "
-   },
-   "template_unindent_ix_pattern": {
-    "flags": 8290,
-    "pattern": "\n                (?:\n                  # handlebars block close {{/name}}, but not a golang\n                  # comment {{/* ... */}}, which closes nothing\n                  (?:\\{\\{\\/(?!\\*))\n                | (?:\\{%[-+]?[ ]*end(?!comment|trans(?:late)?\\b))\n                | (?:\\{{-?[ ]*form_end)\n            \n              )\n            "
-   }
+   "strings": {}
   }
  },
  "profiles": [
@@ -893,10 +2907,14 @@
  ],
  "rule_modules": {
   "D058": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {},
    "strings": {}
   },
   "D059": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_NON_NEWLINE_PATTERN": {
      "flags": 8224,
@@ -911,6 +2929,8 @@
    }
   },
   "H009": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {},
    "strings": {
     "HTML_TAG_NAMES": [
@@ -1068,6 +3088,8 @@
    }
   },
   "H012": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_SPACE_AFTER_PATTERN": {
      "flags": 8240,
@@ -1085,6 +3107,8 @@
    "strings": {}
   },
   "H014": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_BLANK_LINES_PATTERN": {
      "flags": 8224,
@@ -1094,10 +3118,14 @@
    "strings": {}
   },
   "H016": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {},
    "strings": {}
   },
   "H022": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_LINK_PATTERN": {
      "flags": 8290,
@@ -1111,6 +3139,8 @@
    "strings": {}
   },
   "H025": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {},
    "strings": {
     "HTML_VOID_ELEMENTS": [
@@ -1146,6 +3176,8 @@
    }
   },
   "H036": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_BEFORE_A_CLOSING_PATTERN": {
      "flags": 8290,
@@ -1178,6 +3210,8 @@
    }
   },
   "H037": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_EVENT_PATTERN": {
      "flags": 8242,
@@ -1198,6 +3232,8 @@
    }
   },
   "H041": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_BLOCK_PATTERN": {
      "flags": 8242,
@@ -1233,6 +3269,8 @@
    }
   },
   "H042": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_ATTR_PATTERN": {
      "flags": 8226,
@@ -1301,6 +3339,8 @@
    }
   },
   "H044": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {},
    "strings": {
     "_CELL_TAGS": [
@@ -1310,6 +3350,8 @@
    }
   },
   "H047": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_ARIA_HIDDEN_PATTERN": {
      "flags": 8226,
@@ -1335,6 +3377,8 @@
    }
   },
   "H048": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_ARIA_NAME_PATTERN": {
      "flags": 8226,
@@ -1400,6 +3444,8 @@
    }
   },
   "H051": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_ROLE_ATTRIBUTE_PATTERN": {
      "flags": 8242,
@@ -1553,6 +3599,14 @@
    }
   },
   "H053": {
+   "dicts": {
+    "_CLOSING_DELIMITERS": {
+     "{#": "#}",
+     "{%": "%}",
+     "{{": "}}"
+    }
+   },
+   "pattern_lists": {},
    "patterns": {
     "_ATTRIBUTE_PATTERN": {
      "flags": 8242,
@@ -1632,6 +3686,8 @@
    }
   },
   "H054": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_COMMENT_CLOSING_PATTERN": {
      "flags": 8226,
@@ -1701,6 +3757,8 @@
    }
   },
   "H057": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_ATTRIBUTE_PATTERN": {
      "flags": 8240,
@@ -1719,6 +3777,8 @@
    }
   },
   "T001": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {},
    "strings": {
     "_MARKERS": [
@@ -1728,6 +3788,8 @@
    }
   },
   "T002": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {},
    "strings": {
     "SINGLE_QUOTE_MESSAGE": "Single quotes should be used in tags.",
@@ -1736,6 +3798,8 @@
    }
   },
   "T003": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_BLOCK_PATTERN": {
      "flags": 8242,
@@ -1745,6 +3809,8 @@
    "strings": {}
   },
   "T027": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {},
    "strings": {
     "_OPENERS": [
@@ -1754,6 +3820,8 @@
    }
   },
   "T038": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_BLOCK_LABEL_PATTERN": {
      "flags": 8224,
@@ -1781,10 +3849,14 @@
    }
   },
   "T039": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {},
    "strings": {}
   },
   "T041": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_BLANK_OR_BRANCH_PATTERN": {
      "flags": 8242,
@@ -1835,6 +3907,8 @@
    }
   },
   "T042": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_CAPTURING_PATTERN": {
      "flags": 8240,
@@ -1863,6 +3937,14 @@
    }
   },
   "T043": {
+   "dicts": {
+    "_LITERAL_BLOCKS": {
+     "comment": "endcomment",
+     "raw": "endraw",
+     "verbatim": "endverbatim"
+    }
+   },
+   "pattern_lists": {},
    "patterns": {
     "_TOKEN_PATTERN": {
      "flags": 8288,
@@ -1876,6 +3958,8 @@
    }
   },
   "T044": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_BLOCK_TAG_PATTERN": {
      "flags": 8240,
@@ -1901,6 +3985,8 @@
    "strings": {}
   },
   "T045": {
+   "dicts": {},
+   "pattern_lists": {},
    "patterns": {
     "_BODY_PATTERN": {
      "flags": 8306,
@@ -2600,5 +4686,337 @@
    "python_module": "djlint.rules.D059",
    "skip_in_attributes": false
   }
- ]
+ ],
+ "yaml_resolvers": {
+  "": [
+   {
+    "flags": 64,
+    "pattern": "^(?: ~\n                    |null|Null|NULL\n                    | )$",
+    "tag": "tag:yaml.org,2002:null"
+   }
+  ],
+  "!": [
+   {
+    "flags": 0,
+    "pattern": "^(?:!|&|\\*)$",
+    "tag": "tag:yaml.org,2002:yaml"
+   }
+  ],
+  "&": [
+   {
+    "flags": 0,
+    "pattern": "^(?:!|&|\\*)$",
+    "tag": "tag:yaml.org,2002:yaml"
+   }
+  ],
+  "*": [
+   {
+    "flags": 0,
+    "pattern": "^(?:!|&|\\*)$",
+    "tag": "tag:yaml.org,2002:yaml"
+   }
+  ],
+  "+": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?0b[0-1_]+\n                    |[-+]?0[0-7_]+\n                    |[-+]?(?:0|[1-9][0-9_]*)\n                    |[-+]?0x[0-9a-fA-F_]+\n                    |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
+    "tag": "tag:yaml.org,2002:int"
+   }
+  ],
+  "-": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?0b[0-1_]+\n                    |[-+]?0[0-7_]+\n                    |[-+]?(?:0|[1-9][0-9_]*)\n                    |[-+]?0x[0-9a-fA-F_]+\n                    |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
+    "tag": "tag:yaml.org,2002:int"
+   }
+  ],
+  ".": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   }
+  ],
+  "0": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?0b[0-1_]+\n                    |[-+]?0[0-7_]+\n                    |[-+]?(?:0|[1-9][0-9_]*)\n                    |[-+]?0x[0-9a-fA-F_]+\n                    |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
+    "tag": "tag:yaml.org,2002:int"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\n                    |[0-9][0-9][0-9][0-9] -[0-9][0-9]? -[0-9][0-9]?\n                     (?:[Tt]|[ \\t]+)[0-9][0-9]?\n                     :[0-9][0-9] :[0-9][0-9] (?:\\.[0-9]*)?\n                     (?:[ \\t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$",
+    "tag": "tag:yaml.org,2002:timestamp"
+   }
+  ],
+  "1": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?0b[0-1_]+\n                    |[-+]?0[0-7_]+\n                    |[-+]?(?:0|[1-9][0-9_]*)\n                    |[-+]?0x[0-9a-fA-F_]+\n                    |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
+    "tag": "tag:yaml.org,2002:int"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\n                    |[0-9][0-9][0-9][0-9] -[0-9][0-9]? -[0-9][0-9]?\n                     (?:[Tt]|[ \\t]+)[0-9][0-9]?\n                     :[0-9][0-9] :[0-9][0-9] (?:\\.[0-9]*)?\n                     (?:[ \\t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$",
+    "tag": "tag:yaml.org,2002:timestamp"
+   }
+  ],
+  "2": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?0b[0-1_]+\n                    |[-+]?0[0-7_]+\n                    |[-+]?(?:0|[1-9][0-9_]*)\n                    |[-+]?0x[0-9a-fA-F_]+\n                    |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
+    "tag": "tag:yaml.org,2002:int"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\n                    |[0-9][0-9][0-9][0-9] -[0-9][0-9]? -[0-9][0-9]?\n                     (?:[Tt]|[ \\t]+)[0-9][0-9]?\n                     :[0-9][0-9] :[0-9][0-9] (?:\\.[0-9]*)?\n                     (?:[ \\t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$",
+    "tag": "tag:yaml.org,2002:timestamp"
+   }
+  ],
+  "3": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?0b[0-1_]+\n                    |[-+]?0[0-7_]+\n                    |[-+]?(?:0|[1-9][0-9_]*)\n                    |[-+]?0x[0-9a-fA-F_]+\n                    |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
+    "tag": "tag:yaml.org,2002:int"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\n                    |[0-9][0-9][0-9][0-9] -[0-9][0-9]? -[0-9][0-9]?\n                     (?:[Tt]|[ \\t]+)[0-9][0-9]?\n                     :[0-9][0-9] :[0-9][0-9] (?:\\.[0-9]*)?\n                     (?:[ \\t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$",
+    "tag": "tag:yaml.org,2002:timestamp"
+   }
+  ],
+  "4": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?0b[0-1_]+\n                    |[-+]?0[0-7_]+\n                    |[-+]?(?:0|[1-9][0-9_]*)\n                    |[-+]?0x[0-9a-fA-F_]+\n                    |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
+    "tag": "tag:yaml.org,2002:int"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\n                    |[0-9][0-9][0-9][0-9] -[0-9][0-9]? -[0-9][0-9]?\n                     (?:[Tt]|[ \\t]+)[0-9][0-9]?\n                     :[0-9][0-9] :[0-9][0-9] (?:\\.[0-9]*)?\n                     (?:[ \\t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$",
+    "tag": "tag:yaml.org,2002:timestamp"
+   }
+  ],
+  "5": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?0b[0-1_]+\n                    |[-+]?0[0-7_]+\n                    |[-+]?(?:0|[1-9][0-9_]*)\n                    |[-+]?0x[0-9a-fA-F_]+\n                    |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
+    "tag": "tag:yaml.org,2002:int"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\n                    |[0-9][0-9][0-9][0-9] -[0-9][0-9]? -[0-9][0-9]?\n                     (?:[Tt]|[ \\t]+)[0-9][0-9]?\n                     :[0-9][0-9] :[0-9][0-9] (?:\\.[0-9]*)?\n                     (?:[ \\t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$",
+    "tag": "tag:yaml.org,2002:timestamp"
+   }
+  ],
+  "6": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?0b[0-1_]+\n                    |[-+]?0[0-7_]+\n                    |[-+]?(?:0|[1-9][0-9_]*)\n                    |[-+]?0x[0-9a-fA-F_]+\n                    |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
+    "tag": "tag:yaml.org,2002:int"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\n                    |[0-9][0-9][0-9][0-9] -[0-9][0-9]? -[0-9][0-9]?\n                     (?:[Tt]|[ \\t]+)[0-9][0-9]?\n                     :[0-9][0-9] :[0-9][0-9] (?:\\.[0-9]*)?\n                     (?:[ \\t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$",
+    "tag": "tag:yaml.org,2002:timestamp"
+   }
+  ],
+  "7": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?0b[0-1_]+\n                    |[-+]?0[0-7_]+\n                    |[-+]?(?:0|[1-9][0-9_]*)\n                    |[-+]?0x[0-9a-fA-F_]+\n                    |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
+    "tag": "tag:yaml.org,2002:int"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\n                    |[0-9][0-9][0-9][0-9] -[0-9][0-9]? -[0-9][0-9]?\n                     (?:[Tt]|[ \\t]+)[0-9][0-9]?\n                     :[0-9][0-9] :[0-9][0-9] (?:\\.[0-9]*)?\n                     (?:[ \\t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$",
+    "tag": "tag:yaml.org,2002:timestamp"
+   }
+  ],
+  "8": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?0b[0-1_]+\n                    |[-+]?0[0-7_]+\n                    |[-+]?(?:0|[1-9][0-9_]*)\n                    |[-+]?0x[0-9a-fA-F_]+\n                    |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
+    "tag": "tag:yaml.org,2002:int"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\n                    |[0-9][0-9][0-9][0-9] -[0-9][0-9]? -[0-9][0-9]?\n                     (?:[Tt]|[ \\t]+)[0-9][0-9]?\n                     :[0-9][0-9] :[0-9][0-9] (?:\\.[0-9]*)?\n                     (?:[ \\t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$",
+    "tag": "tag:yaml.org,2002:timestamp"
+   }
+  ],
+  "9": [
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?(?:[0-9][0-9_]*)\\.[0-9_]*(?:[eE][-+][0-9]+)?\n                    |\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?\n                    |[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*\n                    |[-+]?\\.(?:inf|Inf|INF)\n                    |\\.(?:nan|NaN|NAN))$",
+    "tag": "tag:yaml.org,2002:float"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[-+]?0b[0-1_]+\n                    |[-+]?0[0-7_]+\n                    |[-+]?(?:0|[1-9][0-9_]*)\n                    |[-+]?0x[0-9a-fA-F_]+\n                    |[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
+    "tag": "tag:yaml.org,2002:int"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\n                    |[0-9][0-9][0-9][0-9] -[0-9][0-9]? -[0-9][0-9]?\n                     (?:[Tt]|[ \\t]+)[0-9][0-9]?\n                     :[0-9][0-9] :[0-9][0-9] (?:\\.[0-9]*)?\n                     (?:[ \\t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$",
+    "tag": "tag:yaml.org,2002:timestamp"
+   }
+  ],
+  "<": [
+   {
+    "flags": 0,
+    "pattern": "^(?:<<)$",
+    "tag": "tag:yaml.org,2002:merge"
+   }
+  ],
+  "=": [
+   {
+    "flags": 0,
+    "pattern": "^(?:=)$",
+    "tag": "tag:yaml.org,2002:value"
+   }
+  ],
+  "F": [
+   {
+    "flags": 64,
+    "pattern": "^(?:yes|Yes|YES|no|No|NO\n                    |true|True|TRUE|false|False|FALSE\n                    |on|On|ON|off|Off|OFF)$",
+    "tag": "tag:yaml.org,2002:bool"
+   }
+  ],
+  "N": [
+   {
+    "flags": 64,
+    "pattern": "^(?:yes|Yes|YES|no|No|NO\n                    |true|True|TRUE|false|False|FALSE\n                    |on|On|ON|off|Off|OFF)$",
+    "tag": "tag:yaml.org,2002:bool"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?: ~\n                    |null|Null|NULL\n                    | )$",
+    "tag": "tag:yaml.org,2002:null"
+   }
+  ],
+  "O": [
+   {
+    "flags": 64,
+    "pattern": "^(?:yes|Yes|YES|no|No|NO\n                    |true|True|TRUE|false|False|FALSE\n                    |on|On|ON|off|Off|OFF)$",
+    "tag": "tag:yaml.org,2002:bool"
+   }
+  ],
+  "T": [
+   {
+    "flags": 64,
+    "pattern": "^(?:yes|Yes|YES|no|No|NO\n                    |true|True|TRUE|false|False|FALSE\n                    |on|On|ON|off|Off|OFF)$",
+    "tag": "tag:yaml.org,2002:bool"
+   }
+  ],
+  "Y": [
+   {
+    "flags": 64,
+    "pattern": "^(?:yes|Yes|YES|no|No|NO\n                    |true|True|TRUE|false|False|FALSE\n                    |on|On|ON|off|Off|OFF)$",
+    "tag": "tag:yaml.org,2002:bool"
+   }
+  ],
+  "f": [
+   {
+    "flags": 64,
+    "pattern": "^(?:yes|Yes|YES|no|No|NO\n                    |true|True|TRUE|false|False|FALSE\n                    |on|On|ON|off|Off|OFF)$",
+    "tag": "tag:yaml.org,2002:bool"
+   }
+  ],
+  "n": [
+   {
+    "flags": 64,
+    "pattern": "^(?:yes|Yes|YES|no|No|NO\n                    |true|True|TRUE|false|False|FALSE\n                    |on|On|ON|off|Off|OFF)$",
+    "tag": "tag:yaml.org,2002:bool"
+   },
+   {
+    "flags": 64,
+    "pattern": "^(?: ~\n                    |null|Null|NULL\n                    | )$",
+    "tag": "tag:yaml.org,2002:null"
+   }
+  ],
+  "o": [
+   {
+    "flags": 64,
+    "pattern": "^(?:yes|Yes|YES|no|No|NO\n                    |true|True|TRUE|false|False|FALSE\n                    |on|On|ON|off|Off|OFF)$",
+    "tag": "tag:yaml.org,2002:bool"
+   }
+  ],
+  "t": [
+   {
+    "flags": 64,
+    "pattern": "^(?:yes|Yes|YES|no|No|NO\n                    |true|True|TRUE|false|False|FALSE\n                    |on|On|ON|off|Off|OFF)$",
+    "tag": "tag:yaml.org,2002:bool"
+   }
+  ],
+  "y": [
+   {
+    "flags": 64,
+    "pattern": "^(?:yes|Yes|YES|no|No|NO\n                    |true|True|TRUE|false|False|FALSE\n                    |on|On|ON|off|Off|OFF)$",
+    "tag": "tag:yaml.org,2002:bool"
+   }
+  ],
+  "~": [
+   {
+    "flags": 64,
+    "pattern": "^(?: ~\n                    |null|Null|NULL\n                    | )$",
+    "tag": "tag:yaml.org,2002:null"
+   }
+  ]
+ }
 }

@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use crate::engine::{Doc, LintError};
-use crate::patterns::{Rule, module_re, profile_re};
+use crate::patterns::{Rule, module_re};
 use crate::re::Span;
 use crate::text::char_before;
 
@@ -25,13 +25,12 @@ fn exclusive(left: &Branches, right: &Branches) -> bool {
 
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let html = doc.html;
-    let profile = &doc.config.profile;
     let event = module_re("H037", "_EVENT_PATTERN");
     let name_char = module_re("H037", "_NAME_CHAR_PATTERN");
     let comment = module_re("H037", "_HANDLEBARS_OR_GOLANG_COMMENT_PATTERN");
-    let tag_unindent_line = profile_re(profile, "tag_unindent_line_ix_pattern");
-    let template_unindent = profile_re(profile, "template_unindent_ix_pattern");
-    let template_indent = profile_re(profile, "template_indent_ix_pattern");
+    let tag_unindent_line = doc.config.tag_unindent_line_ix_pattern();
+    let template_unindent = doc.config.template_unindent_ix_pattern();
+    let template_indent = doc.config.template_indent_ix_pattern();
     let attribute_group = event
         .group_index("attribute")
         .expect("H037 attribute group");

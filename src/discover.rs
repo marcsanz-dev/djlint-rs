@@ -30,7 +30,8 @@ pub fn normalize(path: &Path) -> PathBuf {
     out
 }
 
-/// `_exclude_match`.
+/// `_exclude_match`: the exclude patterns, against the path relative to
+/// the project root, and to the folder searched.
 fn exclude_match(config: &Config, filepath: &Path, root: &Path) -> bool {
     let mut roots = vec![config.project_root.as_path()];
     if config.project_root != root {
@@ -41,11 +42,11 @@ fn exclude_match(config: &Config, filepath: &Path, root: &Path) -> bool {
             continue;
         };
         let rel_path = posix(rel);
-        if config.exclude_pattern.is_match(&rel_path) {
+        if config.exclude_pattern().is_match(&rel_path) {
             return true;
         }
         if relative_root == config.project_root
-            && config.exclude_pattern.is_match(&format!("/{rel_path}"))
+            && config.exclude_pattern().is_match(&format!("/{rel_path}"))
         {
             return true;
         }
@@ -66,28 +67,10 @@ fn has_extension(path: &Path, extension: &str) -> bool {
     }
 }
 
-/// djLint's `load_gitignore`: the .gitignore in the project root, if any.
-fn load_gitignore(config: &Config) -> Option<ignore::gitignore::Gitignore> {
-    if !config.use_gitignore {
-        return None;
-    }
-    let mut builder = ignore::gitignore::GitignoreBuilder::new(&config.project_root);
-    let file = config.project_root.join(".gitignore");
-    if file.is_file()
-        && let Some(error) = builder.add(&file)
-    {
-        eprintln!("Could not parse {}: {error}", file.display());
-    }
-    builder.build().ok()
-}
-
-/// `_gitignore_match`: paths outside the project never match.
-fn gitignore_match(
-    gitignore: Option<&ignore::gitignore::Gitignore>,
-    config: &Config,
-    path: &Path,
-) -> bool {
-    let Some(gitignore) = gitignore else {
+/// `_gitignore_match`: paths outside the project never match, as a pattern
+/// would otherwise match a folder above it.
+fn gitignore_match(config: &Config, path: &Path) -> bool {
+    let Some(gitignore) = config.gitignore() else {
         return false;
     };
     let Ok(rel) = path.strip_prefix(&config.project_root) else {
@@ -101,27 +84,69 @@ fn gitignore_match(
         .is_ignore()
 }
 
-pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
-    let gitignore = load_gitignore(config);
-    let gitignore = gitignore.as_ref();
-    let skip = |path: &Path, root: &Path| {
-        exclude_match(config, path, root) || gitignore_match(gitignore, config, path)
+/// `is_excluded`: whether the configuration leaves a file out by its path
+/// alone, by the name it was given and by its resolved path (for a symlink
+/// in an excluded folder, and for a root behind a symlink).
+pub fn is_excluded(config: &Config, filepath: &Path) -> bool {
+    [normalize(filepath), crate::config::resolve(filepath)]
+        .iter()
+        .any(|path| {
+            exclude_match(config, path, &config.project_root)
+                || (config.use_gitignore && gitignore_match(config, path))
+        })
+}
+
+/// `has_pragma`: whether a line opts the file in under `require_pragma`.
+pub fn has_pragma(config: &Config, first_line: &str) -> bool {
+    config
+        .pragma_patterns()
+        .iter()
+        .any(|pattern| pattern.match_start(first_line).is_some())
+}
+
+/// `_has_required_pragma`: whether the file opens with the pragma, when one
+/// is required. A file that cannot be opened is kept, so that reading it
+/// reports the problem.
+fn has_required_pragma(config: &Config, path: &Path) -> bool {
+    if !config.require_pragma {
+        return true;
+    }
+    let Ok(file) = std::fs::File::open(path) else {
+        return true;
     };
+    // readline() with universal newlines: up to the first \n, \r\n or \r.
+    let mut bytes = Vec::new();
+    let mut reader = std::io::BufReader::new(file);
+    if std::io::BufRead::read_until(&mut reader, b'\n', &mut bytes).is_err() {
+        return true;
+    }
+    let text = String::from_utf8_lossy(&bytes);
+    let line = match text.find('\r') {
+        Some(i) => &text[..=i],
+        None => &text,
+    };
+    has_pragma(config, line)
+}
+
+/// `_included`: the filters that need the file on disk.
+fn included(config: &Config, path: &Path) -> bool {
+    has_required_pragma(config, path) && !(config.use_gitignore && gitignore_match(config, path))
+}
+
+/// `get_src`: the files to check, in the order found, each once.
+pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
     let mut paths: Vec<PathBuf> = Vec::new();
     let mut seen = std::collections::HashSet::new();
     let mut excluded = false;
     let extension = config.extension.trim_start_matches('.').to_string();
 
     for item in src {
-        let normalized = std::fs::canonicalize(item)
-            .map(strip_verbatim)
-            .unwrap_or_else(|_| normalize(item));
+        let normalized = crate::config::resolve(item);
         // Each candidate with whether it is known to be a regular file
         // (walkdir says so without another stat; a symlink is checked).
         let (candidates, exclude_root): (Vec<(PathBuf, bool)>, PathBuf) = if normalized.is_file() {
-            if skip(&normalize(item), &config.project_root)
-                || skip(&normalized, &config.project_root)
-            {
+            // By the name it was given too, as for an editor or stdin.
+            if is_excluded(config, item) {
                 excluded = true;
                 continue;
             }
@@ -148,11 +173,15 @@ pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
             if seen.contains(&candidate) {
                 continue;
             }
-            if skip(&candidate, &exclude_root) {
+            if exclude_match(config, &candidate, &exclude_root) {
                 excluded = true;
             } else if known_file || candidate.is_file() {
-                seen.insert(candidate.clone());
-                paths.push(candidate);
+                if included(config, &candidate) {
+                    seen.insert(candidate.clone());
+                    paths.push(candidate);
+                } else {
+                    excluded = true;
+                }
             }
         }
     }
@@ -160,7 +189,7 @@ pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
 }
 
 /// `canonicalize` on Windows returns `\\?\C:\...`; djLint shows `C:\...`.
-fn strip_verbatim(path: PathBuf) -> PathBuf {
+pub fn strip_verbatim(path: PathBuf) -> PathBuf {
     let s = path.to_string_lossy();
     if let Some(rest) = s.strip_prefix(r"\\?\")
         && !rest.starts_with("UNC\\")
@@ -168,14 +197,4 @@ fn strip_verbatim(path: PathBuf) -> PathBuf {
         return PathBuf::from(rest);
     }
     path
-}
-
-/// `build_relative_path`.
-pub fn relative_path(path: &Path, project_root: &Path) -> String {
-    if path != project_root
-        && let Ok(rel) = path.strip_prefix(project_root)
-    {
-        return rel.to_string_lossy().into_owned();
-    }
-    path.to_string_lossy().into_owned()
 }

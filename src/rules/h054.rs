@@ -7,8 +7,9 @@
 
 use std::collections::HashMap;
 
+use crate::config::Config;
 use crate::engine::{Doc, LintError};
-use crate::patterns::{Rule, const_set, module_re, module_set, profile_re};
+use crate::patterns::{Rule, const_set, module_re, module_set};
 use crate::re::{Caps, Span};
 use crate::text::py_strip;
 
@@ -16,8 +17,8 @@ pub const PORTED: bool = true;
 
 /// `config.attribute_pattern.finditer(text)`, with all groups. H047 and
 /// H048 read attributes this way too.
-pub(super) fn attribute_captures(profile: &str, text: &str) -> Vec<Caps> {
-    profile_re(profile, "attribute_pattern").captures_all(text)
+pub(super) fn attribute_captures(config: &Config, text: &str) -> Vec<Caps> {
+    config.attribute_pattern().captures_all(text)
 }
 
 /// `_written`: the attribute area without its comments and the statement
@@ -45,9 +46,9 @@ fn written(area: &str) -> String {
 }
 
 /// `_attributes`: the attribute names the tag writes, with their raw values.
-fn attributes(profile: &str, area: &str) -> Vec<(String, Option<String>)> {
+fn attributes(config: &Config, area: &str) -> Vec<(String, Option<String>)> {
     let text = written(area);
-    attribute_captures(profile, &text)
+    attribute_captures(config, &text)
         .into_iter()
         .filter_map(|c| {
             let name = c.text(&text, 1).filter(|n| !n.is_empty())?;
@@ -71,14 +72,14 @@ fn unquote(value: &str) -> &str {
 
 /// `_is_interactive`: whether the element, given its attribute area, is
 /// interactive content.
-fn is_interactive(profile: &str, name: &str, area: &str) -> bool {
+fn is_interactive(config: &Config, name: &str, area: &str) -> bool {
     if !module_set("H054", "_INTERACTIVE").contains(name) {
         return false;
     }
     let href = module_re("H054", "_HREF_PATTERN");
     if name == "a" {
         return href.is_match(area)
-            && attributes(profile, area)
+            && attributes(config, area)
                 .iter()
                 .any(|(attribute, _)| href.is_match(attribute));
     }
@@ -90,7 +91,7 @@ fn is_interactive(profile: &str, name: &str, area: &str) -> bool {
         return true;
     }
 
-    for (attribute, value) in attributes(profile, area) {
+    for (attribute, value) in attributes(config, area) {
         if !type_re.is_match(&attribute) {
             continue;
         }
@@ -152,7 +153,6 @@ fn close(
 
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let html = doc.html;
-    let profile = doc.config.profile.as_str();
     let void = const_set("HTML_VOID_ELEMENTS");
     let containers_set = module_set("H054", "_CONTAINERS");
     let inert = module_set("H054", "_INERT");
@@ -182,8 +182,11 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
             continue;
         }
 
-        let interactive =
-            is_interactive(profile, &name, &html[token.name_end..token.attributes_end]);
+        let interactive = is_interactive(
+            doc.config,
+            &name,
+            &html[token.name_end..token.attributes_end],
+        );
         if interactive && containers > 0 {
             errors.push(doc.error(rule, span, doc.match_text(span)));
         }
@@ -224,26 +227,39 @@ mod tests {
         );
     }
 
+    fn config(profile: &str) -> Config {
+        let options = crate::config::Options {
+            profile: Some(profile.to_string()),
+            ..Default::default()
+        };
+        let src = std::env::temp_dir().to_string_lossy().into_owned();
+        Config::with_reporter(&src, &options, &mut |_| {}).expect("config")
+    }
+
     #[test]
     fn template_comment_is_not_an_attribute() {
         // after the empty match in front of it, Python reads the comment
         // whole rather than "!--" as a name
-        let names: Vec<String> = attributes("handlebars", r#" {{!-- type="hidden" --}} name="q""#)
-            .into_iter()
-            .map(|(n, _)| n)
-            .collect();
+        let names: Vec<String> = attributes(
+            &config("handlebars"),
+            r#" {{!-- type="hidden" --}} name="q""#,
+        )
+        .into_iter()
+        .map(|(n, _)| n)
+        .collect();
         assert_eq!(names, vec!["name"]);
-        let names: Vec<String> = attributes("golang", r#" {{/* type="hidden" */}} name="q""#)
-            .into_iter()
-            .map(|(n, _)| n)
-            .collect();
+        let names: Vec<String> =
+            attributes(&config("golang"), r#" {{/* type="hidden" */}} name="q""#)
+                .into_iter()
+                .map(|(n, _)| n)
+                .collect();
         assert_eq!(names, vec!["name"]);
     }
 
     #[test]
     fn unclosed_brace_run_is_read_as_a_value() {
         let area = format!(r#" type="{}" name="q""#, "{".repeat(16000));
-        let attributes = attributes("jinja", &area);
+        let attributes = attributes(&config("jinja"), &area);
         assert_eq!(attributes.len(), 2);
         assert_eq!(attributes[0].0, "type");
         assert!(attributes[0].1.as_deref().unwrap().starts_with("\"{{{"));

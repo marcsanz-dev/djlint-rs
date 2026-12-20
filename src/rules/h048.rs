@@ -32,7 +32,7 @@ pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
 
         let group = &html[token.name_end..token.attributes_end];
         let mut ignored: Option<bool> = None;
-        for caps in super::h054::attribute_captures(&doc.config.profile, group) {
+        for caps in super::h054::attribute_captures(doc.config, group) {
             let Some(name_span) = caps.get(1).filter(|s| s.start < s.end) else {
                 continue;
             };

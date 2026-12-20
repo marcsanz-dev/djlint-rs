@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 use super::t027::CapsReader;
 use crate::engine::{Doc, LintError};
-use crate::patterns::{Rule, module_re, module_str, profile_re};
+use crate::patterns::{Rule, module_re, module_str};
 use crate::re::Span;
 
 fn error(rule: &Rule, doc: &Doc, m: Span, message: &str) -> LintError {
@@ -17,9 +17,8 @@ fn error(rule: &Rule, doc: &Doc, m: Span, message: &str) -> LintError {
 
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let html = doc.html;
-    let profile = &doc.config.profile;
-    let unindent = profile_re(profile, "template_unindent_ix_pattern");
-    let indent = profile_re(profile, "template_indent_ix_pattern");
+    let unindent = doc.config.template_unindent_ix_pattern();
+    let indent = doc.config.template_indent_ix_pattern();
     let mut end_name_re = CapsReader::new(module_re("T038", "_END_NAME_PATTERN"));
     let mut open_name_re = CapsReader::new(module_re("T038", "_OPEN_NAME_PATTERN"));
     let mut label_re = CapsReader::new(module_re("T038", "_BLOCK_LABEL_PATTERN"));

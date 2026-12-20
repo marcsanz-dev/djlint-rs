@@ -259,13 +259,16 @@ mod tests {
 /// rules in this group: (start, end, match) of each finding.
 #[cfg(test)]
 pub(crate) fn lint_rule(html: &str, profile: &str, code: &str) -> Vec<(String, String, String)> {
-    let cli = crate::config::CliOptions {
+    let options = crate::config::Options {
         profile: Some(profile.to_string()),
-        include: Some(code.to_string()),
+        include: code.to_string(),
         ..Default::default()
     };
-    let config =
-        crate::config::Config::load(&std::env::temp_dir().join("x.html"), &cli).expect("config");
+    let src = std::env::temp_dir()
+        .join("x.html")
+        .to_string_lossy()
+        .into_owned();
+    let config = crate::config::Config::with_reporter(&src, &options, &mut |_| {}).expect("config");
     crate::engine::lint(html, "x.html", &config)
         .into_iter()
         .filter(|e| e.code == code)

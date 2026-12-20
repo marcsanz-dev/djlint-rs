@@ -38,6 +38,13 @@ against djLint itself on two corpora (`tools/compare.py`):
 Every finding is compared on its file, start, end, rule and matched text.
 CI fails on a single difference.
 
+The command line is checked the same way (`tools/compare_cli.py`): about 170
+command lines, run by both tools in small projects with `pyproject.toml`,
+`djlint.toml`, `.djlintrc`, `.editorconfig`, custom rules, stdin, every
+output format and many error cases, plus the command lines of djLint's own
+configuration tests. stdout, stderr and the exit code must match byte for
+byte.
+
 Current status: **all 65 rules ported, zero differences**.
 
 | Run                                                         | Findings | Differences |
@@ -69,26 +76,46 @@ difference.
 
 ## Usage
 
-djlint-rs takes djLint's linting flags and reads its configuration from
-`pyproject.toml` (`[tool.djlint]`), `djlint.toml`, `.djlint.toml` or
-`.djlintrc`.
+djlint-rs takes every djLint flag (`djlint-rs --help` prints djLint's help)
+and reads the same settings, with the same precedence and the same
+warnings: `pyproject.toml` (`[tool.djlint]`), `djlint.toml`, `.djlint.toml`
+or `.djlintrc`, merged with a `--configuration` file
+(`--prefer-configuration` lets that file win), and `.editorconfig`.
 
 ```
-djlint-rs PATH... [--profile django|jinja|nunjucks|handlebars|golang|angular|liquid|html|all]
-                  [--include H017,H035] [--ignore H006] [--extension html.j2]
-                  [--exclude PATTERN] [--extend-exclude PATTERN] [--use-gitignore]
-                  [--per-file-ignores FILE CODES] [--linter-output-format FORMAT]
-                  [--statistics] [--warn] [--quiet]
+djlint-rs templates/ --profile django
+djlint-rs templates/ --include H017,H035 --ignore H006 --statistics
+djlint-rs - --stdin-filename templates/page.html < page.html
+djlint-rs templates/ --sarif > djlint.sarif
 ```
 
-It exits with 1 when it finds errors (0 with `--warn`), as djLint does.
+Supported, as in djLint:
 
-Not supported yet:
+- every setting and flag that affects linting, including `custom_blocks`,
+  `custom_html`, `ignore_blocks`, `require_pragma`, `files`,
+  `per-file-ignores`, `exclude`/`extend_exclude` and `--use-gitignore`;
+- custom rules from `.djlint_rules.yaml` or `--rules FILE`. A rule built on
+  one of djLint's bundled modules (`python_module: djlint.rules.H025`)
+  runs; a rule that needs your own Python module cannot run in Rust, so
+  djlint-rs warns and skips it;
+- reading from stdin (`-`, with `--stdin-filename`);
+- the console report (`--linter-output-format` with Python's `str.format`
+  rules, `--statistics`), GitHub annotations (`--github-output`, on by
+  default when `GITHUB_ACTIONS` is set) and SARIF (`--sarif`).
 
-- formatting (`--reformat`, `--check`): djlint-rs is a linter only;
-- `custom_blocks` and `custom_html`, which change djLint's patterns
-  (djlint-rs warns and lints with the defaults);
-- custom rules (`.djlint_rules.yaml`) and reading from stdin.
+It exits with 1 when it finds errors (0 with `--warn`) and with 2 on usage
+errors and unreadable files, as djLint does.
+
+Not supported yet: formatting (`--reformat`, `--check`) and the language
+server (`--lsp`); djlint-rs parses these flags and their settings, says so
+and exits with 2.
+
+Known differences, all in error messages for broken input: a malformed
+TOML file, a malformed YAML rules file and an invalid regular expression are
+reported in the words of the Rust parsers rather than Python's. Where djLint
+crashes with a traceback (a `linter_output_format` that fails while it is
+filled in, for instance), djlint-rs prints the same exception and exit code
+without the traceback lines.
 
 ## Building
 
@@ -103,6 +130,9 @@ python tools/make_corpus.py          # reference djLint, corpora, test inputs (n
 cargo build --release
 .venv-ref/Scripts/python -I tools/compare.py --suite djlint-tests
 .venv-ref/Scripts/python -I tools/compare.py corpus --profile django
+.venv-ref/Scripts/python -I tools/compare.py corpus --profile django --custom-blocks toc --rules my_rules.yaml
+.venv-ref/Scripts/python -I tools/compare.py corpus --stdin --limit 100
+.venv-ref/Scripts/python -I tools/compare_cli.py --djlint-repo reference/djLint
 .venv-ref/Scripts/python -I tools/bench.py corpus --profile django
 ```
 

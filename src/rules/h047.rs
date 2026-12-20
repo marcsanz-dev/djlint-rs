@@ -30,7 +30,7 @@ fn is_digits(s: &str) -> bool {
 fn attributes(doc: &Doc, token: &TagToken) -> HashMap<String, String> {
     let group = &doc.html[token.name_end..token.attributes_end];
     let mut found = HashMap::new();
-    for caps in super::h054::attribute_captures(&doc.config.profile, group) {
+    for caps in super::h054::attribute_captures(doc.config, group) {
         let Some(name) = caps.text(group, 1).filter(|n| !n.is_empty()) else {
             continue;
         };
