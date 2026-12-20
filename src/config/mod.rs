@@ -1392,6 +1392,9 @@ impl Config {
         settings_re("_IGNORED_BLOCK_OPENING_PATTERN")
     }
 
+    /// Not usable yet: PCRE2 refuses its unbounded lookbehind
+    /// (`(?<!djlint:off\s*?{%[ ]+endcomment[ ]+%})`), so this panics until
+    /// `re::fix_pattern` learns to rewrite it for the formatter.
     pub fn ignored_block_closing_pattern(&self) -> &'static Re {
         settings_re("_IGNORED_BLOCK_CLOSING_PATTERN")
     }
@@ -1400,6 +1403,9 @@ impl Config {
         settings_re("_IGNORED_BLOCK_CLOSING_AT_START_PATTERN")
     }
 
+    /// Not usable yet: PCRE2 refuses its unbounded lookbehind
+    /// (`(?<!djlint:off\s*?{%[ ]+endcomment[ ]+%})`), so this panics until
+    /// `re::fix_pattern` learns to rewrite it for the formatter.
     pub fn ignored_block_closing_anywhere_pattern(&self) -> &'static Re {
         settings_re("_IGNORED_BLOCK_CLOSING_ANYWHERE_PATTERN")
     }
