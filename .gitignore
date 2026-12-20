@@ -6,3 +6,6 @@
 /scratch
 /.claude
 /djlint-tests
+/.venv-pure
+/format-tests
+/format-stages
