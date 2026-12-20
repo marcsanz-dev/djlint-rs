@@ -586,52 +586,79 @@ impl<'o> Tokenizer<'o> {
         &mut self,
         delimiter: char,
         allow_unescaped_newlines: bool,
-        start_sub: Option<&str>,
+        start_sub: Option<&'static str>,
     ) -> String {
-        let pattern = match delimiter {
-            '\'' => self.patterns.single_quote.clone(),
-            '"' => self.patterns.double_quote.clone(),
-            '`' => self.patterns.template_text.clone(),
-            _ => self.patterns.template_expression.clone(),
-        };
-        let mut resulting_string = pattern.read(&mut self.input);
-        while self.input.has_next() {
-            let n = self.input.next().expect("has_next");
-            let mut next = n.to_string();
-            if n == delimiter || (!allow_unescaped_newlines && is_js_newline(n)) {
-                self.input.back();
-                break;
-            } else if n == '\\' && self.input.has_next() {
+        // Python recurses into each `${ ... }` of a template literal and
+        // each template literal inside one, appending what the inner call
+        // returns. This loop keeps the nesting on a stack of its own and
+        // appends everything to one string, in the same order, so that
+        // deep nesting neither overflows the stack nor copies the inner
+        // text once per level.
+        let mut stack: Vec<(char, Option<&'static str>)> = vec![(delimiter, start_sub)];
+        let mut resulting_string = self.read_string_pattern(delimiter);
+        while let Some(&(delimiter, start_sub)) = stack.last() {
+            let n = match self.input.next() {
+                Some(n) if n == delimiter || (!allow_unescaped_newlines && is_js_newline(n)) => {
+                    self.input.back();
+                    None
+                }
+                other => other,
+            };
+            let Some(n) = n else {
+                // The end of this level: back in the enclosing level, the
+                // closing character (if any) is read with it.
+                stack.pop();
+                if let Some(&(outer, _)) = stack.last() {
+                    resulting_string.extend(self.input.next());
+                    let text = self.read_string_pattern(outer);
+                    resulting_string.push_str(&text);
+                }
+                continue;
+            };
+            resulting_string.push(n);
+            if n == '\\' && self.input.has_next() {
                 let current_char = self.input.peek(0);
                 if current_char == Some('x') || current_char == Some('u') {
                     self.has_char_escapes = true;
                 } else if current_char == Some('\r') && self.input.peek(1) == Some('\n') {
                     self.input.next();
                 }
-                next.extend(self.input.next());
+                resulting_string.extend(self.input.next());
             } else if let Some(start_sub) = start_sub {
+                let mut next = n.to_string();
                 if start_sub == "${" && n == '$' && self.input.peek(0) == Some('{') {
-                    next.extend(self.input.next());
+                    let brace = self.input.next().expect("peeked");
+                    next.push(brace);
+                    resulting_string.push(brace);
                 }
                 if start_sub == next {
-                    if delimiter == '`' {
-                        next.push_str(&self.parse_string('}', allow_unescaped_newlines, Some("`")));
+                    let inner = if delimiter == '`' {
+                        ('}', Some("`"))
                     } else {
-                        next.push_str(&self.parse_string(
-                            '`',
-                            allow_unescaped_newlines,
-                            Some("${"),
-                        ));
-                    }
-                    if self.input.has_next() {
-                        next.extend(self.input.next());
-                    }
+                        ('`', Some("${"))
+                    };
+                    stack.push(inner);
+                    let text = self.read_string_pattern(inner.0);
+                    resulting_string.push_str(&text);
+                    continue;
                 }
             }
-            next.push_str(&pattern.read(&mut self.input));
-            resulting_string.push_str(&next);
+            let text = self.read_string_pattern(delimiter);
+            resulting_string.push_str(&text);
         }
         resulting_string
+    }
+
+    /// Reads the run of plain characters of a string with this delimiter
+    /// (`}` for the expression inside a template literal).
+    fn read_string_pattern(&mut self, delimiter: char) -> String {
+        let pattern = match delimiter {
+            '\'' => &self.patterns.single_quote,
+            '"' => &self.patterns.double_quote,
+            '`' => &self.patterns.template_text,
+            _ => &self.patterns.template_expression,
+        };
+        pattern.read(&mut self.input)
     }
 }
 
@@ -785,12 +812,12 @@ fn unescape_string(s: &str) -> String {
         } else {
             match char::from_u32(escaped as u32) {
                 Some(c) => out.push(c),
-                // A lone surrogate, which Python would keep in its string
-                // and fail to write; it stays escaped here.
-                None => {
-                    out.push('\\');
-                    out.push_str(&whole);
-                }
+                // A lone surrogate, which Python keeps in its string but a
+                // Rust string cannot hold. djLint writes files strictly (so
+                // Python fails there) and prints with `backslashreplace`,
+                // which shows the surrogate as `\udxxx`: that is what is
+                // written here.
+                None => out.push_str(&format!("\\u{escaped:04x}")),
             }
         }
     }

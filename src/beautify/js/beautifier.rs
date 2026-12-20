@@ -129,6 +129,7 @@ pub fn beautify(source: &str, options: &JsOptions) -> String {
         options,
         frames: Vec::new(),
         free_frames: Vec::new(),
+        stored: Vec::new(),
         flags: None,
         previous_flags: 0,
         flag_store: Vec::new(),
@@ -145,6 +146,9 @@ struct Beautifier {
     frames: Vec<Flags>,
     /// Frames nothing refers to any more, to be reused.
     free_frames: Vec<FrameId>,
+    /// Whether each frame is in `flag_store` (a frame is there at most
+    /// once), so that freeing a frame need not search the store.
+    stored: Vec<bool>,
     flags: Option<FrameId>,
     previous_flags: FrameId,
     flag_store: Vec<FrameId>,
@@ -439,6 +443,7 @@ impl Beautifier {
             }
             None => {
                 self.frames.push(flags);
+                self.stored.push(false);
                 self.frames.len() - 1
             }
         }
@@ -448,11 +453,7 @@ impl Beautifier {
     /// the current one, the previous one, the stored ones (each live
     /// frame's parent is stored) and frame 0, the parent of the root.
     fn release_frame(&mut self, id: FrameId) {
-        if id != 0
-            && Some(id) != self.flags
-            && id != self.previous_flags
-            && !self.flag_store.contains(&id)
-        {
+        if id != 0 && Some(id) != self.flags && id != self.previous_flags && !self.stored[id] {
             self.free_frames.push(id);
         }
     }
@@ -462,6 +463,7 @@ impl Beautifier {
         match self.flags {
             Some(flags) => {
                 self.flag_store.push(flags);
+                self.stored[flags] = true;
                 self.previous_flags = flags;
             }
             None => {
@@ -491,6 +493,7 @@ impl Beautifier {
 
     fn restore_mode(&mut self) {
         if let Some(top) = self.flag_store.pop() {
+            self.stored[top] = false;
             let old_previous = self.previous_flags;
             self.previous_flags = self.flags.expect("a mode is set");
             self.flags = Some(top);

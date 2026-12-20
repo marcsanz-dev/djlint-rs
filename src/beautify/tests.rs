@@ -5,9 +5,10 @@
 //! `tools/beautify_cases.py` into `data/beautify_cases.json`.
 //!
 //! `batch` is the entry point of `tools/compare_beautify.py`: it beautifies
-//! the cases of a JSON file and writes the results to another, so that the
-//! script can compare them with the Python packages on real code. It is
-//! ignored unless asked for:
+//! the cases of a JSON file (`{"sources": [...], "options": [...], "cases":
+//! [[language, source index, options index], ...]}`) and writes the results
+//! to another, so that the script can compare them with the Python packages
+//! on real code. It is ignored unless asked for:
 //!
 //! ```text
 //! BEAUTIFY_BATCH_IN=in.json BEAUTIFY_BATCH_OUT=out.json \
@@ -169,20 +170,54 @@ fn beautifies_the_fragments_djlint_feeds() {
     assert_eq!(beautify_css("a{color:red}", &css), "a {\n    color: red\n}");
 }
 
+/// Inputs where Python cannot produce a result (see the module docs of
+/// `beautify`), and nesting deep enough to expose quadratic work.
+#[test]
+fn survives_what_python_cannot() {
+    let js = JsOptions::default();
+    // Python raises RecursionError from about 500 levels.
+    let nested = format!("x = {}a{};", "`${".repeat(100_000), "}`".repeat(100_000));
+    assert!(
+        beautify_js(&nested, &js) == nested,
+        "deep template literals"
+    );
+
+    let map = json!({"unescape_strings": true});
+    let unescape = JsOptions::from_map(map.as_object().unwrap()).unwrap();
+    assert_eq!(
+        beautify_js(r#"a = "\uD800\x41";"#, &unescape),
+        r#"a = "\ud800A";"#
+    );
+
+    let start = Instant::now();
+    let calls = format!("{}{}", "f(".repeat(200_000), ")".repeat(200_000));
+    assert!(beautify_js(&calls, &js) == calls, "deep calls");
+    assert!(start.elapsed().as_secs() < 5, "deep nesting is quadratic");
+}
+
 #[test]
 #[ignore = "the entry point of tools/compare_beautify.py"]
 fn batch() {
     let input = std::env::var("BEAUTIFY_BATCH_IN").expect("BEAUTIFY_BATCH_IN");
     let output = std::env::var("BEAUTIFY_BATCH_OUT").expect("BEAUTIFY_BATCH_OUT");
-    let cases: Vec<Value> =
+    let batch: Value =
         serde_json::from_str(&std::fs::read_to_string(input).expect("read the batch"))
             .expect("parse the batch");
-    let results: Vec<Value> = cases
+    let sources = batch["sources"].as_array().expect("sources");
+    let option_sets = batch["options"].as_array().expect("options");
+    let results: Vec<Value> = batch["cases"]
+        .as_array()
+        .expect("cases")
         .iter()
         .map(|case| {
-            let language = case["language"].as_str().unwrap_or_default();
-            let source = case["input"].as_str().unwrap_or_default();
-            let options = case["options"].as_object().cloned().unwrap_or_default();
+            let language = case[0].as_str().unwrap_or_default();
+            let source = sources[case[1].as_u64().expect("source") as usize]
+                .as_str()
+                .unwrap_or_default();
+            let options = option_sets[case[2].as_u64().expect("options") as usize]
+                .as_object()
+                .cloned()
+                .unwrap_or_default();
             let start = Instant::now();
             let result = run_case(language, source, &options);
             let seconds = start.elapsed().as_secs_f64();
