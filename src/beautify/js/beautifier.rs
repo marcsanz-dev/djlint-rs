@@ -1085,7 +1085,6 @@ impl Beautifier {
             }
         } else if self.last_kind() == TokenType::Semicolon && self.f().mode == Mode::BlockStatement
         {
-            // TODO: Should this be for STATEMENT as well?
             prefix = Prefix::Newline;
         } else if self.last_kind() == TokenType::Semicolon && is_expression(self.f().mode) {
             prefix = Prefix::Space;
