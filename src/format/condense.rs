@@ -293,10 +293,9 @@ fn needs_blank_line_after(doc: &Doc, m: Span) -> bool {
     {
         return false;
     }
-    let line_end = html[m.end..].find('\n').map_or(html.len(), |i| m.end + i);
-    python_re(MODULE, "_CLOSING_LINE_PATTERN")
-        .match_at(html, m.end, line_end)
-        .is_none()
+    // djLint matches against the rest of the line only
+    let closing_line = python_re(MODULE, "_CLOSING_LINE_PATTERN").match_span_at(html, m.end);
+    closing_line.is_none_or(|line| html[line.start..line.end].contains('\n'))
 }
 
 /// `add_blank_line_before`: whether a run of tags gets a blank line before
@@ -313,11 +312,11 @@ fn needs_blank_line_before(doc: &Doc, m: Span, tag: &SpacedTag, opening_line: &R
     if start == 0 || doc.inside_ignored_block(m) || doc.inside_html_attribute(m) {
         return false;
     }
-    let line_start = html[..start].rfind('\n').map_or(0, |i| i + 1);
-    if !py_strip(&html[line_start..start]).is_empty() {
+    let before = html[..start].trim_end_matches(|c| c != '\n' && py_isspace(c));
+    if !before.is_empty() && !before.ends_with('\n') {
         return false;
     }
-    if line_start == start {
+    if before.len() == start {
         let previous_end = start - 1;
         let previous_start = html[..previous_end].rfind('\n').map_or(0, |i| i + 1);
         let is_whole_line = |line: &Re| line.match_at(html, previous_start, previous_end).is_some();

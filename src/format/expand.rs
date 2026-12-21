@@ -1,6 +1,7 @@
 //! Put each tag that starts or ends a block on a line of its own.
 //! Port of `djlint/formatter/expand.py`.
 
+use std::borrow::Cow;
 use std::cell::{OnceCell, RefCell};
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
@@ -314,6 +315,7 @@ type TagsByName = HashMap<String, Vec<TagToken>>;
 struct Line<'a> {
     start: usize,
     text: &'a str,
+    is_single: bool,
     tags: OnceCell<TagsByName>,
     /// The template tags of each kind of block, by its name.
     blocks: RefCell<HashMap<String, Rc<LineBlocks>>>,
@@ -532,9 +534,9 @@ impl<'a> Pass<'a> {
     fn line(&self, m: Span) -> Rc<Line<'a>> {
         let mut current = self.line.borrow_mut();
         if let Some(line) = &*current
+            && line.is_single
             && line.start <= m.start
             && m.end <= line.start + line.text.len()
-            && !line.text.contains('\n')
         {
             return line.clone();
         }
@@ -545,6 +547,7 @@ impl<'a> Pass<'a> {
         let line = Rc::new(Line {
             start,
             text: &self.html[start..end],
+            is_single: !self.html[m.start..m.end].contains('\n'),
             tags: OnceCell::new(),
             blocks: RefCell::new(HashMap::new()),
         });
@@ -822,11 +825,19 @@ impl<'a> Pass<'a> {
     /// written inside it, as the "<p" in the closing tag `</p <p x="a">`,
     /// is not broken out of it.
     fn break_html_tags(&self, side: Break) -> String {
-        // No tag starts after the last ">": reading on for one from each
-        // "<" there would take quadratic time.
+        // No tag starts after the last ">", but reading on for one from each
+        // "<" there would take quadratic time, so those are hidden from the
+        // pattern. The text itself has to stay: a quoted value may hold the
+        // start of a template tag that ends there.
         let end = self.html.rfind('>').map_or(0, |i| i + 1);
+        let (tags, tail) = self.html.split_at(end);
+        let html = if tail.contains('<') {
+            Cow::Owned(tags.to_string() + &tail.replace('<', "\0"))
+        } else {
+            Cow::Borrowed(self.html)
+        };
         let mut breaks = Breaks::new(self.html, side);
-        for m in self.patterns.html_tag.find_iter(&self.html[..end]) {
+        for m in self.patterns.html_tag.find_iter(&html) {
             let is_at_the_edge = match side {
                 Break::Before => self.starts_a_line(m.start),
                 Break::After => self.ends_a_line(m.end),
@@ -937,6 +948,8 @@ mod tests {
     fn a_tag_inside_a_closing_tag_is_not_broken_out() {
         check("</p <p x=\"a\">y", "</p <p x=\"a\">\ny");
         check("<p>a</p>\n<div", "<p>a</p>\n<div");
+        // the quote it opens holds a template tag that ends past the last ">"
+        check("x </div \" {{ \"> }}<p y", "x </div \" {{ \"> }}<p y");
     }
 
     #[test]
