@@ -1112,6 +1112,10 @@ impl Config {
             ignore_blocks: &ignore_blocks,
             no_indent_inner_html,
         });
+        // Only the formatter's patterns hold the custom html tags.
+        if (o.reformat || o.check) && !custom_html.is_empty() {
+            compile_built("custom_html", &tags.custom_html, flags::I | flags::X)?;
+        }
         let js_json_pattern = if o.format_attribute_js_json_pattern.is_empty() {
             get("format_attribute_js_json_pattern").map_or_else(
                 || settings_str("_DEFAULT_JS_JSON_PATTERN").to_string(),
