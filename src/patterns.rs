@@ -348,7 +348,6 @@ pub fn module_str(rule: &str, name: &str) -> &'static str {
 }
 
 /// A string from `const.py`, such as `const_str("SKIP_TEMPLATE_TAG")`.
-#[allow(dead_code)] // part of the porting API (docs/PORTING.md)
 pub fn const_str(name: &str) -> &'static str {
     module("const")
         .strings
@@ -359,7 +358,6 @@ pub fn const_str(name: &str) -> &'static str {
 
 /// A string defined at the top of any module, such as
 /// `python_str("formatter/class_attributes", "TEMPLATE_STRING_NEWLINE")`.
-#[allow(dead_code)] // part of the porting API (docs/PORTING.md)
 pub fn python_str(module_name: &str, name: &str) -> &'static str {
     module(module_name)
         .strings
@@ -370,7 +368,6 @@ pub fn python_str(module_name: &str, name: &str) -> &'static str {
 
 /// A set of strings defined at the top of any module, such as
 /// `python_set("formatter/js", "_CODE_TYPES")`.
-#[allow(dead_code)] // part of the porting API (docs/PORTING.md)
 pub fn python_set(module_name: &str, name: &str) -> &'static HashSet<String> {
     string_set(&format!("{module_name}/{name}"))
 }

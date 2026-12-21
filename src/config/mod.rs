@@ -10,11 +10,6 @@
 //! `config.max_line_length`. Patterns that never change are reached through
 //! accessor methods of the same names (`config.attribute_pattern()`).
 
-// Config carries every setting and pattern of djLint's Config, for the
-// formatter as well as the linter; until the formatter is ported, some are
-// read by nothing.
-#![allow(dead_code)]
-
 mod editorconfig;
 mod files;
 mod tags;
@@ -29,8 +24,8 @@ pub use tags::TagPatterns;
 
 use crate::format::{BlankLinePatterns, FormatPatterns};
 use crate::patterns::{
-    DATA_SET, Exclude, Rule, RuleKind, pattern_list, settings_dict, settings_re, settings_set,
-    settings_str, settings_strings,
+    DATA_SET, Exclude, Rule, RuleKind, pattern_list, settings_re, settings_set, settings_str,
+    settings_strings,
 };
 use crate::python::{PyDict, PyValue, json_string, str_repr};
 use crate::re::{Re, flags};
@@ -336,7 +331,7 @@ fn check_settings(settings: &files::Settings, report: &mut dyn FnMut(&str)) {
         .collect();
     for name in settings.values.keys() {
         if !known.contains(&name) {
-            let close = crate::python::get_close_matches(name, known.iter().copied(), 1, 0.6);
+            let close = crate::difflib::get_close_matches(name, known.iter().copied(), 1, 0.6);
             let hint = close
                 .first()
                 .map(|c| format!(" Did you mean {c}?"))
@@ -557,7 +552,6 @@ pub struct Config {
     pub ignore_case: bool,
     pub close_void_tags: bool,
     pub no_line_after_yaml: bool,
-    pub no_indent_inner_html: bool,
     pub sort_attributes: bool,
     pub sort_load_tags: bool,
     pub name_endblocks: bool,
@@ -572,9 +566,6 @@ pub struct Config {
     pub format_attribute_js_json: bool,
     pub format_attribute_js_json_min_props: i64,
     pub linter_output_format: String,
-    /// Regex of the paths, and the comma separated codes to skip there, in
-    /// the order given.
-    pub per_file_ignores: Vec<(String, String)>,
     /// Compiled `per_file_ignores` patterns (re.X), in the same order.
     per_file_ignore_patterns: Vec<(Arc<Re>, Vec<String>)>,
     /// Comma separated template tags; `None` when not set.
@@ -595,8 +586,6 @@ pub struct Config {
     pub max_line_length: i64,
     pub max_attribute_length: i64,
     pub max_blank_lines: i64,
-    /// The exclude regexes, joined with `\n| `.
-    pub exclude: String,
     exclude_pattern: Arc<Re>,
     /// The `files` setting, as the settings file gives it.
     pub files: Option<PyValue>,
@@ -608,10 +597,6 @@ pub struct Config {
     /// Whether a profile was chosen; without one the linter follows html.
     pub has_profile: bool,
     pub profile: String,
-    pub ignore: String,
-    pub include: String,
-    /// The custom rules djlint-rs cannot run, by name.
-    pub skipped_rules: Vec<String>,
     entity_rule: Option<Arc<Rule>>,
     /// The rules that run, in djLint's order.
     pub linter_rules: Vec<Arc<Rule>>,
@@ -932,11 +917,6 @@ impl Config {
             }
         }
         let all_excludes: Vec<&String> = excludes.iter().chain(&extensions).collect();
-        let exclude = all_excludes
-            .iter()
-            .map(|s| s.as_str())
-            .collect::<Vec<_>>()
-            .join("\n| ");
         // The patterns are verbose, so each gets a group and a line of its
         // own: a `#` comment in one ends with it. Nothing to exclude matches
         // no path.
@@ -1188,7 +1168,6 @@ impl Config {
             ignore_case,
             close_void_tags,
             no_line_after_yaml,
-            no_indent_inner_html,
             sort_attributes,
             sort_load_tags,
             name_endblocks,
@@ -1202,7 +1181,6 @@ impl Config {
             format_attribute_js_json,
             format_attribute_js_json_min_props,
             linter_output_format,
-            per_file_ignores,
             per_file_ignore_patterns,
             blank_line_after_tag,
             blank_line_before_tag,
@@ -1216,7 +1194,6 @@ impl Config {
             max_line_length,
             max_attribute_length,
             max_blank_lines,
-            exclude,
             exclude_pattern,
             files,
             stdin,
@@ -1225,9 +1202,6 @@ impl Config {
             allow_empty_input,
             has_profile,
             profile,
-            ignore,
-            include,
-            skipped_rules,
             entity_rule,
             linter_rules,
             format_attribute_js_json_pattern,
@@ -1377,10 +1351,6 @@ impl Config {
 
     pub fn template_tags_imx_pattern(&self) -> &'static Re {
         settings_re("_TEMPLATE_TAGS_IMX_PATTERN")
-    }
-
-    pub fn break_before(&self) -> &'static str {
-        settings_str("_BREAK_BEFORE")
     }
 
     pub fn ignored_attributes(&self) -> &'static HashSet<String> {
@@ -1559,12 +1529,6 @@ fn load_gitignore(root: &Path) -> ignore::gitignore::Gitignore {
     builder
         .build()
         .unwrap_or_else(|_| ignore::gitignore::Gitignore::empty())
-}
-
-/// The settings djLint's `settings_dict` exports, for tests.
-#[allow(dead_code)]
-fn profile_only_blocks() -> &'static serde_json::Map<String, serde_json::Value> {
-    settings_dict("_PROFILE_ONLY_BLOCKS")
 }
 
 #[cfg(test)]

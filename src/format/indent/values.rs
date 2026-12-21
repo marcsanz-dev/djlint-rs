@@ -13,11 +13,11 @@ use crate::text::{char_len, py_lstrip, py_rstrip, py_strip};
 /// Lay out every set assignment and function call, as the options allow.
 pub fn format_values(mut html: String, config: &Config) -> String {
     if !config.no_set_formatting && html.contains("{%") {
-        let doc = Doc::new(&html, "", config);
+        let doc = Doc::new(&html, config);
         html = re("_SET_CONTENT_PATTERN").sub(&html, |caps| format_set(&doc, caps));
     }
     if !config.no_function_formatting && html.contains("{{") {
-        let doc = Doc::new(&html, "", config);
+        let doc = Doc::new(&html, config);
         let pattern = re("_FUNCTION_CONTENT_PATTERN");
         let groups = FunctionGroups {
             indent: pattern.group_index("indent"),

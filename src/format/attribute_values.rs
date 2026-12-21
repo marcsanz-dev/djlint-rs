@@ -31,7 +31,7 @@ pub fn format_attribute_values(html: &str, config: &Config) -> String {
     // same tag, dropped once the first has gone, is found on the next scan.
     let mut html = html.to_string();
     loop {
-        let doc = Doc::new(&html, "", config);
+        let doc = Doc::new(&html, config);
         let mut dropped = false;
         let output = default_type.sub(&html, |caps| {
             let m = caps.whole();
@@ -47,7 +47,7 @@ pub fn format_attribute_values(html: &str, config: &Config) -> String {
         }
     }
 
-    let doc = Doc::new(&html, "", config);
+    let doc = Doc::new(&html, config);
     form_method.sub(&html, |caps| {
         let m = caps.whole();
         if is_left_alone(&doc, m) {

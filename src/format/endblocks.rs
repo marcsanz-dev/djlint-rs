@@ -17,7 +17,7 @@ pub fn name_endblocks(html: &str, config: &Config) -> String {
         return html.to_string();
     }
     let pattern = python_re("formatter/endblocks", "_BLOCK_PATTERN");
-    let doc = Doc::new(html, "", config);
+    let doc = Doc::new(html, config);
     let mut open_blocks: Vec<(Option<&str>, usize)> = Vec::new();
     let mut output = String::with_capacity(html.len());
     let mut cursor = 0;

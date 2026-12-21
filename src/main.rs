@@ -1,18 +1,18 @@
-//! djlint-rs: a fast, drop-in port of djLint's linter.
+//! djlint-rs: a fast, drop-in port of djLint, the HTML template linter and
+//! formatter.
 //!
 //! The command line, the settings and the report follow djLint 1.54.9 to
-//! the byte; the formatter (`--reformat`, `--check`) and the language
-//! server (`--lsp`) are not ported yet.
+//! the byte; the language server (`--lsp`) is not ported yet.
 
 /// mimalloc scales across threads far better than the system allocator,
 /// which matters with every file linted on its own thread.
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
-#[allow(dead_code)] // used by the formatter, which is not wired in yet
 mod beautify;
 mod cli;
 mod config;
+mod difflib;
 mod discover;
 mod engine;
 mod format;
@@ -26,24 +26,20 @@ mod pyjson;
 mod python;
 mod re;
 mod rules;
+mod run;
 mod server;
 mod term;
 mod text;
 mod tokenizer;
 mod yaml;
 
-use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
-
-use rayon::prelude::*;
 
 use crate::cli::{Command, Exit, Values};
 use crate::config::{Config, Options, UsageError};
-use crate::engine::LintError;
-use crate::output::{FileResult, Unreadable};
 use crate::patterns::{DATA_SET, RuleKind};
-use crate::term::{Color, Printer, Stream, eprint_line, print_line, style};
+use crate::term::{eprint_line, print_line};
 
 /// The name the program was started by, as click shows it in messages.
 fn program_name() -> String {
@@ -140,112 +136,6 @@ fn options(values: &Values) -> Options {
     }
 }
 
-/// Python's `OSError.strerror` for a file that could not be read, as the C
-/// runtime words it.
-fn os_error_reason(error: &std::io::Error) -> String {
-    match (error.kind(), error.raw_os_error()) {
-        (std::io::ErrorKind::NotFound, _) => "No such file or directory".into(),
-        (std::io::ErrorKind::PermissionDenied, _) => "Permission denied".into(),
-        // Windows: a directory, or a file another program holds locked.
-        (_, Some(5 | 32 | 33)) if cfg!(windows) => "Permission denied".into(),
-        (std::io::ErrorKind::IsADirectory, _) => "Is a directory".into(),
-        _ => {
-            let text = error.to_string();
-            text.split(" (os error").next().unwrap_or(&text).to_string()
-        }
-    }
-}
-
-/// `lint_file`: read a file as djLint does (utf-8, universal newlines) and
-/// lint it, or say why it could not be read.
-fn lint_file(path: &Path, config: &Config) -> Result<Vec<LintError>, String> {
-    let config = config.for_file(path);
-    let phase = engine::profile::start();
-    let bytes = std::fs::read(path).map_err(|e| os_error_reason(&e))?;
-    engine::profile::stop("(read)", phase);
-    let text = match String::from_utf8(bytes) {
-        Ok(text) => text,
-        Err(e) => {
-            let message = python::utf8_error_message(e.as_bytes(), &e.utf8_error());
-            return Err(format!("not valid UTF-8: {message}"));
-        }
-    };
-    let text = text::normalize_newlines(text);
-    let filepath = path.to_string_lossy().replace('\\', "/");
-    let phase = engine::profile::start();
-    let errors = engine::lint(&text, &filepath, &config);
-    engine::profile::stop("(lint)", phase);
-    Ok(errors)
-}
-
-/// The paths of the `files` setting, as Python iterates the value.
-fn files_setting(value: &python::PyValue) -> Vec<String> {
-    match value {
-        python::PyValue::List(items) => items.iter().map(python::PyValue::py_str).collect(),
-        python::PyValue::Str(s) => s.chars().map(String::from).collect(),
-        python::PyValue::Dict(d) => d.keys().map(str::to_string).collect(),
-        other => vec![other.py_str()],
-    }
-}
-
-/// click's progress bar, which djLint shows on stderr while it works: on a
-/// terminal a bar, elsewhere its label once.
-struct Progress {
-    label: String,
-    total: usize,
-    shown: bool,
-    terminal: bool,
-}
-
-impl Progress {
-    fn start(total: usize, hidden: bool) -> Progress {
-        let progress = Progress {
-            label: format!("Linting {total}/{total} files"),
-            total,
-            shown: !hidden,
-            terminal: Stream::Stderr.is_terminal(),
-        };
-        if progress.shown {
-            if progress.terminal {
-                progress.render(0);
-            } else {
-                eprint_line(&style(&progress.label, Some(Color::Blue), true, false));
-            }
-        }
-        progress
-    }
-
-    /// `\r` and the bar, as click draws it (36 characters wide).
-    fn render(&self, done: usize) {
-        let width = 36;
-        let filled = (done * width).checked_div(self.total).unwrap_or(width);
-        let line = format!(
-            "\r{} {}",
-            style(
-                &format!("Linting {done}/{} files", self.total),
-                Some(Color::Blue),
-                true,
-                false
-            ),
-            style(
-                &format!("[{}{}]", "#".repeat(filled), "-".repeat(width - filled)),
-                Some(Color::Blue),
-                false,
-                false
-            )
-        );
-        let mut out = Printer::new();
-        out.echo_raw(&line, true);
-    }
-
-    fn finish(self) {
-        if self.shown && self.terminal {
-            self.render(self.total);
-            eprint_line("");
-        }
-    }
-}
-
 fn main() -> ExitCode {
     let prog = program_name();
     let args: Vec<String> = std::env::args_os()
@@ -298,166 +188,6 @@ fn main() -> ExitCode {
     };
     let options = options(&values);
     let src = values.many("src");
-    run(&command, &prog, &src, &options)
-}
-
-fn run(command: &Command, prog: &str, src: &[String], options: &Options) -> ExitCode {
-    let phase = engine::profile::start();
-    let config = match Config::new(&src[0], options) {
-        Ok(config) => config,
-        Err(UsageError { message }) => return usage_error(command, prog, &message, true),
-    };
-    engine::profile::stop("(config)", phase);
-    if config.reformat || config.check {
-        eprint_line(
-            "Error: djlint-rs only lints for now: formatting (--reformat, --check) is not implemented yet.",
-        );
-        return ExitCode::from(2);
-    }
-    let _report = ProfileReport;
-    let mut out = Printer::new();
-
-    let stdin_mode = src.iter().any(|s| s == "-")
-        && (!config.files.as_ref().is_some_and(python::PyValue::truthy)
-            || config.stdin_filename.is_some());
-    let (results, unreadable, files_count) = if stdin_mode {
-        let mut bytes = Vec::new();
-        let _ = std::io::stdin().lock().read_to_end(&mut bytes);
-        let stdin_text = match String::from_utf8(bytes) {
-            Ok(text) => text,
-            Err(e) => {
-                let message = python::utf8_error_message(e.as_bytes(), &e.utf8_error());
-                return usage_error(
-                    command,
-                    prog,
-                    &format!("Input on stdin is not valid UTF-8: {message}"),
-                    true,
-                );
-            }
-        };
-        let excluded = config
-            .stdin_filename
-            .as_deref()
-            .is_some_and(|name| discover::is_excluded(&config, Path::new(name)));
-        let first_line = stdin_text.split('\n').next().unwrap_or("");
-        if excluded || (config.require_pragma && !discover::has_pragma(&config, first_line)) {
-            output::print_no_files_to_check(true, &mut out);
-            return ExitCode::SUCCESS;
-        }
-        let filename = config
-            .stdin_filename
-            .clone()
-            .unwrap_or_else(|| "-".to_string());
-        let file_config = match &config.stdin_filename {
-            Some(name) => config.for_file(Path::new(name)),
-            None => std::borrow::Cow::Borrowed(&config),
-        };
-        // As reading a file does, or a rule on blank lines misses `\r\n`.
-        let html = stdin_text.replace("\r\n", "\n");
-        let filepath = filename.replace('\\', "/");
-        let errors = engine::lint(&html, &filepath, &file_config);
-        (vec![FileResult { filename, errors }], Vec::new(), 1)
-    } else {
-        let file_src: Vec<PathBuf> = match &config.files {
-            Some(files) if files.truthy() && src.iter().any(|s| s == "-") => files_setting(files)
-                .into_iter()
-                .map(PathBuf::from)
-                .collect(),
-            _ => src.iter().map(PathBuf::from).collect(),
-        };
-        let phase = engine::profile::start();
-        let found = discover::get_src(&file_src, &config);
-        engine::profile::stop("(discover)", phase);
-        if found.paths.is_empty() {
-            output::print_no_files_to_check(found.excluded, &mut out);
-            return if found.excluded || config.allow_empty_input {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::from(2)
-            };
-        }
-        if !config.quiet && !config.github_output && !config.sarif {
-            out.echo("", false);
-        }
-        out.flush();
-        let progress = Progress::start(
-            found.paths.len(),
-            config.github_output || config.sarif || config.quiet,
-        );
-        let outcomes: Vec<(PathBuf, Result<Vec<LintError>, String>)> = found
-            .paths
-            .par_iter()
-            .map(|p| (p.clone(), lint_file(p, &config)))
-            .collect();
-        progress.finish();
-        let mut results = Vec::new();
-        let mut unreadable = Vec::new();
-        for (path, outcome) in outcomes {
-            let filename = path.to_string_lossy().into_owned();
-            match outcome {
-                Ok(errors) => results.push(FileResult { filename, errors }),
-                Err(reason) => unreadable.push(Unreadable {
-                    path: filename,
-                    reason,
-                }),
-            }
-        }
-        let count = results.len();
-        (results, unreadable, count)
-    };
-
-    let phase = engine::profile::start();
-    let found = if config.sarif {
-        output::print_sarif_output(&config, &results, &unreadable, &mut out)
-    } else if config.github_output {
-        output::print_github_output(&config, &results, &unreadable, &mut out)
-    } else {
-        match output::print_output(&config, &results, files_count, &unreadable, &mut out) {
-            Ok(found) => found,
-            Err(exception) => {
-                out.flush();
-                return crash(&exception);
-            }
-        }
-    };
-    engine::profile::stop("(output)", phase);
-    out.flush();
-
-    // These files went unchecked, which --warn does not make a pass.
-    if !unreadable.is_empty() {
-        ExitCode::from(2)
-    } else if found > 0 && !config.warn {
-        ExitCode::from(1)
-    } else {
-        ExitCode::SUCCESS
-    }
-}
-
-/// djLint's `_fail_with_usage_code`: an exception that escapes is printed
-/// with its traceback (here, its last line: the exception itself) and
-/// exits 2, so a crash does not read as "found something".
-fn crash(exception: &str) -> ExitCode {
-    // traceback.print_exc writes straight to stderr: nothing is stripped
-    let mut text = format!("{exception}\n");
-    if cfg!(windows) {
-        text = text.replace('\n', "\r\n");
-    }
-    let _ = std::io::Write::write_all(&mut std::io::stderr(), text.as_bytes());
-    eprint_line(&style(
-        "djLint failed and did not finish checking. This is not a clean run. \
-         Please report unexpected failures at https://github.com/djlint/djLint/issues",
-        Some(Color::Red),
-        true,
-        false,
-    ));
-    ExitCode::from(2)
-}
-
-/// Prints the per-rule profile when the run ends.
-struct ProfileReport;
-
-impl Drop for ProfileReport {
-    fn drop(&mut self) {
-        engine::profile::report();
-    }
+    run::run(&src, &options)
+        .unwrap_or_else(|UsageError { message }| usage_error(&command, &prog, &message, true))
 }

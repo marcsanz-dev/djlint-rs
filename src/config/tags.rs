@@ -7,8 +7,6 @@
 //! inline literals. Both are exported from djLint (`settings_str` and
 //! `config_literal`); this module joins them in the same order.
 
-#![allow(dead_code)] // the formatter reads these (see config/mod.rs)
-
 use crate::config::split_option_list;
 use crate::patterns::{config_literal as lit, const_set, settings_dict, settings_str};
 
@@ -61,8 +59,10 @@ fn join_sorted(names: impl Iterator<Item = String>) -> String {
 /// The pattern strings of a Config, with the names `Config` gives them.
 #[derive(Clone, Debug)]
 pub struct TagPatterns {
+    #[cfg(test)]
     pub custom_blocks: String,
     pub custom_html: String,
+    #[cfg(test)]
     pub ignore_blocks: Option<String>,
     pub indent_html_tags: String,
     pub always_self_closing_html_tags: String,
@@ -266,8 +266,10 @@ impl TagPatterns {
         }
 
         TagPatterns {
+            #[cfg(test)]
             custom_blocks,
             custom_html,
+            #[cfg(test)]
             ignore_blocks,
             indent_html_tags,
             always_self_closing_html_tags,

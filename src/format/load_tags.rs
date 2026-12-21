@@ -38,7 +38,7 @@ pub fn sort_load_tags(html: &str, config: &Config) -> String {
         return html.to_string();
     }
     let pattern = python_re("formatter/load_tags", "_LOAD_TAG_PATTERN");
-    let doc = Doc::new(html, "", config);
+    let doc = Doc::new(html, config);
     pattern.sub(html, |caps| {
         let m = caps.whole();
         let span = caps

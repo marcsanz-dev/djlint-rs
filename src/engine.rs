@@ -24,8 +24,6 @@ pub struct LintError {
 /// most once.
 pub struct Doc<'a> {
     pub html: &'a str,
-    #[allow(dead_code)] // part of the porting API (docs/PORTING.md)
-    pub filepath: &'a str,
     pub config: &'a Config,
     pub lines: Lines<'a>,
     tags: OnceCell<Vec<TagToken>>,
@@ -49,10 +47,9 @@ struct IgnoredRule {
 }
 
 impl<'a> Doc<'a> {
-    pub fn new(html: &'a str, filepath: &'a str, config: &'a Config) -> Doc<'a> {
+    pub fn new(html: &'a str, config: &'a Config) -> Doc<'a> {
         Doc {
             html,
-            filepath,
             config,
             lines: Lines::new(html),
             tags: OnceCell::new(),
@@ -186,7 +183,6 @@ impl<'a> Doc<'a> {
     }
 
     /// `ends_inside_html_attribute`.
-    #[allow(dead_code)] // part of the porting API (docs/PORTING.md)
     pub fn ends_inside_html_attribute(&self, m: Span) -> bool {
         self.inside_html_attribute(Span {
             start: m.end.saturating_sub(1),
@@ -386,7 +382,7 @@ fn is_reported(doc: &Doc, m: Span, rule: &Rule) -> bool {
 
 /// Lint one document.
 pub fn lint(html: &str, filepath: &str, config: &Config) -> Vec<LintError> {
-    let doc = Doc::new(html, filepath, config);
+    let doc = Doc::new(html, config);
     let ignored = config.per_file_ignored_codes(filepath);
 
     let trace = std::env::var_os("DJLINT_RS_TRACE").is_some();

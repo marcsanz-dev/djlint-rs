@@ -175,7 +175,7 @@ enum Layout {
 /// of it. What that matches is a line and, but with `preserve_blank_lines`,
 /// the blank lines after it, up to the last line break of the run.
 fn strip_spaces(html: &str, config: &Config, layout: Layout) -> String {
-    let doc = Doc::new(html, "", config);
+    let doc = Doc::new(html, config);
     let trans_blocks = LazyCell::new(|| TransBlocks::new(config, html));
     let bytes = html.as_bytes();
     let blank = |c: char| c == ' ' || c == '\t';
@@ -334,7 +334,7 @@ pub fn clean_whitespace(html: &str, config: &Config) -> String {
 
     let blank_lines = &config.format_patterns().blank_lines;
     for tag in &blank_lines.after {
-        let doc = Doc::new(&html, "", config);
+        let doc = Doc::new(&html, config);
         let spaced = tag.run.sub(&html, |caps| {
             let m = caps.whole();
             let line_break = if needs_blank_line_after(&doc, m) {
@@ -348,7 +348,7 @@ pub fn clean_whitespace(html: &str, config: &Config) -> String {
     }
     if let Some(opening_line) = &blank_lines.opening_line {
         for tag in &blank_lines.before {
-            let doc = Doc::new(&html, "", config);
+            let doc = Doc::new(&html, config);
             let spaced = tag.run.sub(&html, |caps| {
                 let m = caps.whole();
                 let line_break = if needs_blank_line_before(&doc, m, tag, opening_line) {
@@ -578,7 +578,7 @@ fn condense_html_line(doc: &Doc, caps: &Caps) -> String {
     // so indenting did not spread its attributes. Joined to its closing tag
     // it no longer does, and the next run would spread them.
     let opening = caps.text(html, 1).unwrap_or("");
-    let opening_doc = Doc::new(opening, "", doc.config);
+    let opening_doc = Doc::new(opening, doc.config);
     let Some(token) = opening_doc.tags().first() else {
         return condensed;
     };
@@ -643,7 +643,7 @@ pub fn condense_html(html: &str, config: &Config, authored_html: &str) -> String
     }
     let patterns = &config.format_patterns().condense;
 
-    let doc = Doc::new(html, "", config);
+    let doc = Doc::new(html, config);
     let html = patterns
         .html_line
         .sub(html, |caps| condense_html_line(&doc, caps));
@@ -655,7 +655,7 @@ pub fn condense_html(html: &str, config: &Config, authored_html: &str) -> String
     // with the text either side and whitespace at its edges renders.
     let mut multiline_blocks =
         multiline_template_blocks(authored_html, &patterns.authored_template_block);
-    let doc = Doc::new(&html, "", config);
+    let doc = Doc::new(&html, config);
     patterns.template_line.sub(&html, |caps| {
         let m = caps.whole();
         let unchanged = || html[m.start..m.end].to_string();

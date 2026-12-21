@@ -23,7 +23,7 @@ pub fn format_entities(html: &str, config: &Config) -> String {
     if config.no_entity_formatting {
         return html.to_string();
     }
-    let doc = Doc::new(html, "", config);
+    let doc = Doc::new(html, config);
     entity_pattern.sub(html, |caps| {
         let m = caps.whole();
         let entity = &html[m.start..m.end];

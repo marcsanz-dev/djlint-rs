@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use std::sync::LazyLock;
 
 use crate::config::Options;
-use crate::python::{PyDict, PyValue, get_close_matches, parse_int};
+use crate::difflib::get_close_matches;
+use crate::python::{PyDict, PyValue, parse_int};
 
 /// Options of the command line that are not about a template.
 const NOT_SETTINGS: [&str; 15] = [

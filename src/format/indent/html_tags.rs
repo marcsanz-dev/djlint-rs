@@ -45,7 +45,7 @@ impl<'a> HtmlTags<'a> {
         if !value.contains('<') {
             return value.to_string();
         }
-        let doc = Doc::new(value, "", self.config);
+        let doc = Doc::new(value, self.config);
         let mut output = String::with_capacity(value.len());
         // Where the last line of the output starts.
         let mut line_start = 0;

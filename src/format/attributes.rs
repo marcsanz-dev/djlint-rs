@@ -775,7 +775,7 @@ pub(crate) mod tests {
     /// `format_attributes` on the first tag of a document.
     fn format_first(html: &str, set: impl FnOnce(&mut Options)) -> String {
         let config = config(set);
-        let doc = Doc::new(html, "", &config);
+        let doc = Doc::new(html, &config);
         let token = &doc.tags()[0];
         format_attributes(&doc, token, &html[..token.start])
     }

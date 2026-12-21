@@ -88,7 +88,7 @@ fn fix_case<'a>(tag: &'a str, config: &Config) -> Cow<'a, str> {
 /// back to one line and their values quoted.
 pub fn compress_html(html: &str, config: &Config) -> String {
     let source = tokenizer_source(html, config);
-    let doc = Doc::new(html, "", config);
+    let doc = Doc::new(html, config);
     let mut output = String::with_capacity(html.len());
     let mut previous_end = 0;
     for token in tokenize_tags(&source) {

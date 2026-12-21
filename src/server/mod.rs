@@ -319,11 +319,12 @@ fn folder_path(folder: &PyValue) -> Option<PathBuf> {
     paths::path_of_uri(folder.as_dict()?.get("uri")?.as_str()?)
 }
 
-/// What a panic said.
+/// What a panic said, or the exception that stopped the formatter.
 fn panic_message(panic: &(dyn std::any::Any + Send)) -> String {
     panic
-        .downcast_ref::<String>()
-        .cloned()
+        .downcast_ref::<crate::format::Exception>()
+        .map(|exception| exception.0.clone())
+        .or_else(|| panic.downcast_ref::<String>().cloned())
         .or_else(|| panic.downcast_ref::<&str>().map(ToString::to_string))
         .unwrap_or_else(|| "unknown error".to_string())
 }

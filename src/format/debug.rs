@@ -68,7 +68,7 @@ fn run(stage: &str, call: &Call, config: &Config) -> Value {
             let start: usize = call.argument(1);
             let before_tag: String = call.argument(2);
             let start = crate::text::advance_chars(html, 0, start);
-            let doc = crate::engine::Doc::new(html, "", config);
+            let doc = crate::engine::Doc::new(html, config);
             let token = doc
                 .tags()
                 .iter()
@@ -97,6 +97,13 @@ fn run(stage: &str, call: &Call, config: &Config) -> Value {
         "restore_mako" => {
             let masked: Vec<MaskedMako> = call.argument(1);
             json!(super::mako::restore_mako(html, &masked))
+        }
+        "unified_diff" => {
+            let formatted: String = call.argument(1);
+            json!(crate::difflib::unified_diff(
+                &crate::text::py_splitlines(html),
+                &crate::text::py_splitlines(&formatted)
+            ))
         }
         _ => panic!("no formatter stage named {stage}"),
     }

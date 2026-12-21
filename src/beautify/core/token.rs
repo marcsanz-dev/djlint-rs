@@ -12,7 +12,6 @@ use super::directives::DirectiveMap;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TokenType {
     Start,
-    Raw,
     Eof,
     StartExpr,
     EndExpr,

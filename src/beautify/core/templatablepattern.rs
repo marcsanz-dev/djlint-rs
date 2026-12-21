@@ -135,22 +135,6 @@ impl TemplatablePattern {
         result
     }
 
-    #[allow(dead_code)] // part of the Python API, used by the html beautifier
-    pub fn disable(&self, language: &str) -> TemplatablePattern {
-        let mut result = self.clone();
-        result.disabled.set(language, true);
-        result.update();
-        result
-    }
-
-    #[allow(dead_code)] // part of the Python API, used by the html beautifier
-    pub fn exclude(&self, language: &str) -> TemplatablePattern {
-        let mut result = self.clone();
-        result.excluded.set(language, true);
-        result.update();
-        result
-    }
-
     pub fn starting_with(&self, pattern: Pat) -> TemplatablePattern {
         self.with(self.pattern.starting_with(pattern))
     }

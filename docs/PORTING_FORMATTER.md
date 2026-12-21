@@ -19,7 +19,7 @@ stage is a function from the document (and `Config`) to the document.
 | a string there | `python_str("formatter/expand", "NAME")` |
 | a set of strings there | `python_set("formatter/js", "_CODE_TYPES")` |
 | `pattern.sub(function, html)` | `re.sub(html, \|caps\| ...)` |
-| `inside_ignored_block(config, html, m)` and the like | methods of `Doc::new(html, "", config)`, built once per document |
+| `inside_ignored_block(config, html, m)` and the like | methods of `Doc::new(html, config)`, built once per document |
 | the line checks of `helpers.py` (`is_ignored_block_opening`...), `mask_template_tags` | `src/format/blocks.rs` |
 | `config.<option>` | `config.<option>`; patterns are methods |
 | `s.lstrip()`, `s.rstrip()`, `s.splitlines()` | `text::py_lstrip`, `py_rstrip`, `py_splitlines` |
@@ -44,7 +44,8 @@ stage can be checked before the ones around it exist:
     DJLINT_RS=target/fast/djlint-rs.exe .venv-ref/Scripts/python -I tools/compare_stages.py expand_html
 
 `format_attributes`, which indenting and condensing call for each tag, is
-recorded as a stage too.
+recorded as a stage too, and so is `unified_diff`, the diff that `--check`
+shows of each document.
 
 ## Checking the whole formatter
 

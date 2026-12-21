@@ -6,8 +6,6 @@
 //! attributes, put every block tag on its own line, indent, join what fits
 //! back on one line, and put back what was held aside.
 
-#![allow(dead_code)] // until every stage is ported
-
 mod attribute_values;
 mod attributes;
 mod beautifier;
@@ -32,6 +30,11 @@ mod pytokenize;
 pub use condense::BlankLinePatterns;
 
 use crate::config::Config;
+
+/// An exception djLint does not catch, as Python prints it: its type and
+/// its message. It unwinds out of `format` with
+/// `std::panic::resume_unwind`, for the command line to report as a crash.
+pub struct Exception(pub String);
 
 /// The patterns the stages build from the profile and the settings,
 /// compiled once for each `Config`.

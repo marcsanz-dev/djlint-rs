@@ -522,7 +522,7 @@ impl<'a> Pass<'a> {
             html,
             config,
             patterns,
-            doc: Doc::new(html, "", config),
+            doc: Doc::new(html, config),
             line: RefCell::new(None),
             block_tags: RefCell::new(HashMap::new()),
             touching: RefCell::new(HashMap::new()),

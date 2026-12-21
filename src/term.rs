@@ -152,6 +152,11 @@ impl Printer {
         self.write(text, err, false);
     }
 
+    /// `click.echo(bytes, nl=False)`: to stdout exactly as they are.
+    pub fn echo_bytes(&mut self, bytes: &[u8]) {
+        let _ = self.stdout.write_all(bytes);
+    }
+
     fn write(&mut self, text: &str, err: bool, newline: bool) {
         let color = if err { self.color_err } else { self.color_out };
         let text = if color {

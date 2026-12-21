@@ -33,7 +33,7 @@ pub fn normalize_tags(html: &str, config: &Config) -> String {
     let mut html = html.to_string();
     let mut passes = passes.iter().peekable();
     while passes.peek().is_some() {
-        let doc = Doc::new(&html, "", config);
+        let doc = Doc::new(&html, config);
         let changed = passes
             .by_ref()
             .find_map(|(pattern, fix)| rewrite(&doc, re(pattern), |caps| fix(&doc, caps)));
