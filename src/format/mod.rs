@@ -22,13 +22,36 @@ mod entities;
 mod expand;
 mod indent;
 mod js;
+mod json5;
 mod load_tags;
 mod mako;
+mod pyliteral;
+mod pyset;
+mod pytokenize;
 
-pub use condense::{BlankLinePatterns, CondensePatterns};
-pub use expand::ExpandPatterns;
+pub use condense::BlankLinePatterns;
 
 use crate::config::Config;
+
+/// The patterns the stages build from the profile and the settings,
+/// compiled once for each `Config`.
+pub struct FormatPatterns {
+    blank_lines: BlankLinePatterns,
+    condense: condense::CondensePatterns,
+    expand: expand::ExpandPatterns,
+    indent: indent::IndentPatterns,
+}
+
+impl FormatPatterns {
+    pub fn new(config: &Config) -> FormatPatterns {
+        FormatPatterns {
+            blank_lines: BlankLinePatterns::new(config).unwrap_or_else(|e| panic!("{e}")),
+            condense: condense::CondensePatterns::new(config),
+            expand: expand::ExpandPatterns::new(config),
+            indent: indent::IndentPatterns::new(config),
+        }
+    }
+}
 
 /// `formatter`: the document as djLint formats it.
 pub fn format(config: &Config, raw: &str) -> String {

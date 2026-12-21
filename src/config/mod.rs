@@ -27,10 +27,10 @@ use std::sync::{Arc, Mutex, OnceLock};
 pub use files::find_project_root;
 pub use tags::TagPatterns;
 
-use crate::format::{BlankLinePatterns, CondensePatterns, ExpandPatterns};
+use crate::format::{BlankLinePatterns, FormatPatterns};
 use crate::patterns::{
-    DATA_SET, Exclude, Rule, RuleKind, pattern_list, settings_dict, settings_re, settings_str,
-    settings_strings,
+    DATA_SET, Exclude, Rule, RuleKind, pattern_list, settings_dict, settings_re, settings_set,
+    settings_str, settings_strings,
 };
 use crate::python::{PyDict, PyValue, json_string, str_repr};
 use crate::re::{Re, flags};
@@ -618,14 +618,9 @@ pub struct Config {
     format_attribute_js_json_pattern: Arc<Re>,
     /// The template tag patterns built from the profile and settings.
     pub tags: TagPatterns,
-    /// The patterns of the tags `blank_line_after_tag` and
-    /// `blank_line_before_tag` name.
-    pub blank_line_patterns: Arc<BlankLinePatterns>,
-    /// What each stage of the formatter compiles from these settings, the
-    /// first time it runs.
-    pub expand_patterns: Arc<OnceLock<ExpandPatterns>>,
-    pub condense_patterns: Arc<OnceLock<CondensePatterns>>,
     built: BuiltPatterns,
+    /// What the formatter compiles from these settings, when it first runs.
+    format_patterns: Arc<OnceLock<FormatPatterns>>,
 }
 
 impl Config {
@@ -1161,11 +1156,6 @@ impl Config {
                 None => None,
             },
         };
-        let blank_line_patterns = Arc::new(BlankLinePatterns::new(
-            blank_line_after_tag.as_deref(),
-            blank_line_before_tag.as_deref(),
-            &tags,
-        )?);
         let per_file_ignore_patterns = per_file_ignores
             .iter()
             .map(|(pattern, codes)| {
@@ -1177,7 +1167,7 @@ impl Config {
             })
             .collect::<Result<Vec<_>, UsageError>>()?;
 
-        Ok(Config {
+        let config = Config {
             project_root,
             reformat: o.reformat,
             check: o.check,
@@ -1242,11 +1232,13 @@ impl Config {
             linter_rules,
             format_attribute_js_json_pattern,
             tags,
-            blank_line_patterns,
-            expand_patterns: Arc::default(),
-            condense_patterns: Arc::default(),
             built,
-        })
+            format_patterns: Arc::default(),
+        };
+        if config.reformat || config.check {
+            config.check_format_settings()?;
+        }
+        Ok(config)
     }
 
     /// This configuration with the `.editorconfig` of a file, where it
@@ -1355,6 +1347,24 @@ impl Config {
         }
     }
 
+    /// What the formatter builds from the profile and the settings. It
+    /// panics where djLint raises, on settings that `check_format_settings`
+    /// would have refused.
+    pub fn format_patterns(&self) -> &FormatPatterns {
+        self.format_patterns
+            .get_or_init(|| FormatPatterns::new(self))
+    }
+
+    /// Refuse the settings that hold regular expressions only the formatter
+    /// uses, if they do not compile.
+    fn check_format_settings(&self) -> Result<(), UsageError> {
+        let custom_html = &self.tags.custom_html;
+        if !custom_html.is_empty() {
+            compile_built("custom_html", custom_html, flags::I | flags::X)?;
+        }
+        BlankLinePatterns::new(self).map(|_| ())
+    }
+
     // The patterns and pieces every Config shares.
 
     pub fn attribute_pattern(&self) -> &'static Re {
@@ -1373,8 +1383,8 @@ impl Config {
         settings_str("_BREAK_BEFORE")
     }
 
-    pub fn ignored_attributes(&self) -> &'static str {
-        settings_str("_IGNORED_ATTRIBUTES")
+    pub fn ignored_attributes(&self) -> &'static HashSet<String> {
+        settings_set("_IGNORED_ATTRIBUTES")
     }
 
     pub fn ignored_inline_blocks(&self) -> &'static str {

@@ -30,7 +30,7 @@ pub struct CondensePatterns {
 }
 
 impl CondensePatterns {
-    fn new(config: &Config) -> CondensePatterns {
+    pub fn new(config: &Config) -> CondensePatterns {
         let compile = |pattern: &str, py_flags| {
             Re::new(pattern, py_flags).unwrap_or_else(|e| panic!("a formatter pattern: {e:#}"))
         };
@@ -86,11 +86,7 @@ struct SpacedTag {
 impl BlankLinePatterns {
     /// Each setting is a comma separated list of regular expressions, so
     /// one of them may not compile.
-    pub fn new(
-        after: Option<&str>,
-        before: Option<&str>,
-        tags: &TagPatterns,
-    ) -> Result<BlankLinePatterns, UsageError> {
+    pub fn new(config: &Config) -> Result<BlankLinePatterns, UsageError> {
         let spaced_tag = |name: &str, tag: &str, lead: &str, attach_comments: bool| {
             let comment_lines = if attach_comments {
                 r"(?:^[ \t]*(?:\{#[^\n]*?#\}|<!--[^\n]*?-->)[ \t]*\n)*"
@@ -105,11 +101,11 @@ impl BlankLinePatterns {
                 attach_comments,
             })
         };
-        let after = split_option_list(after.unwrap_or(""))
+        let after = split_option_list(config.blank_line_after_tag.as_deref().unwrap_or(""))
             .iter()
             .map(|tag| spaced_tag("blank_line_after_tag", tag, "", false))
             .collect::<Result<Vec<_>, UsageError>>()?;
-        let before = split_option_list(before.unwrap_or(""))
+        let before = split_option_list(config.blank_line_before_tag.as_deref().unwrap_or(""))
             .iter()
             .map(|tag| {
                 let attach_comments = !tag.starts_with("end");
@@ -121,7 +117,7 @@ impl BlankLinePatterns {
         let opening_line = if before.is_empty() {
             None
         } else {
-            Some(opening_line_pattern(tags)?)
+            Some(opening_line_pattern(&config.tags)?)
         };
         Ok(BlankLinePatterns {
             after,
@@ -336,7 +332,7 @@ pub fn clean_whitespace(html: &str, config: &Config) -> String {
         strip_spaces(html, config, Layout::Both)
     };
 
-    let blank_lines = &config.blank_line_patterns;
+    let blank_lines = &config.format_patterns().blank_lines;
     for tag in &blank_lines.after {
         let doc = Doc::new(&html, "", config);
         let spaced = tag.run.sub(&html, |caps| {
@@ -550,7 +546,7 @@ fn condense_line(doc: &Doc, caps: &Caps, inline: bool) -> Option<String> {
     .sum::<i64>()
         + line_around(html, Span { start, end: m.end }, config.max_line_length);
 
-    let blank_lines = &config.blank_line_patterns;
+    let blank_lines = &config.format_patterns().blank_lines;
     let gets_a_blank_line = || {
         let mut tags = blank_lines.after.iter().chain(&blank_lines.before);
         tags.any(|tag| tag.loose_run.is_match(content))
@@ -645,9 +641,7 @@ pub fn condense_html(html: &str, config: &Config, authored_html: &str) -> String
     if config.preserve_leading_space {
         return html.to_string();
     }
-    let patterns = config
-        .condense_patterns
-        .get_or_init(|| CondensePatterns::new(config));
+    let patterns = &config.format_patterns().condense;
 
     let doc = Doc::new(html, "", config);
     let html = patterns

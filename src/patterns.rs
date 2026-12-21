@@ -334,7 +334,6 @@ pub fn const_set(name: &str) -> &'static HashSet<String> {
 }
 
 /// A set of strings from `settings.py`, such as `settings_set("_IGNORED_ATTRIBUTES")`.
-#[allow(dead_code)] // part of the porting API (docs/PORTING.md)
 pub fn settings_set(name: &str) -> &'static HashSet<String> {
     string_set(&format!("settings/{name}"))
 }

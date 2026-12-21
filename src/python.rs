@@ -7,6 +7,9 @@
 //! as [`PyValue`]s and formats them the way Python does.
 
 use std::fmt::Write as _;
+use std::sync::LazyLock;
+
+use crate::re::Re;
 
 /// A value read from a settings file, as Python holds it.
 #[derive(Clone, Debug, PartialEq)]
@@ -146,62 +149,53 @@ impl PyValue {
     }
 }
 
-/// Characters `str.isprintable()` rejects: the C0 and C1 controls, and the
-/// separators and format characters that appear in real text. (Python also
-/// rejects unassigned code points, which no settings file holds.)
+/// Characters `str.isprintable()` rejects: controls, format characters,
+/// separators other than the space, and code points with no character.
 fn is_unprintable(c: char) -> bool {
-    c.is_control()
-        || matches!(
-            c,
-            '\u{a0}'
-                | '\u{ad}'
-                | '\u{600}'..='\u{605}'
-                | '\u{61c}'
-                | '\u{6dd}'
-                | '\u{70f}'
-                | '\u{1680}'
-                | '\u{180e}'
-                | '\u{2000}'..='\u{200f}'
-                | '\u{2028}'..='\u{202f}'
-                | '\u{205f}'..='\u{2064}'
-                | '\u{2066}'..='\u{206f}'
-                | '\u{3000}'
-                | '\u{e000}'..='\u{f8ff}'
-                | '\u{feff}'
-                | '\u{fff9}'..='\u{fffb}'
-        )
+    static UNPRINTABLE: LazyLock<Re> =
+        LazyLock::new(|| Re::new(r"[\p{C}\p{Z}]", 0).expect("a valid pattern"));
+    if c.is_ascii() {
+        return c.is_ascii_control();
+    }
+    UNPRINTABLE.is_match(c.encode_utf8(&mut [0; 4]))
 }
 
 /// `repr(text)` of a `str`.
 pub fn str_repr(text: &str) -> String {
-    let quote = if text.contains('\'') && !text.contains('"') {
+    code_points_repr(text.chars().map(u32::from))
+}
+
+/// `repr(text)` of a `str` given as its code points, which may be lone
+/// surrogates.
+pub fn code_points_repr(points: impl Iterator<Item = u32> + Clone) -> String {
+    let holds = |quote: char| points.clone().any(|point| point == u32::from(quote));
+    let quote = if holds('\'') && !holds('"') {
         '"'
     } else {
         '\''
     };
-    let mut out = String::with_capacity(text.len() + 2);
+    let mut out = String::new();
     out.push(quote);
-    for c in text.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '\t' => out.push_str("\\t"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            c if c == quote => {
+    for point in points {
+        match char::from_u32(point) {
+            Some('\\') => out.push_str("\\\\"),
+            Some('\t') => out.push_str("\\t"),
+            Some('\n') => out.push_str("\\n"),
+            Some('\r') => out.push_str("\\r"),
+            Some(c) if c == quote => {
                 out.push('\\');
                 out.push(c);
             }
-            c if is_unprintable(c) => {
-                let code = c as u32;
-                if code < 0x100 {
-                    let _ = write!(out, "\\x{code:02x}");
-                } else if code < 0x10000 {
-                    let _ = write!(out, "\\u{code:04x}");
+            Some(c) if !is_unprintable(c) => out.push(c),
+            _ => {
+                let _ = if point < 0x100 {
+                    write!(out, "\\x{point:02x}")
+                } else if point < 0x10000 {
+                    write!(out, "\\u{point:04x}")
                 } else {
-                    let _ = write!(out, "\\U{code:08x}");
-                }
+                    write!(out, "\\U{point:08x}")
+                };
             }
-            c => out.push(c),
         }
     }
     out.push(quote);
@@ -292,25 +286,30 @@ pub fn json_string(text: &str) -> String {
     let mut out = String::with_capacity(text.len() + 2);
     out.push('"');
     for c in text.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\u{8}' => out.push_str("\\b"),
-            '\u{c}' => out.push_str("\\f"),
-            c if (c as u32) < 0x20 || (c as u32) > 0x7e => {
-                let mut units = [0u16; 2];
-                for unit in c.encode_utf16(&mut units) {
-                    let _ = write!(out, "\\u{unit:04x}");
-                }
-            }
-            c => out.push(c),
-        }
+        push_json_char(&mut out, c);
     }
     out.push('"');
     out
+}
+
+/// Add one character of a string as `json.dumps` writes it.
+pub fn push_json_char(out: &mut String, c: char) {
+    match c {
+        '"' => out.push_str("\\\""),
+        '\\' => out.push_str("\\\\"),
+        '\n' => out.push_str("\\n"),
+        '\r' => out.push_str("\\r"),
+        '\t' => out.push_str("\\t"),
+        '\u{8}' => out.push_str("\\b"),
+        '\u{c}' => out.push_str("\\f"),
+        c if (c as u32) < 0x20 || (c as u32) > 0x7e => {
+            let mut units = [0u16; 2];
+            for unit in c.encode_utf16(&mut units) {
+                let _ = write!(out, "\\u{unit:04x}");
+            }
+        }
+        c => out.push(c),
+    }
 }
 
 /// `json.dumps(value, indent=2)`, with Python's separators and ASCII

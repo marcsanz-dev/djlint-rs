@@ -9,7 +9,9 @@
 //! standard: `NaN`, `Infinity` and `-Infinity`, and repeated keys, the last
 //! of which wins.
 
-use crate::python::{PyDict, PyValue};
+use std::fmt::Write as _;
+
+use crate::python::{PyDict, PyValue, float_repr, push_json_char};
 
 /// A document `json.loads` refuses, with the text of its `JSONDecodeError`.
 #[derive(Debug)]
@@ -73,6 +75,66 @@ fn decode(data: &[u8]) -> Result<String, JsonError> {
 
 /// `json.loads(text)`.
 pub fn loads(text: &str) -> Result<PyValue, JsonError> {
+    load(text, false)
+}
+
+/// `json.loads(text)` for writing the document back: every scalar and every
+/// key is the text `json.dumps` writes for it, a `PyValue::Str`. That keeps
+/// what the other values cannot hold: integers beyond 64 bits and lone
+/// surrogates.
+pub fn loads_dumped(text: &str) -> Result<PyValue, JsonError> {
+    load(text, true)
+}
+
+/// `json.dumps(value, indent=indent)` of what `loads_dumped` read. Without
+/// an indent the document is written on one line.
+pub fn dumps_dumped(value: &PyValue, indent: Option<&str>) -> String {
+    let mut out = String::new();
+    write_dumped(value, indent, 0, &mut out);
+    out
+}
+
+fn write_dumped(value: &PyValue, indent: Option<&str>, depth: usize, out: &mut String) {
+    let break_line = |depth: usize, out: &mut String| {
+        if let Some(indent) = indent {
+            out.push('\n');
+            out.extend(std::iter::repeat_n(indent, depth));
+        }
+    };
+    let separate = |i: usize, out: &mut String| {
+        if i > 0 {
+            out.push_str(if indent.is_some() { "," } else { ", " });
+        }
+        break_line(depth + 1, out);
+    };
+    match value {
+        PyValue::List(items) if items.is_empty() => out.push_str("[]"),
+        PyValue::List(items) => {
+            out.push('[');
+            for (i, item) in items.iter().enumerate() {
+                separate(i, out);
+                write_dumped(item, indent, depth + 1, out);
+            }
+            break_line(depth, out);
+            out.push(']');
+        }
+        PyValue::Dict(dict) if dict.is_empty() => out.push_str("{}"),
+        PyValue::Dict(dict) => {
+            out.push('{');
+            for (i, (key, item)) in dict.iter().enumerate() {
+                separate(i, out);
+                out.push_str(key);
+                out.push_str(": ");
+                write_dumped(item, indent, depth + 1, out);
+            }
+            break_line(depth, out);
+            out.push('}');
+        }
+        scalar => out.push_str(scalar.as_str().expect("loads_dumped reads scalars as text")),
+    }
+}
+
+fn load(text: &str, dumped: bool) -> Result<PyValue, JsonError> {
     let chars: Vec<char> = text.chars().collect();
     if chars.first() == Some(&'\u{feff}') {
         return Err(error(
@@ -81,7 +143,7 @@ pub fn loads(text: &str) -> Result<PyValue, JsonError> {
             0,
         ));
     }
-    let scanner = Scanner { s: &chars };
+    let scanner = Scanner { s: &chars, dumped };
     let start = scanner.skip_whitespace(0);
     let (value, end) = match scanner.scan_once(start) {
         Ok(found) => found,
@@ -121,6 +183,8 @@ impl From<JsonError> for Failure {
 
 struct Scanner<'s> {
     s: &'s [char],
+    /// Read scalars as the text `json.dumps` writes for them.
+    dumped: bool,
 }
 
 fn is_whitespace(c: char) -> bool {
@@ -161,23 +225,36 @@ impl Scanner<'_> {
             }
             '{' => return self.parse_object(idx + 1),
             '[' => return self.parse_array(idx + 1),
-            'n' if self.starts_with(idx, "null") => return Ok((PyValue::None, idx + 4)),
-            't' if self.starts_with(idx, "true") => return Ok((PyValue::Bool(true), idx + 4)),
-            'f' if self.starts_with(idx, "false") => {
-                return Ok((PyValue::Bool(false), idx + 5));
-            }
-            'N' if self.starts_with(idx, "NaN") => {
-                return Ok((PyValue::Float(f64::NAN), idx + 3));
-            }
-            'I' if self.starts_with(idx, "Infinity") => {
-                return Ok((PyValue::Float(f64::INFINITY), idx + 8));
-            }
-            '-' if self.starts_with(idx, "-Infinity") => {
-                return Ok((PyValue::Float(f64::NEG_INFINITY), idx + 9));
-            }
             _ => {}
         }
+        let constants = [
+            ("null", PyValue::None),
+            ("true", PyValue::Bool(true)),
+            ("false", PyValue::Bool(false)),
+            ("NaN", PyValue::Float(f64::NAN)),
+            ("Infinity", PyValue::Float(f64::INFINITY)),
+            ("-Infinity", PyValue::Float(f64::NEG_INFINITY)),
+        ];
+        for (word, value) in constants {
+            if self.starts_with(idx, word) {
+                let value = if self.dumped {
+                    PyValue::Str(word.to_string())
+                } else {
+                    value
+                };
+                return Ok((value, idx + word.len()));
+            }
+        }
         self.match_number(idx)
+    }
+
+    /// Add a character to the value of a string.
+    fn push(&self, out: &mut String, c: char) {
+        if self.dumped {
+            push_json_char(out, c);
+        } else {
+            out.push(c);
+        }
     }
 
     /// `_match_number_unicode`.
@@ -221,6 +298,9 @@ impl Scanner<'_> {
             }
         }
         let text: String = self.s[start..idx].iter().collect();
+        if self.dumped {
+            return Ok((PyValue::Str(dumped_number(text, is_float)), idx));
+        }
         let value = if is_float {
             PyValue::Float(text.parse().unwrap_or(f64::NAN))
         } else {
@@ -239,6 +319,9 @@ impl Scanner<'_> {
         let begin = end - 1;
         let len = self.s.len();
         let mut out = String::new();
+        if self.dumped {
+            out.push('"');
+        }
         let mut end = end;
         loop {
             let mut next = end;
@@ -256,9 +339,14 @@ impl Scanner<'_> {
             if next >= len {
                 return Err(self.fail("Unterminated string starting at", begin));
             }
-            out.extend(&self.s[end..next]);
+            for &raw in &self.s[end..next] {
+                self.push(&mut out, raw);
+            }
             next += 1;
             if c == '"' {
+                if self.dumped {
+                    out.push('"');
+                }
                 return Ok((out, next));
             }
             if next == len {
@@ -278,7 +366,7 @@ impl Scanner<'_> {
                     't' => '\t',
                     _ => return Err(self.fail("Invalid \\escape", end - 2)),
                 };
-                out.push(decoded);
+                self.push(&mut out, decoded);
                 continue;
             }
             next += 1;
@@ -304,9 +392,15 @@ impl Scanner<'_> {
                     end = low_end;
                 }
             }
-            // A lone surrogate, which Python keeps, has no `char`; it becomes
-            // the replacement character.
-            out.push(char::from_u32(code).unwrap_or('\u{fffd}'));
+            match char::from_u32(code) {
+                Some(c) => self.push(&mut out, c),
+                None if self.dumped => {
+                    let _ = write!(out, "\\u{code:04x}");
+                }
+                // A lone surrogate, which Python keeps, has no `char`; it
+                // becomes the replacement character.
+                None => out.push('\u{fffd}'),
+            }
         }
     }
 
@@ -370,9 +464,42 @@ impl Scanner<'_> {
     }
 }
 
+/// `json.dumps` of what a JSON number reads as.
+fn dumped_number(text: String, is_float: bool) -> String {
+    if !is_float {
+        return if text == "-0" { "0".into() } else { text };
+    }
+    let number: f64 = text.parse().expect("a JSON number is a float");
+    if number.is_infinite() {
+        let sign = if number < 0.0 { "-" } else { "" };
+        return format!("{sign}Infinity");
+    }
+    float_repr(number)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dumped_documents() {
+        let dumps = |text: &str, indent| dumps_dumped(&loads_dumped(text).unwrap(), indent);
+        assert_eq!(
+            dumps(
+                r#"{"a": 1, "\u0061": [1e2, -0, 1e999, NaN], "b": {}}"#,
+                Some("  ")
+            ),
+            "{\n  \"a\": [\n    100.0,\n    0,\n    Infinity,\n    NaN\n  ],\n  \"b\": {}\n}"
+        );
+        assert_eq!(
+            dumps(
+                "{\"n\": 12345678901234567890123, \"s\": \"é\\ud800\\ud83d\\ude00\\/\u{7f}\"}",
+                None
+            ),
+            r#"{"n": 12345678901234567890123, "s": "\u00e9\ud800\ud83d\ude00/\u007f"}"#
+        );
+        assert!(loads_dumped("{a: 1}").is_err());
+    }
 
     fn err(text: &str) -> String {
         loads(text).unwrap_err().0

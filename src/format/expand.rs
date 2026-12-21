@@ -46,7 +46,7 @@ pub struct ExpandPatterns {
 }
 
 impl ExpandPatterns {
-    fn new(config: &Config) -> ExpandPatterns {
+    pub fn new(config: &Config) -> ExpandPatterns {
         const IX: u32 = flags::I | flags::X;
         const IMX: u32 = IX | flags::M;
         let compile = |pattern: &str, py_flags| {
@@ -915,9 +915,7 @@ impl<'a> Breaks<'a> {
 
 /// `expand_html`: split single line html into many lines based on tags.
 pub fn expand_html(html: &str, config: &Config) -> String {
-    let patterns = config
-        .expand_patterns
-        .get_or_init(|| ExpandPatterns::new(config));
+    let patterns = &config.format_patterns().expand;
     let (html, protected) = ProtectedLines::mask(html);
     let html = Pass::new(&html, config, patterns).break_html_tags(Break::Before);
     let html = Pass::new(&html, config, patterns).break_html_tags(Break::After);
