@@ -41,7 +41,9 @@ it with a stable [Rust toolchain](https://rustup.rs) and a C compiler:
 cargo install --git https://github.com/marcsanz-dev/djlint-rs
 ```
 
-There is nothing else to install: the binary needs no Python.
+There is nothing else to install: the binary needs no Python. On Linux and macOS,
+set `PCRE2_SYS_STATIC=1` for `cargo install` to build in the version of PCRE2
+that djlint-rs is tested with, rather than use the one on the system.
 
 To switch a project from djLint, replace the command. Its settings stay as
 they are.

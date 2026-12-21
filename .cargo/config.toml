@@ -1,0 +1,4 @@
+# Build the PCRE2 that comes with pcre2-sys instead of linking the system's, so
+# that patterns behave the same everywhere and the binary needs no library.
+[env]
+PCRE2_SYS_STATIC = "1"
