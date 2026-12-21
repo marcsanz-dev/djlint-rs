@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
 
 use super::attributes::format_attributes;
-use super::blocks::{inside_protected_trans_block, is_ignored_block_opening, is_safe_closing_tag};
+use super::blocks::{TransBlocks, is_ignored_block_opening, is_safe_closing_tag};
 use crate::config::{Config, TagPatterns, UsageError, compile_built, split_option_list};
 use crate::engine::Doc;
 use crate::patterns::{const_set, const_str, python_re, python_set};
@@ -113,7 +113,9 @@ impl BlankLinePatterns {
             .iter()
             .map(|tag| {
                 let attach_comments = !tag.starts_with("end");
-                spaced_tag("blank_line_before_tag", tag, r"(?<!^\n)", attach_comments)
+                // The lookahead, true of every match, only makes PCRE2 fast.
+                let lead = r"(?=[ \t{<])(?<!^\n)";
+                spaced_tag("blank_line_before_tag", tag, lead, attach_comments)
             })
             .collect::<Result<Vec<_>, UsageError>>()?;
         let opening_line = if before.is_empty() {
@@ -178,6 +180,7 @@ enum Layout {
 /// the blank lines after it, up to the last line break of the run.
 fn strip_spaces(html: &str, config: &Config, layout: Layout) -> String {
     let doc = Doc::new(html, "", config);
+    let trans_blocks = LazyCell::new(|| TransBlocks::new(config, html));
     let bytes = html.as_bytes();
     let blank = |c: char| c == ' ' || c == '\t';
     let mut output = String::with_capacity(html.len());
@@ -209,6 +212,7 @@ fn strip_spaces(html: &str, config: &Config, layout: Layout) -> String {
             let contents = html[contents_start..line_end].trim_end_matches(blank);
             strip_space(
                 &doc,
+                &trans_blocks,
                 Span { start, end },
                 Span {
                     start: contents_start,
@@ -237,7 +241,13 @@ fn strip_spaces(html: &str, config: &Config, layout: Layout) -> String {
 /// One that opens a multi-line ignored block, as in "<textarea>x", has
 /// verbatim content after the opening tag, so only its leading indentation
 /// goes and the line can still be re-indented.
-fn strip_space(doc: &Doc, m: Span, contents: Span, output: &mut String) {
+fn strip_space(
+    doc: &Doc,
+    trans_blocks: &TransBlocks,
+    m: Span,
+    contents: Span,
+    output: &mut String,
+) {
     let config = doc.config;
     let text = &doc.html[m.start..m.end];
     let is_safe_closing_tag = LazyCell::new(|| is_safe_closing_tag(config, text));
@@ -262,7 +272,7 @@ fn strip_space(doc: &Doc, m: Span, contents: Span, output: &mut String) {
         return;
     }
 
-    if inside_protected_trans_block(config, doc.html, m) {
+    if trans_blocks.inside_protected_trans_block(m) {
         output.push_str(py_rstrip(text));
         return;
     }
@@ -667,4 +677,100 @@ pub fn condense_html(html: &str, config: &Config, authored_html: &str) -> String
         }
         condense_line(&doc, caps, true).unwrap_or_else(unchanged)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Options;
+    use crate::format::test_config::config;
+
+    /// Every expected text is what djLint 1.54.9 returns.
+    fn check_clean(set: impl FnOnce(&mut Options), html: &str, expected: &str) {
+        assert_eq!(clean_whitespace(html, &config(set)), expected);
+    }
+
+    fn check_condense(set: impl FnOnce(&mut Options), html: &str, expected: &str) {
+        assert_eq!(condense_html(html, &config(set), ""), expected);
+    }
+
+    #[test]
+    fn blank_lines_go() {
+        let html = "  a  \n\n\n\n <b> \n";
+        check_clean(|_| {}, html, "a\n<b>");
+        check_clean(|o| o.max_blank_lines = Some(2), html, "a\n\n\n<b>\n");
+        check_clean(|o| o.preserve_blank_lines = true, html, "a\n\n\n\n<b>\n");
+        check_clean(|o| o.preserve_leading_space = true, html, "  a\n<b>");
+        check_clean(|_| {}, "\n\n", "");
+    }
+
+    #[test]
+    fn verbatim_whitespace_stays() {
+        check_clean(
+            |_| {},
+            "  <pre>\n  x  \n  </pre> t  \n",
+            "<pre>\n  x  \n  </pre> t",
+        );
+        check_clean(
+            |_| {},
+            "<script>\n  x  \n  </script>  \n",
+            "<script>\n  x  \n</script>",
+        );
+    }
+
+    #[test]
+    fn only_a_trimmed_translation_is_unindented() {
+        check_clean(
+            |_| {},
+            "{% blocktrans %}\n a\n   {% endblocktrans %} b  \n x",
+            "{% blocktrans %}\n a\n   {% endblocktrans %} b\nx",
+        );
+        check_clean(
+            |_| {},
+            "{% blocktrans trimmed %}\n a\n   {% endblocktrans %} b  \n x",
+            "{% blocktrans trimmed %}\na\n{% endblocktrans %} b\nx",
+        );
+    }
+
+    #[test]
+    fn tags_and_front_matter_get_blank_lines() {
+        check_clean(
+            |o| o.blank_line_after_tag = "load".into(),
+            "{% load a %}\n{% load b %}\nx\n{% load c %}\n</p>",
+            "{% load a %}\n{% load b %}\n\nx\n{% load c %}\n</p>",
+        );
+        check_clean(
+            |o| o.blank_line_before_tag = "block".into(),
+            "a\n{# c #}\n{% block a %}\n<div>\n{% block b %}\nx {% block c %}",
+            "a\n\n{# c #}\n{% block a %}\n<div>\n{% block b %}\nx {% block c %}",
+        );
+        check_clean(|_| {}, "---\na: b\n---\nx", "---\na: b\n---\n\nx");
+    }
+
+    #[test]
+    fn rendered_whitespace_stays() {
+        check_condense(|_| {}, "a\n<span>\n  x\n</span>\nb", "a\n<span>x</span>\nb");
+        check_condense(|_| {}, "a<span>\n  x\n</span>b", "a<span> x </span>b");
+        check_condense(|_| {}, "a<span>\n</span>b", "a<span> </span>b");
+    }
+
+    #[test]
+    fn the_line_length_counts_characters() {
+        let html = "<p>\n  éééééééééé\n</p>";
+        check_condense(|o| o.max_line_length = Some(18), html, "<p>éééééééééé</p>");
+        check_condense(|o| o.max_line_length = Some(17), html, html);
+    }
+
+    #[test]
+    fn a_block_stays_spread_for_each_the_author_spread() {
+        let block = "{% if a %}\n  b\n{% endif %}\n";
+        assert_eq!(
+            condense_html(
+                &block.repeat(2),
+                &config(|_| {}),
+                "{% if a %}\nb\n{% endif %}{% if a %}b{% endif %}"
+            ),
+            format!("{block}{{% if a %}}b{{% endif %}}\n")
+        );
+    }
 }

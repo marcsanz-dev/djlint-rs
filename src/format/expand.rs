@@ -914,3 +914,98 @@ pub fn expand_html(html: &str, config: &Config) -> String {
     let html = Pass::new(&html, config, patterns).break_after_template_tags();
     protected.restore(html)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::format::test_config::config;
+
+    /// Every expected text is what djLint 1.54.9 returns.
+    fn check(html: &str, expected: &str) {
+        assert_eq!(expand_html(html, &config(|_| {})), expected);
+    }
+
+    #[test]
+    fn breaks_do_not_part_inline_boxes() {
+        check("x<img>y", "x<img>y");
+        check("x <img>y", "x \n<img>y");
+        check("x<b><img></b>", "x<b><img>\n</b>");
+        check("é<script>a</script>é<br>x", "é<script>a</script>é\n<br>\nx");
+    }
+
+    #[test]
+    fn a_tag_inside_a_closing_tag_is_not_broken_out() {
+        check("</p <p x=\"a\">y", "</p <p x=\"a\">\ny");
+        check("<p>a</p>\n<div", "<p>a</p>\n<div");
+    }
+
+    #[test]
+    fn any_whitespace_ends_a_line() {
+        check(
+            "<span>a</span><div>\u{a0}\n",
+            "<span>a</span>\n<div>\u{a0}\n",
+        );
+    }
+
+    #[test]
+    fn template_tags_inside_html_tags_stay() {
+        check(
+            "<a title='>' {% if x %}{% trans y %}",
+            "<a title='>' {% if x %}{% trans y %}",
+        );
+        // the same tag ended a line inside an html tag before
+        check(
+            "<a\n{% if x %}\n b>\n{% trans y %}{% if x %}{% trans z %}",
+            "<a\n{% if x %}\n b>\n{% trans y %}{% if x %}{% trans z %}",
+        );
+        check(
+            "<a\n{% if q %}\n b>\n{% trans y %}{% if x %}{% trans z %}",
+            "<a\n{% if q %}\n b>\n{% trans y %}\n{% if x %}\n{% trans z %}",
+        );
+    }
+
+    #[test]
+    fn enclosed_tags_follow_the_pieces_of_the_pattern() {
+        let config = config(|_| {});
+        let patterns = ExpandPatterns::new(&config);
+        let is_enclosed = |html: &str| {
+            let start = html.rfind("{% if").unwrap();
+            let end = start + html[start..].find("%}").unwrap() + 2;
+            EnclosedTemplateTags::new(html, &patterns.enclosing_tag_start)
+                .contains(Span { start, end })
+        };
+        assert!(is_enclosed("<a {% if x %}"));
+        assert!(is_enclosed("<a \"}\" {% if x %}"));
+        assert!(is_enclosed("<a {{ '>' }}{# > #}{% > %}{% if x %}"));
+        assert!(is_enclosed("<a \"{% if x %}"));
+        assert!(!is_enclosed("<a> {% if x %}"));
+        assert!(!is_enclosed("<a \">\" {% if x %}"));
+        assert!(!is_enclosed("<a } {% if x %}"));
+        assert!(!is_enclosed("<unknown {% if x %}"));
+        assert!(!is_enclosed("<a {{ x } }}{% if x %}"));
+    }
+
+    #[test]
+    fn a_closing_tag_hidden_in_an_unclosed_one_is_found() {
+        check(
+            "<div>{% endif {% if }} {% endif %}",
+            "<div>\n{% endif \n{% if }}\n \n{% endif %}",
+        );
+    }
+
+    #[test]
+    fn options_keep_or_break_a_line() {
+        let br = config(|o| o.keep_br_inline = true);
+        assert_eq!(expand_html("a<br>b", &br), "a<br>b");
+        // the limit counts characters
+        let multiline = |limit| {
+            config(|o| {
+                o.line_break_after_multiline_tag = true;
+                o.max_attribute_length = Some(limit);
+            })
+        };
+        let html = "<p class='é'>x</p>";
+        assert_eq!(expand_html(html, &multiline(14)), html);
+        assert_eq!(expand_html(html, &multiline(13)), "<p class='é'>\nx\n</p>");
+    }
+}

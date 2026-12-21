@@ -57,3 +57,44 @@ pub fn format_attribute_values(html: &str, config: &Config) -> String {
         format!("{}{}{}", group(1), group(3).to_lowercase(), group(4))
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::format::test_config::config;
+
+    fn check(html: &str, expected: &str) {
+        let config = config(|_| {});
+        assert_eq!(super::format_attribute_values(html, &config), expected);
+    }
+
+    #[test]
+    fn every_default_type_of_a_tag_is_dropped() {
+        check(
+            r#"<script type='text/javascript' type="text/javascript">"#,
+            "<script>",
+        );
+        check(
+            "<link rel=stylesheet type=text/css>",
+            "<link rel=stylesheet>",
+        );
+    }
+
+    #[test]
+    fn a_type_that_says_something_stays() {
+        for html in [
+            "<script type=text/javascript type=module>",
+            "<link type=text/css>",
+            r#"<script {{- x -}} type="text/javascript">"#,
+        ] {
+            check(html, html);
+        }
+    }
+
+    #[test]
+    fn a_form_in_verbatim_text_is_left_alone() {
+        check(
+            "<pre><form method=POST></pre><form method=POST>",
+            "<pre><form method=POST></pre><form method=post>",
+        );
+    }
+}

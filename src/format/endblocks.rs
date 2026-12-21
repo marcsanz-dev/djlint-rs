@@ -50,3 +50,31 @@ pub fn name_endblocks(html: &str, config: &Config) -> String {
     output.push_str(&html[cursor..]);
     output
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::format::test_config::config;
+
+    fn check(html: &str, expected: &str) {
+        let config = config(|o| o.name_endblocks = true);
+        assert_eq!(super::name_endblocks(html, &config), expected);
+    }
+
+    #[test]
+    fn the_nearest_open_block_gives_the_name() {
+        check(
+            "{% block a %}\n{% block %}\n{% endblock %}\n{%- endblock -%}",
+            "{% block a %}\n{% block %}\n{% endblock %}\n{%- endblock a -%}",
+        );
+    }
+
+    #[test]
+    fn one_line_blocks_and_named_endblocks_stay() {
+        for html in [
+            "{% block a %}{% endblock %}",
+            "{% block a %}\n{% endblock b %}",
+        ] {
+            check(html, html);
+        }
+    }
+}

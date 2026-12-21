@@ -33,3 +33,20 @@ pub fn format_entities(html: &str, config: &Config) -> String {
         unescape(entity)
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::format_entities;
+    use crate::format::test_config::config;
+
+    #[test]
+    fn only_entities_of_the_text_that_name_something_change() {
+        assert_eq!(
+            format_entities(
+                "a &mdash; &lt; &mdsah; <pre>&mdash;</pre> {% trans '&mdash;' %} &#8212;",
+                &config(|_| {})
+            ),
+            "a — &lt; &mdsah; <pre>&mdash;</pre> {% trans '&mdash;' %} —"
+        );
+    }
+}
