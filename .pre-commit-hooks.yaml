@@ -1,0 +1,119 @@
+- id: djlint-rs
+  name: djlint-rs linting
+  entry: djlint-rs
+  types_or: [html]
+  language: rust
+
+- id: djlint-rs-django
+  name: djlint-rs linting for Django
+  entry: djlint-rs --profile=django
+  types_or: [html]
+  language: rust
+
+- id: djlint-rs-jinja
+  name: djlint-rs linting for Jinja
+  entry: djlint-rs --profile=jinja
+  types_or: [jinja]
+  language: rust
+
+- id: djlint-rs-nunjucks
+  name: djlint-rs linting for Nunjucks
+  entry: djlint-rs --profile=nunjucks
+  types_or: [nunjucks]
+  language: rust
+
+- id: djlint-rs-handlebars
+  name: djlint-rs linting for Handlebars/Mustache
+  entry: djlint-rs --profile=handlebars
+  files: (?i)\.(handlebars|hbs|mustache)$
+  language: rust
+
+- id: djlint-rs-liquid
+  name: djlint-rs linting for Liquid
+  entry: djlint-rs --profile=liquid
+  types_or: [html, liquid]
+  language: rust
+
+- id: djlint-rs-golang
+  name: djlint-rs linting for Go templates
+  entry: djlint-rs --profile=golang
+  types_or: [gotmpl]
+  language: rust
+
+- id: djlint-rs-tera
+  name: djlint-rs linting for Tera
+  entry: djlint-rs --profile=tera
+  types_or: [html]
+  language: rust
+
+- id: djlint-rs-askama
+  name: djlint-rs linting for Askama
+  entry: djlint-rs --profile=askama
+  types_or: [html]
+  language: rust
+
+- id: djlint-rs-mako
+  name: djlint-rs linting for Mako
+  entry: djlint-rs --profile=mako
+  types_or: [html]
+  language: rust
+
+- id: djlint-rs-reformat
+  name: djlint-rs formatting
+  entry: djlint-rs --reformat
+  types_or: [html]
+  language: rust
+
+- id: djlint-rs-reformat-django
+  name: djlint-rs formatting for Django
+  entry: djlint-rs --reformat --profile=django
+  types_or: [html]
+  language: rust
+
+- id: djlint-rs-reformat-jinja
+  name: djlint-rs formatting for Jinja
+  entry: djlint-rs --reformat --profile=jinja
+  types_or: [jinja]
+  language: rust
+
+- id: djlint-rs-reformat-nunjucks
+  name: djlint-rs formatting for Nunjucks
+  entry: djlint-rs --reformat --profile=nunjucks
+  types_or: [nunjucks]
+  language: rust
+
+- id: djlint-rs-reformat-handlebars
+  name: djlint-rs formatting for Handlebars/Mustache
+  entry: djlint-rs --reformat --profile=handlebars
+  files: (?i)\.(handlebars|hbs|mustache)$
+  language: rust
+
+- id: djlint-rs-reformat-liquid
+  name: djlint-rs formatting for Liquid
+  entry: djlint-rs --reformat --profile=liquid
+  types_or: [html, liquid]
+  language: rust
+
+- id: djlint-rs-reformat-golang
+  name: djlint-rs formatting for Go templates
+  entry: djlint-rs --reformat --profile=golang
+  types_or: [gotmpl]
+  language: rust
+
+- id: djlint-rs-reformat-tera
+  name: djlint-rs formatting for Tera
+  entry: djlint-rs --reformat --profile=tera
+  types_or: [html]
+  language: rust
+
+- id: djlint-rs-reformat-askama
+  name: djlint-rs formatting for Askama
+  entry: djlint-rs --reformat --profile=askama
+  types_or: [html]
+  language: rust
+
+- id: djlint-rs-reformat-mako
+  name: djlint-rs formatting for Mako
+  entry: djlint-rs --reformat --profile=mako
+  types_or: [html]
+  language: rust
