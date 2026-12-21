@@ -481,11 +481,16 @@ def read_project(folder: Path) -> dict[str, bytes]:
     return files
 
 
-def normalize(output: bytes) -> bytes:
-    return output.replace(b"djlint-rs", b"djlint")
-
-
 Outcome = tuple[bytes, bytes, int]
+
+
+def normalize(outcome: Outcome) -> Outcome:
+    """The outcome with one name for both tools.
+
+    Both need it: the path of a checkout may hold the name too.
+    """
+    out, err, code = outcome
+    return out.replace(b"djlint-rs", b"djlint"), err.replace(b"djlint-rs", b"djlint"), code
 
 
 def compare(case: Case) -> tuple[Outcome, dict[str, bytes], Outcome, dict[str, bytes]]:
@@ -519,7 +524,7 @@ def main() -> int:
     expected: list[tuple[str, str]] = []
     failures: list[str] = []
     for case, (ref, ref_files, got, got_files) in zip(chosen, outcomes):
-        got = (normalize(got[0]), normalize(got[1]), got[2])
+        ref, got = normalize(ref), normalize(got)
         if case.crash:
             ref = (ref[0], b"\n".join(ref[1].splitlines()[-2:]), ref[2])
             got = (got[0], b"\n".join(got[1].splitlines()[-2:]), got[2])
