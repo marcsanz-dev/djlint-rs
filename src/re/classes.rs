@@ -9,6 +9,11 @@
 //! PCRE2 counts other numbers (`²`) and leaves out spacing and enclosing
 //! marks and the joiners, which cuts words of many Indic scripts short. So
 //! the shorthands are written out in the pattern handed to PCRE2.
+//!
+//! They also disagree on the case of the Turkish letters: to a
+//! case-insensitive `regex` an `i` is an `İ` too, and an `I` an `ı`, so
+//! `[a-z]+` runs through words that hold them. Classes are given the letter
+//! PCRE2 leaves out; a literal "i" is not, as it only spells names.
 
 use std::sync::LazyLock;
 
@@ -34,8 +39,9 @@ enum Neighbour {
     Other,
 }
 
-/// `pattern` with the word shorthands written out, and `\Z` as PCRE2 has it.
-pub fn expand(pattern: &str, verbose: bool) -> String {
+/// `pattern` with the word shorthands written out, the Turkish letters added
+/// to its classes if it is `caseless`, and `\Z` as PCRE2 has it.
+pub fn expand(pattern: &str, verbose: bool, caseless: bool) -> String {
     let mut out = String::with_capacity(pattern.len());
     let mut before = Neighbour::Other;
     let mut rest = pattern;
@@ -54,7 +60,7 @@ pub fn expand(pattern: &str, verbose: bool) -> String {
             r"\W" => out.push_str(&format!("[^{WORD}]")),
             r"\b" => out.push_str(&boundary(before, next_is_word)),
             r"\B" => out.push_str(&format!("(?!{})", boundary(before, next_is_word))),
-            _ if c == '[' => out.push_str(&expand_class(item)),
+            _ if c == '[' => out.push_str(&expand_class(item, caseless)),
             _ => out.push_str(item),
         }
         before = if c.is_ascii_alphanumeric() || c == '_' {
@@ -132,7 +138,7 @@ fn class_length(s: &str) -> usize {
     s.len()
 }
 
-fn expand_class(class: &str) -> String {
+fn expand_class(class: &str, caseless: bool) -> String {
     let mut out = String::with_capacity(class.len());
     let mut i = 0;
     while let Some(c) = class[i..].chars().next() {
@@ -147,7 +153,36 @@ fn expand_class(class: &str) -> String {
         }
         i += length;
     }
+    if caseless && let Some(members) = out.strip_suffix(']') {
+        let mut members = members.to_string();
+        for (letter, turkish) in [('i', r"\x{130}"), ('I', r"\x{131}")] {
+            if holds_letter(class, letter) {
+                members.push_str(turkish);
+            }
+        }
+        return members + "]";
+    }
     out
+}
+
+/// Whether a class names an ASCII letter, by itself or in a range.
+fn holds_letter(class: &str, letter: char) -> bool {
+    let mut members = Vec::new();
+    let mut rest = &class[1..class.len() - 1];
+    while let Some(c) = rest.chars().next() {
+        let length = if c == '\\' {
+            escape_length(rest)
+        } else {
+            c.len_utf8()
+        };
+        // an escape neither is the letter nor bounds a range of letters
+        members.push((c != '\\').then_some(c));
+        rest = &rest[length..];
+    }
+    members.contains(&Some(letter))
+        || members.windows(3).any(|range| {
+            matches!(range, &[Some(first), Some('-'), Some(last)] if (first..=last).contains(&letter))
+        })
 }
 
 #[cfg(test)]
@@ -187,15 +222,37 @@ mod tests {
     }
 
     #[test]
+    fn classes_hold_the_turkish_letters() {
+        // regex.findall(pattern, "iI\u0130\u0131", regex.I)
+        for (pattern, found) in [
+            ("[a-z]", "iI\u{130}"),
+            ("[A-Z]", "iI\u{131}"),
+            ("[a-zA-Z]", "iI\u{130}\u{131}"),
+            ("[xi]", "iI\u{130}"),
+            ("[^i]", "\u{131}"),
+            ("[a-h]", ""),
+        ] {
+            let text = "iI\u{130}\u{131}";
+            let re = Re::new(pattern, crate::re::flags::I).unwrap();
+            let all: String = re.find_iter(text).map(|m| &text[m.start..m.end]).collect();
+            assert_eq!(all, found, "{pattern}");
+        }
+        assert_eq!(spans("[a-z]", "\u{130}"), []);
+    }
+
+    #[test]
     fn end_of_text_is_the_very_end() {
         assert_eq!(spans(r"x*\Z", "x\n"), [(2, 2)]);
     }
 
     #[test]
     fn escapes_and_comments_are_left_alone() {
-        assert_eq!(super::expand(r"\\w[\]x]\x41", false), r"\\w[\]x]\x41");
         assert_eq!(
-            super::expand("a # it's [\\w\n b", true),
+            super::expand(r"\\w[\]x]\x41", false, false),
+            r"\\w[\]x]\x41"
+        );
+        assert_eq!(
+            super::expand("a # it's [\\w\n b", true, false),
             "a # it's [\\w\n b"
         );
     }
