@@ -427,3 +427,85 @@ pub fn restore_class_attribute_newlines(html: &str) -> String {
     out.push_str(&html[pos..]);
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::format::attributes::tests::config;
+
+    // The expected values are what djLint's functions return.
+
+    #[test]
+    fn css_lists_split_between_entries() {
+        let value =
+            "a:url(data:x;y);b:\"p;q\";c:&quot;r;s&quot;;d:{{ t;u }};/* v;w */e;ñ:\\;f;(g;h";
+        assert_eq!(
+            split_css_list(value, b';'),
+            [
+                "a:url(data:x;y)",
+                "b:\"p;q\"",
+                "c:&quot;r;s&quot;",
+                "d:{{ t;u }}",
+                "/* v;w */e",
+                "ñ:\\;f",
+                "(g;h"
+            ]
+        );
+    }
+
+    #[test]
+    fn separators_in_template_tags_do_not_split() {
+        assert_eq!(
+            split_outside_template_tags("{{ f(\"w, x\") }} 1w, b 2w", "w,"),
+            ["{{ f(\"w, x\") }} 1", " b 2w"]
+        );
+    }
+
+    #[test]
+    fn attribute_line_breaks_are_joined_or_held() {
+        assert_eq!(
+            encode_attribute_newlines(
+                " class=\"a\n  {{ \"x  y\" }}   b\" title=\"p\n q\" srcset=\"a 1x,\n b 2x\" style=\"a: 1;\n  b\"",
+                &config(|_| {})
+            ),
+            " class=\"a {{ \"x  y\" }} b\" title=\"p\0DJLINT_ATTR_NEWLINE\0 q\" srcset=\"a 1x,\n b 2x\" style=\"a: 1; b\""
+        );
+        assert_eq!(
+            encode_attribute_newlines(
+                " class=\"a b\n\n  c \"",
+                &config(|o| o.preserve_class_newlines = true)
+            ),
+            " class=\"a b\0DJLINT_CLASS_NEWLINE\0c\""
+        );
+    }
+
+    #[test]
+    fn only_template_strings_are_held() {
+        let html =
+            "<p>{{ \"a\n b\" }}{# \"a\n b\" #}{% x '%}\n' \\\"\n %}<script>{{ \"a\n\" }}</script>";
+        let encoded = encode_template_string_newlines(html);
+        assert_eq!(
+            encoded,
+            "<p>{{ \"a\0DJLINT_STRING_NEWLINE\0 b\" }}{# \"a\n b\" #}{% x '%}\0DJLINT_STRING_NEWLINE\0' \\\"\n %}<script>{{ \"a\n\" }}</script>"
+        );
+        assert_eq!(restore_template_string_newlines(&encoded), html);
+    }
+
+    #[test]
+    fn class_line_breaks_line_up_under_the_value() {
+        let html = "ñ<a class=\"x|y|z\">|\n  |".replace('|', "\0DJLINT_CLASS_NEWLINE\0");
+        let below = "\n           ";
+        assert_eq!(
+            restore_class_attribute_newlines(&html),
+            format!("ñ<a class=\"x{below}y{below}z\">{below}\n  \n ")
+        );
+    }
+
+    #[test]
+    fn multiline_tags_and_expressions() {
+        assert_eq!(
+            multiline_template_tag_spans("ñ{{ \"}}\n\" }}{% a %}${ f({\n}) }{# \n #}"),
+            [(2, 13), (20, 31)]
+        );
+    }
+}

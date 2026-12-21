@@ -758,3 +758,111 @@ fn format_js_json(config: &Config, value: String, value_indent: &str) -> String 
         None => format_js_with_indent(config, &value, value_indent),
     }
 }
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::config::Options;
+
+    /// A configuration with some options set, and no settings file.
+    pub(crate) fn config(set: impl FnOnce(&mut Options)) -> Config {
+        let mut options = Options::default();
+        set(&mut options);
+        let src = std::env::temp_dir().to_string_lossy().into_owned();
+        Config::with_reporter(&src, &options, &mut |_| {}).expect("a valid configuration")
+    }
+
+    /// `format_attributes` on the first tag of a document.
+    fn format_first(html: &str, set: impl FnOnce(&mut Options)) -> String {
+        let config = config(set);
+        let doc = Doc::new(html, "", &config);
+        let token = &doc.tags()[0];
+        format_attributes(&doc, token, &html[..token.start])
+    }
+
+    // The expected values are what djLint's functions return.
+
+    #[test]
+    fn normalizing() {
+        let normalize = |group: &str| normalize_attributes(&config(|_| {}), group);
+        assert_eq!(
+            normalize("ID=5 viewBox=1  Alt = 'x' title='\"' a=b'c"),
+            "id=\"5\" viewBox=\"1\"  alt=\"x\" title='\"' a=b'c"
+        );
+        // "-}}" and "{{-" strip the space that ends a bare value
+        let glued = "a={{ x -}} b=c {{- d }}";
+        assert_eq!(normalize(glued), glued);
+    }
+
+    #[test]
+    fn sorting() {
+        let config = config(|o| o.sort_attributes = true);
+        assert_eq!(
+            sort_attributes(&config, "b class='x' a=\"{% url %}\" ID=1 a"),
+            "ID=1 class='x' a=\"{% url %}\" a b"
+        );
+        let guarded = "b {% if x %}a{% endif %}";
+        assert_eq!(sort_attributes(&config, guarded), guarded);
+    }
+
+    #[test]
+    fn lists_are_spread_over_lines() {
+        assert_eq!(
+            format_first(
+                "  li<img alt=\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" style=\"color: red; background: url(a;b);\" srcset=\"a.png 1x,b.png 2x\"{{ x }} />",
+                |_| {}
+            ),
+            r#"<img alt="aaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+         style="color: red;
+                background: url(a;b)"
+         srcset="a.png 1x,
+                 b.png 2x"{{ x }} />"#
+        );
+    }
+
+    #[test]
+    fn template_tags_take_lines_of_their_own() {
+        assert_eq!(
+            format_first(
+                "\t<a class=\"x {% if a %}y{% else %}z{% endif %} w\" {% if b %}href=\"x\" id=\"y\"{% endif %}>",
+                |o| {
+                    o.max_attribute_length = Some(5);
+                    o.single_attribute_per_line = true;
+                    o.format_attribute_template_tags = true;
+                }
+            ),
+            "\t<a\n\t    class=\"x\n            {% if a %}y{% else %}z{% endif %}\n            w\"\n\t    {% if b %}href=\"x\" id=\"y\"{% endif %}\n\t>"
+        );
+    }
+
+    #[test]
+    fn javascript_and_json_values() {
+        assert_eq!(
+            format_first(
+                r#"<a x-data='{"a": 12345678901234567890, "b": "é\ud800"}' @click="a();b()" x-init="{a: 1}">"#,
+                |o| {
+                    o.max_attribute_length = Some(5);
+                    o.format_attribute_js_json = true;
+                }
+            ),
+            r#"<a x-data='{
+               "a": 12345678901234567890,
+               "b": "\u00e9\ud800"
+           }'
+   @click="a();
+           b()"
+   x-init="{a: 1}">"#
+        );
+    }
+
+    #[test]
+    fn a_long_line_is_spread_only_if_that_shortens_it() {
+        let html = format!("<a b=\"1\" c=\"2\">{}  ", "x".repeat(20));
+        let format = |limit| format_first(&html, |o| o.max_line_length = Some(limit));
+        let (joined, spread) = ("<a b=\"1\" c=\"2\">", "<a b=\"1\"\n   c=\"2\">");
+        assert_eq!(format(20), joined);
+        assert_eq!(format(30), spread);
+        assert_eq!(format(34), spread);
+        assert_eq!(format(35), joined);
+    }
+}

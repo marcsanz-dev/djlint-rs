@@ -384,12 +384,20 @@ fn fix_pattern(pattern: &str, py_flags: u32) -> String {
             ),
         )
         .replace(r"(?<!-[}%\#]\}\s*)", &not_trimmed);
-    classes::expand(&pattern, is_verbose(&pattern, py_flags))
+    classes::expand(
+        &pattern,
+        is_verbose(&pattern, py_flags),
+        is_caseless(&pattern, py_flags),
+    )
 }
 
 /// Whether whitespace and comments in the pattern are ignored.
 fn is_verbose(pattern: &str, py_flags: u32) -> bool {
     py_flags & flags::X != 0 || leading_inline_flags(pattern).contains('x')
+}
+
+fn is_caseless(pattern: &str, py_flags: u32) -> bool {
+    py_flags & flags::I != 0 || leading_inline_flags(pattern).contains('i')
 }
 
 /// Python writes a code point as `\uXXXX` or `\UXXXXXXXX`; PCRE2 as `\x{...}`.

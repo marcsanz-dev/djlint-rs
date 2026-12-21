@@ -86,9 +86,10 @@ pub fn mask_raw_text_bodies(html: &str, comments: bool) -> String {
     }
     let mut bytes = masked.into_bytes();
     for p in renamed {
-        bytes[p] = html.as_bytes()[p];
+        let character = p..html.ceil_char_boundary(p + 1);
+        bytes[character.clone()].copy_from_slice(&html.as_bytes()[character]);
     }
-    String::from_utf8(bytes).expect("restored ASCII bytes")
+    String::from_utf8(bytes).expect("whole characters were restored")
 }
 
 /// What Django's template lexer reads in a document (`DjangoTemplate`).
@@ -283,6 +284,14 @@ mod tests {
         assert_eq!(masked.len(), html.len());
         assert!(!masked.contains("<div>"));
         assert!(masked.ends_with("</script><p>"));
+    }
+
+    #[test]
+    fn masking_renames_whole_characters() {
+        // "\u{17f}" is an "s" to a case-insensitive pattern
+        let html = "<\u{17f}tyle><script>a</script>";
+        let masked = mask_raw_text_bodies(html, false);
+        assert_eq!(masked, "<\u{17f}tyle><script> </script>");
     }
 
     #[test]
