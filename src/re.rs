@@ -221,7 +221,7 @@ impl Re {
     /// Every non-overlapping match, as `finditer` gives them.
     pub fn find_iter<'a>(&'a self, text: &'a str) -> impl Iterator<Item = Span> + 'a {
         let mut out = Vec::new();
-        self.finditer_each(text, span_of, |m| {
+        self.finditer_each(text, 0, span_of, |m| {
             out.push(m);
             true
         });
@@ -241,7 +241,13 @@ impl Re {
     /// The matches of `finditer` with all their groups, handed to `f` in
     /// order until it returns false.
     pub fn captures_each(&self, text: &str, f: impl FnMut(Caps) -> bool) {
-        self.finditer_each(text, caps_of, f)
+        self.captures_each_from(text, 0, f);
+    }
+
+    /// `captures_each` for the matches from `start` on
+    /// (`pattern.finditer(text, start)`).
+    pub fn captures_each_from(&self, text: &str, start: usize, f: impl FnMut(Caps) -> bool) {
+        self.finditer_each(text, start, caps_of, f)
     }
 
     /// Every match with the span of one capture group (if it took part).
@@ -277,10 +283,11 @@ impl Re {
     fn finditer_each<T: HasSpan>(
         &self,
         text: &str,
+        start: usize,
         read: fn(&[usize]) -> T,
         mut sink: impl FnMut(T) -> bool,
     ) {
-        let mut pos = 0;
+        let mut pos = start;
         let mut empty_at: Option<usize> = None;
         while pos <= text.len() {
             let found = match empty_at {
