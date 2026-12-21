@@ -15,8 +15,6 @@ use crate::patterns::{Rule, module_re, module_set};
 use crate::re::{Caps, Re, Span};
 use crate::text::take_chars;
 
-pub const PORTED: bool = true;
-
 const TEMPLATE_SYNTAX: [&str; 4] = ["{{", "{%", "{#", "${"];
 
 /// One template tag of the document (`_TemplateTag`).

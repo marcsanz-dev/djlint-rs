@@ -12,8 +12,6 @@ use crate::patterns::{Rule, module_re};
 use crate::re::Span;
 use crate::text::char_before;
 
-pub const PORTED: bool = true;
-
 type Branches = Vec<(usize, usize)>;
 
 /// `_exclusive`: whether two attributes are in different conditional branches.

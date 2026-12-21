@@ -5,8 +5,6 @@ use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, const_set, module_re};
 use crate::re::Span;
 
-pub const PORTED: bool = true;
-
 /// `_block_paths`: the offsets where the stack of `{% block %}` tags
 /// changes, and the stack from each one on.
 fn block_paths(doc: &Doc) -> (Vec<usize>, Vec<Vec<usize>>) {

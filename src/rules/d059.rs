@@ -1,8 +1,6 @@
 //! D059: (Django) Consecutive {# #} comment lines should be one
 //! {% comment %} block. Port of `djlint/rules/D059.py`.
 
-pub const PORTED: bool = true;
-
 use crate::engine::{Doc, LintError};
 use crate::helpers::{DjangoTemplate, mask_raw_text_bodies};
 use crate::patterns::{Rule, module_set};

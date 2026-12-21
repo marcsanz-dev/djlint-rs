@@ -12,8 +12,6 @@ use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, module_re, module_str};
 use crate::re::{Re, Span, flags};
 
-pub const PORTED: bool = true;
-
 /// `_BREAK_PATTERN.match(html, pos)`: built from `_BREAK`, anchored.
 static BREAK_AT: LazyLock<Re> = LazyLock::new(|| {
     Re::new(

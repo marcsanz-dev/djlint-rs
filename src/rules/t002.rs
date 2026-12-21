@@ -1,7 +1,5 @@
 //! T002: Double quotes should be used in tags. Port of `djlint/rules/T002.py`.
 
-pub const PORTED: bool = true;
-
 use std::sync::LazyLock;
 
 use crate::engine::{Doc, LintError};

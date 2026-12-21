@@ -31,7 +31,7 @@ jobs:
         run: |
           name="djlint-rs-${GITHUB_REF_NAME}-${{ matrix.target }}"
           mkdir "$name"
-          cp README.md LICENSE "$name/"
+          cp README.md LICENSE LICENSE-THIRD-PARTY "$name/"
           if [ "$RUNNER_OS" = Windows ]; then
             cp "target/${{ matrix.target }}/release/djlint-rs.exe" "$name/"
             7z a "$name.zip" "$name"

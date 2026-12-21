@@ -14,6 +14,7 @@ mod class_attributes;
 mod compress;
 mod condense;
 mod css;
+#[cfg(feature = "debug-stages")]
 pub mod debug;
 mod endblocks;
 mod entities;

@@ -1,90 +1,81 @@
-//! Rules that djLint writes as Python modules rather than patterns.
-//!
-//! Each one is ported to its own file, named after its code. A file whose
-//! `PORTED` is false still reports nothing, and is listed by
-//! `djlint-rs --list-unported`. See docs/PORTING.md.
+//! Rules that djLint writes as Python modules rather than patterns, each in
+//! a file named after its code. See docs/PORTING.md.
 
 use crate::engine::{Doc, LintError};
 use crate::patterns::Rule;
 
-mod d058;
-mod d059;
-mod h009;
-mod h012;
-mod h014;
-mod h016;
-mod h022;
-mod h025;
-mod h036;
-mod h037;
-mod h041;
-mod h042;
-mod h044;
-mod h047;
-mod h048;
-mod h051;
-mod h053;
-mod h054;
-mod h057;
-mod t001;
-mod t002;
-mod t003;
-mod t027;
-mod t038;
-mod t039;
-mod t041;
-mod t042;
-mod t043;
-mod t044;
-mod t045;
-
 type RuleFn = fn(&Rule, &Doc) -> Vec<LintError>;
 
-/// The rule function and whether it is ported, by djLint module name.
-fn lookup(module: &str) -> Option<(RuleFn, bool)> {
-    let name = module.rsplit('.').next().unwrap_or(module);
-    Some(match name {
-        "D058" => (d058::run as RuleFn, d058::PORTED),
-        "D059" => (d059::run, d059::PORTED),
-        "H009" => (h009::run, h009::PORTED),
-        "H012" => (h012::run, h012::PORTED),
-        "H014" => (h014::run, h014::PORTED),
-        "H016" => (h016::run, h016::PORTED),
-        "H022" => (h022::run, h022::PORTED),
-        "H025" => (h025::run, h025::PORTED),
-        "H036" => (h036::run, h036::PORTED),
-        "H037" => (h037::run, h037::PORTED),
-        "H041" => (h041::run, h041::PORTED),
-        "H042" => (h042::run, h042::PORTED),
-        "H044" => (h044::run, h044::PORTED),
-        "H047" => (h047::run, h047::PORTED),
-        "H048" => (h048::run, h048::PORTED),
-        "H051" => (h051::run, h051::PORTED),
-        "H053" => (h053::run, h053::PORTED),
-        "H054" => (h054::run, h054::PORTED),
-        "H057" => (h057::run, h057::PORTED),
-        "T001" => (t001::run, t001::PORTED),
-        "T002" => (t002::run, t002::PORTED),
-        "T003" => (t003::run, t003::PORTED),
-        "T027" => (t027::run, t027::PORTED),
-        "T038" => (t038::run, t038::PORTED),
-        "T039" => (t039::run, t039::PORTED),
-        "T041" => (t041::run, t041::PORTED),
-        "T042" => (t042::run, t042::PORTED),
-        "T043" => (t043::run, t043::PORTED),
-        "T044" => (t044::run, t044::PORTED),
-        "T045" => (t045::run, t045::PORTED),
-        _ => return None,
-    })
+/// Declare the modules, and `rule_of_code` to find their `run` functions.
+macro_rules! rules {
+    ($($module:ident $code:literal,)*) => {
+        $(mod $module;)*
+
+        fn rule_of_code(code: &str) -> Option<RuleFn> {
+            match code {
+                $($code => Some($module::run),)*
+                _ => None,
+            }
+        }
+    };
+}
+
+rules! {
+    d058 "D058",
+    d059 "D059",
+    h009 "H009",
+    h012 "H012",
+    h014 "H014",
+    h016 "H016",
+    h022 "H022",
+    h025 "H025",
+    h036 "H036",
+    h037 "H037",
+    h041 "H041",
+    h042 "H042",
+    h044 "H044",
+    h047 "H047",
+    h048 "H048",
+    h051 "H051",
+    h053 "H053",
+    h054 "H054",
+    h057 "H057",
+    t001 "T001",
+    t002 "T002",
+    t003 "T003",
+    t027 "T027",
+    t038 "T038",
+    t039 "T039",
+    t041 "T041",
+    t042 "T042",
+    t043 "T043",
+    t044 "T044",
+    t045 "T045",
+}
+
+/// The rule that a Python module of djLint holds: `djlint.rules.H014`.
+fn rule_of_module(module: &str) -> Option<RuleFn> {
+    rule_of_code(module.strip_prefix("djlint.rules.")?)
+}
+
+pub fn exists(module: &str) -> bool {
+    rule_of_module(module).is_some()
 }
 
 pub fn run(module: &str, rule: &Rule, doc: &Doc) -> Vec<LintError> {
-    match lookup(module) {
-        Some((f, _)) => f(rule, doc),
-        None => Vec::new(),
-    }
+    rule_of_module(module).map_or_else(Vec::new, |run| run(rule, doc))
 }
 
-pub fn is_ported(module: &str) -> bool {
-    lookup(module).is_some_and(|(_, ported)| ported)
+#[cfg(test)]
+mod tests {
+    use crate::patterns::{DATA_SET, RuleKind};
+
+    #[test]
+    fn every_module_of_djlint_is_ported() {
+        for rule in &DATA_SET.rules {
+            if let RuleKind::Module(module) = &rule.kind {
+                assert!(super::exists(module), "{module} has no port in src/rules/");
+            }
+        }
+    }
 }

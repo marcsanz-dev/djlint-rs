@@ -1,7 +1,5 @@
 //! T001: Variables should be wrapped in a whitespace. Port of `djlint/rules/T001.py`.
 
-pub const PORTED: bool = true;
-
 use super::t027::{close_past_strings, find_from};
 use crate::engine::{Doc, LintError};
 use crate::patterns::Rule;

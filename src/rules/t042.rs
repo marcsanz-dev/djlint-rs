@@ -1,8 +1,6 @@
 //! T042: Content outside a block is not rendered in a template that extends
 //! another. Port of `djlint/rules/T042.py`.
 
-pub const PORTED: bool = true;
-
 use super::t027::{CapsReader, starts_at};
 use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, module_re};

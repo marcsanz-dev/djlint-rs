@@ -1,8 +1,8 @@
-"""Time djLint and djlint-rs linting the same templates.
+"""Time djLint and djlint-rs on the same templates.
 
-    .venv-ref/Scripts/python -I tools/bench.py [--runs 5] [--profile django] PATH...
+    .venv-ref/Scripts/python -I tools/bench.py [--runs 5] PATH... [djLint options]
 
-Each tool lints the paths `--runs` times; the median wall time is reported,
+Each tool runs on the paths `--runs` times; the median wall time is reported,
 for djlint-rs both with every core and with one thread (RAYON_NUM_THREADS=1),
 so the gain from the language alone shows apart from the gain from
 parallelism. djLint itself already spreads files over worker processes.
@@ -47,12 +47,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("paths", nargs="+")
     parser.add_argument("--runs", type=int, default=5)
-    parser.add_argument("--profile")
-    options = parser.parse_args()
+    options, flags = parser.parse_known_args()
+    if "--reformat" in flags:
+        parser.error("--reformat has nothing to do on the second run: use --check")
 
-    args = list(options.paths) + ["--quiet"]
-    if options.profile:
-        args += ["--profile", options.profile]
+    args = [*options.paths, "--quiet", *flags]
     files, size = count_files(options.paths)
     print(f"{files} files, {size / 1e6:.1f} MB, median of {options.runs} runs")
 

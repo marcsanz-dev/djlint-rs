@@ -14,8 +14,6 @@ use crate::patterns::{Rule, module_re};
 use crate::re::Span;
 use crate::text::char_at;
 
-pub const PORTED: bool = true;
-
 const UNVISITED: isize = -2;
 const NOTHING: isize = -1;
 

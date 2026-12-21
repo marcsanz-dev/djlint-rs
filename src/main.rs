@@ -1,8 +1,16 @@
 //! djlint-rs: a fast, drop-in port of djLint, the HTML template linter and
 //! formatter.
 //!
-//! The command line, the settings and the report follow djLint 1.54.9 to
-//! the byte; the language server (`--lsp`) is not ported yet.
+//! The findings, the formatted templates, the command line, the settings and
+//! the report follow djLint 1.54.9 to the byte.
+//!
+//! - `run` lints and formats files, and `server` serves editors.
+//! - `engine` runs the rules: patterns exported from djLint (`patterns`) and
+//!   the ones ported by hand (`rules`).
+//! - `format` is the formatter, one module per stage.
+//! - `re` gives PCRE2 the semantics of Python's `regex`; the `py*` modules
+//!   and `difflib` reproduce the parts of Python's library that djLint's
+//!   output depends on.
 
 /// mimalloc scales across threads far better than the system allocator,
 /// which matters with every file linted on its own thread.
@@ -37,8 +45,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use crate::cli::{Command, Exit, Values};
-use crate::config::{Config, Options, UsageError};
-use crate::patterns::{DATA_SET, RuleKind};
+use crate::config::{Options, UsageError};
 use crate::term::{eprint_line, print_line};
 
 /// The name the program was started by, as click shows it in messages.
@@ -143,23 +150,8 @@ fn main() -> ExitCode {
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
 
-    // djlint-rs's own options, which need no files.
-    if args.iter().any(|a| a == "--djlint-version") {
-        print_line(&DATA_SET.djlint_version);
-        return ExitCode::SUCCESS;
-    }
-    if args.iter().any(|a| a == "--list-unported") {
-        for rule in &DATA_SET.rules {
-            if let RuleKind::Module(module) = &rule.kind
-                && !rules::is_ported(module)
-            {
-                print_line(&format!("{} {}", rule.name, rule.message));
-            }
-        }
-        return ExitCode::SUCCESS;
-    }
-
     let command = Command::new(&prog);
+    #[cfg(feature = "debug-stages")]
     if let [option, stage] = args.as_slice()
         && option == "--debug-format-stage"
     {
@@ -170,7 +162,7 @@ fn main() -> ExitCode {
             let values = command
                 .parse(args)
                 .unwrap_or_else(|_| panic!("bad flags: {flags:?}"));
-            Config::new("dummy/source.html", &options(&values))
+            config::Config::new("dummy/source.html", &options(&values))
                 .unwrap_or_else(|e| panic!("bad configuration: {}", e.message))
         });
         return ExitCode::SUCCESS;

@@ -14,8 +14,6 @@ use crate::patterns::{Rule, module_re, module_set};
 use crate::re::Span;
 use crate::tokenizer::{TagToken, tokenize_tags};
 
-pub const PORTED: bool = true;
-
 const TEMPLATE_SYNTAX: [&str; 3] = ["{{", "{%", "{#"];
 
 fn has_template_syntax(value: &str) -> bool {

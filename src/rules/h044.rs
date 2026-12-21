@@ -9,8 +9,6 @@ use crate::re::Span;
 use crate::text::py_strip;
 use crate::tokenizer::TagToken;
 
-pub const PORTED: bool = true;
-
 /// `_odd_cells`: the cells of a header row written unlike the rest of
 /// that row.
 fn odd_cells<'d>(doc: &'d Doc) -> Vec<&'d TagToken> {

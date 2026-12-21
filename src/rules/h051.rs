@@ -8,8 +8,6 @@ use crate::patterns::{Rule, const_set, module_re};
 use crate::re::Span;
 use crate::text::take_chars;
 
-pub const PORTED: bool = true;
-
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {
     let html = doc.html;
     let role = module_re("H051", "_ROLE_PATTERN");

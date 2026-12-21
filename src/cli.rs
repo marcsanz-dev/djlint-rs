@@ -114,10 +114,6 @@ impl Param {
     }
 }
 
-/// djlint-rs's own options, which djLint does not have: hidden from the
-/// help and from click's suggestions.
-const HIDDEN_FLAGS: [&str; 2] = ["--list-unported", "--djlint-version"];
-
 /// A value of a parameter once click has converted it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Val {
@@ -319,10 +315,6 @@ impl Command {
                 break;
             }
             if arg.starts_with('-') && arg.chars().count() > 1 {
-                // main handles them before parsing
-                if HIDDEN_FLAGS.contains(&arg.as_str()) {
-                    continue;
-                }
                 self.process_opts(&arg, &mut rargs, &mut opts, &mut order)?;
             } else {
                 largs.push(arg);

@@ -13,8 +13,6 @@ use crate::patterns::{Rule, const_set, module_re, module_set};
 use crate::re::{Caps, Span};
 use crate::text::py_strip;
 
-pub const PORTED: bool = true;
-
 /// `config.attribute_pattern.finditer(text)`, with all groups. H047 and
 /// H048 read attributes this way too.
 pub(super) fn attribute_captures(config: &Config, text: &str) -> Vec<Caps> {

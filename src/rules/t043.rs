@@ -12,8 +12,6 @@ use crate::patterns::{Rule, module_re, module_str};
 
 use crate::re::{Caps, Re, Span};
 
-pub const PORTED: bool = true;
-
 /// `pattern.finditer(text)` with all groups.
 pub(crate) fn captures_all(re: &Re, text: &str) -> Vec<Caps> {
     re.captures_all(text)

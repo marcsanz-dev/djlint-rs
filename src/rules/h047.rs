@@ -10,8 +10,6 @@ use crate::patterns::{Rule, module_re, module_set};
 use crate::re::{Re, Span};
 use crate::tokenizer::TagToken;
 
-pub const PORTED: bool = true;
-
 /// `pattern.search(text, pos, endpos)`: the text ends at `endpos`, while a
 /// lookbehind still sees what comes before `pos`.
 fn search_bounded(re: &Re, text: &str, pos: usize, endpos: usize) -> Option<Span> {

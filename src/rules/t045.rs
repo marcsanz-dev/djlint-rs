@@ -13,8 +13,6 @@ use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, module_re, module_set, module_str};
 use crate::re::Span;
 
-pub const PORTED: bool = true;
-
 fn find_from(html: &str, needle: &str, pos: usize) -> Option<usize> {
     html.get(pos..)?.find(needle).map(|i| i + pos)
 }

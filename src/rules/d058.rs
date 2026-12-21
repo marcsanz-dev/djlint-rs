@@ -1,7 +1,5 @@
 //! D058: (Django) Template tag or comment spans lines. Port of `djlint/rules/D058.py`.
 
-pub const PORTED: bool = true;
-
 use super::t039::scan_tag;
 use crate::engine::{Doc, LintError};
 use crate::patterns::Rule;

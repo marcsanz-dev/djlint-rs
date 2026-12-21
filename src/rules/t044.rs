@@ -9,8 +9,6 @@ use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, module_re};
 use crate::re::Span;
 
-pub const PORTED: bool = true;
-
 /// Where a `{% raw %}` or `{% verbatim %}` block holds the document.
 fn raw_block_spans(html: &str) -> Vec<(usize, usize)> {
     let mut spans = Vec::new();

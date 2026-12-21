@@ -1,7 +1,5 @@
 //! T038: Block tag has no matching end tag. Port of `djlint/rules/T038.py`.
 
-pub const PORTED: bool = true;
-
 use std::collections::HashSet;
 
 use super::t027::CapsReader;

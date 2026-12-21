@@ -2,15 +2,17 @@
 name = "djlint-rs"
 version = "0.1.0"
 edition = "2024"
-description = "A fast, drop-in replacement for djLint's HTML template linter"
+description = "A fast, drop-in replacement for djLint, the HTML template linter and formatter"
 license = "GPL-3.0-or-later"
 readme = "README.md"
-keywords = ["linter", "django", "jinja", "html", "templates"]
+keywords = ["linter", "formatter", "django", "jinja", "html"]
 categories = ["command-line-utilities", "development-tools"]
+repository = "https://github.com/marcsanz-dev/djlint-rs"
+exclude = ["/tools", "/.github"]
 
-[profile.release]
-lto = true
-codegen-units = 1
+[features]
+# `--debug-format-stage`, for tools/compare_stages.py.
+debug-stages = []
 
 [dependencies]
 anyhow = "1.0.105"
@@ -24,6 +26,10 @@ terminal_size = "0.4"
 toml = { version = "1.2.3", features = ["preserve_order"] }
 walkdir = "3.1.1"
 yaml-rust2 = { version = "0.13", default-features = false }
+
+[profile.release]
+lto = true
+codegen-units = 1
 
 # For development: nearly as fast as release, and much faster to rebuild.
 [profile.fast]

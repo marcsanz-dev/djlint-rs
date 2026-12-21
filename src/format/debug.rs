@@ -1,6 +1,6 @@
 //! `--debug-format-stage STAGE`: run one stage of the formatter on calls
 //! recorded from djLint (tools/format_stages.py), for
-//! tools/compare_stages.py. Not part of the documented command line.
+//! tools/compare_stages.py. Only in builds with the `debug-stages` feature.
 
 use std::collections::HashMap;
 use std::io::{BufRead, Write};

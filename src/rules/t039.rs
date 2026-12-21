@@ -2,8 +2,6 @@
 //!
 //! Like T027, the scan reads bytes: everything it looks for is ASCII.
 
-pub const PORTED: bool = true;
-
 use super::t027::{find_from, starts_at};
 use crate::engine::{Doc, LintError};
 use crate::patterns::Rule;

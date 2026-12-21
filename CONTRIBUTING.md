@@ -26,6 +26,8 @@ cargo test --release
 and the comparisons for what you touched, listed in the
 [README](README.md#checking-parity-yourself). CI runs all of them.
 
+After changing a dependency, run `python tools/third_party_licenses.py`.
+
 ## Found a difference?
 
 Please open an issue with the smallest template that shows it, the command
@@ -42,6 +44,7 @@ bugs included, so that switching changes nothing.
 | `src/beautify/` | the port of js-beautify behind `--format-js` and `--format-css` |
 | `src/config/`, `src/cli.rs` | settings files and command line |
 | `src/re.rs`, `src/pcre.rs` | Python regular expressions on PCRE2 |
+| `src/server/` | the language server |
 | `data/djlint_patterns.json` | everything exported from djLint by `tools/export_patterns.py` |
 | `tools/` | comparison, benchmark and corpus scripts |
 

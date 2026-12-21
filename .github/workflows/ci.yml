@@ -29,6 +29,8 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --release --all-targets -- -D warnings
       - run: cargo test --release
+      - run: python3 tools/third_party_licenses.py --check
+        if: runner.os == 'Linux'
 
   parity:
     name: Parity with djLint

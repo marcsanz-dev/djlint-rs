@@ -5,8 +5,6 @@
 //! ASCII byte, so stepping over a character one byte at a time reads it as
 //! Python does reading it whole.
 
-pub const PORTED: bool = true;
-
 use crate::engine::{Doc, LintError};
 use crate::patterns::Rule;
 use crate::re::{Caps, Re, Span};

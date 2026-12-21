@@ -24,15 +24,13 @@ djLint's own tests for a rule are in `reference/djLint/tests/test_linter/`.
 ```rust
 //! H014: Found extra blank lines. Port of `djlint/rules/H014.py`.
 
-pub const PORTED: bool = true;
-
 use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, module_re};
 
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> { ... }
 ```
 
-Set `PORTED` to `true` once the rule is complete; `--list-unported` reads it.
+Then list it in `src/rules/mod.rs`; a test checks that no module is missing.
 
 ## Patterns: never copy them
 

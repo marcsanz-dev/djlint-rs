@@ -11,8 +11,6 @@ use crate::patterns::{Rule, module_re, module_set};
 use crate::re::Span;
 use crate::tokenizer::TagToken;
 
-pub const PORTED: bool = true;
-
 /// `_attributes`: each attribute of the area, name lowered, with its raw
 /// value (None when written with no value at all).
 fn attributes(area: &str) -> Vec<(String, Option<&str>)> {

@@ -8,8 +8,6 @@ use crate::patterns::Rule;
 use crate::re::Span;
 use crate::tokenizer::TagToken;
 
-pub const PORTED: bool = true;
-
 fn documents_without_a_title<'t>(html: &str, tokens: &'t [TagToken]) -> Vec<&'t TagToken> {
     let mut missing = Vec::new();
     let mut open_html: Option<&TagToken> = None;

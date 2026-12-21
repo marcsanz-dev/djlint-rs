@@ -40,7 +40,7 @@ records what each call received and returned, in `format-stages/`:
 `tools/compare_stages.py` replays those calls through the Rust stage, so a
 stage can be checked before the ones around it exist:
 
-    cargo build --profile fast
+    cargo build --profile fast --features debug-stages
     DJLINT_RS=target/fast/djlint-rs.exe .venv-ref/Scripts/python -I tools/compare_stages.py expand_html
 
 `format_attributes`, which indenting and condensing call for each tag, is

@@ -1,7 +1,5 @@
 //! T003: Endblock should have name. Port of `djlint/rules/T003.py`.
 
-pub const PORTED: bool = true;
-
 use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, module_re};
 use crate::re::Span;

@@ -13,8 +13,6 @@ use crate::patterns::{Rule, const_set, module_set, module_str};
 use crate::re::Span;
 use crate::tokenizer::TagToken;
 
-pub const PORTED: bool = true;
-
 type Context = HashMap<usize, usize>;
 
 pub fn run(rule: &Rule, doc: &Doc) -> Vec<LintError> {

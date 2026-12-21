@@ -1,8 +1,6 @@
 //! T041: Extends tag should be the first tag in the template. Port of
 //! `djlint/rules/T041.py`.
 
-pub const PORTED: bool = true;
-
 use std::collections::HashSet;
 use std::sync::LazyLock;
 

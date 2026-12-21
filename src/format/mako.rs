@@ -11,8 +11,6 @@
 
 use std::collections::{HashMap, VecDeque};
 
-use serde::{Deserialize, Serialize};
-
 use crate::helpers::blank;
 use crate::patterns::{python_re, python_set, python_str};
 use crate::re::Re;
@@ -20,7 +18,8 @@ use crate::text::{char_before, char_len, py_strip};
 use crate::tokenizer::tokenize_tags;
 
 /// A piece of the template swapped for a marker.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "debug-stages", derive(serde::Serialize, serde::Deserialize))]
 pub struct MaskedMako {
     pub marker: String,
     pub text: String,

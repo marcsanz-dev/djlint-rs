@@ -9,28 +9,25 @@
 //! request it cancels; [`Server`] handles them in order on the main thread.
 
 mod document;
+mod link;
 mod paths;
 mod protocol;
 mod settings;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::io::BufReader;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::Duration;
 
 use self::document::{Document, edits};
+use self::link::{Event, Id, LOG_ERROR, LOG_WARNING, Link, Pending, lock, note};
 use self::protocol::{object, text};
 use self::settings::{is_path_setting, profile_of_language, setting_name};
 use crate::config::Config;
 use crate::python::{PyDict, PyValue};
-
-const LOG_ERROR: i64 = 1;
-const LOG_WARNING: i64 = 2;
 
 const SYNC_FULL: i64 = 1;
 
@@ -39,9 +36,6 @@ const DEBOUNCE: Duration = Duration::from_millis(200);
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(5);
 /// Cancels of requests that have finished have nothing to clear them.
 const MAX_CANCELLED: usize = 1000;
-/// How long what is still queued gets once the client has said to exit or
-/// left, since a lint that doesn't end must not keep the process around.
-const EXIT_GRACE: Duration = Duration::from_secs(5);
 
 const CONFIG_FILES: [&str; 7] = [
     "pyproject.toml",
@@ -64,216 +58,6 @@ pub fn serve() -> u8 {
         reading.exit_soon();
     });
     Server::new(link).run(&messages)
-}
-
-/// Lock, whatever a thread that panicked left behind.
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-/// What the main thread waits for.
-enum Event {
-    Message(PyDict),
-    /// The settings arrived after the server had stopped waiting for them.
-    LateAnswer,
-    /// The client is gone.
-    Gone,
-}
-
-#[derive(Clone)]
-struct Answer {
-    result: PyValue,
-    failed: bool,
-}
-
-/// A request of the server that the client has yet to answer.
-#[derive(Default)]
-struct Pending {
-    answer: Mutex<Option<Answer>>,
-    answered: Condvar,
-}
-
-impl Pending {
-    fn answer(&self) -> Option<Answer> {
-        lock(&self.answer).clone()
-    }
-
-    fn set(&self, answer: Answer) {
-        *lock(&self.answer) = Some(answer);
-        self.answered.notify_all();
-    }
-
-    fn wait(&self, timeout: Duration) -> Option<Answer> {
-        let waiting = self
-            .answered
-            .wait_timeout_while(lock(&self.answer), timeout, |answer| answer.is_none());
-        match waiting {
-            Ok((answer, _)) => answer.clone(),
-            Err(poisoned) => poisoned.into_inner().0.clone(),
-        }
-    }
-}
-
-/// The id of a request, which only a number or a string can be.
-#[derive(Clone, PartialEq, Eq, Hash)]
-enum Id {
-    Number(i64),
-    Text(String),
-}
-
-impl Id {
-    fn of(value: &PyValue) -> Option<Id> {
-        match value {
-            PyValue::Int(n) => Some(Id::Number(*n)),
-            PyValue::Str(s) => Some(Id::Text(s.clone())),
-            _ => None,
-        }
-    }
-
-    fn json(&self) -> PyValue {
-        match self {
-            Id::Number(n) => PyValue::Int(*n),
-            Id::Text(s) => text(s),
-        }
-    }
-}
-
-/// The connection to the client, which both threads use.
-struct Link {
-    inbox: Sender<Event>,
-    /// Held while a message is written, so that two never mix.
-    writing: Mutex<()>,
-    cancelled: Mutex<HashSet<Id>>,
-    /// The requests of the server, and the id the last one took.
-    pending: Mutex<(HashMap<i64, Arc<Pending>>, i64)>,
-    /// The request for settings that took too long.
-    unanswered: Mutex<Option<Arc<Pending>>>,
-    shutdown_requested: AtomicBool,
-}
-
-impl Link {
-    fn new(inbox: Sender<Event>) -> Link {
-        Link {
-            inbox,
-            writing: Mutex::default(),
-            cancelled: Mutex::default(),
-            pending: Mutex::default(),
-            unanswered: Mutex::default(),
-            shutdown_requested: AtomicBool::new(false),
-        }
-    }
-
-    fn queue(&self, event: Event) {
-        // it fails only once the server has ended
-        let _ = self.inbox.send(event);
-    }
-
-    /// End the process if the queued messages are not done in time.
-    fn exit_soon(self: &Arc<Self>) {
-        let link = Arc::clone(self);
-        std::thread::spawn(move || {
-            std::thread::sleep(EXIT_GRACE);
-            let clean = link.shutdown_requested.load(Ordering::SeqCst);
-            std::process::exit(if clean { 0 } else { 1 });
-        });
-    }
-
-    fn read_messages(self: &Arc<Self>) {
-        let mut reader = BufReader::new(std::io::stdin());
-        while let Some(body) = protocol::read_message(&mut reader) {
-            let message = match crate::pyjson::loads_bytes(&body) {
-                Ok(PyValue::Dict(message)) => message,
-                Ok(_) => {
-                    self.log(LOG_ERROR, "Dropped a message that isn't an object.");
-                    continue;
-                }
-                Err(_) => {
-                    self.log(LOG_ERROR, "Dropped a message that isn't JSON.");
-                    self.respond_error(PyValue::None, protocol::PARSE_ERROR, "Parse error");
-                    continue;
-                }
-            };
-            let method = message.get("method");
-            match method.and_then(PyValue::as_str) {
-                Some("$/cancelRequest") => {
-                    let params = message.get("params").and_then(PyValue::as_dict);
-                    if let Some(id) = params.and_then(|p| p.get("id")).and_then(Id::of) {
-                        lock(&self.cancelled).insert(id);
-                    }
-                    continue;
-                }
-                Some("exit") => self.exit_soon(),
-                Some("shutdown") => self.shutdown_requested.store(true, Ordering::SeqCst),
-                _ if method.is_none() => {
-                    self.take_answer(&message);
-                    continue;
-                }
-                _ => {}
-            }
-            self.queue(Event::Message(message));
-        }
-    }
-
-    fn take_answer(&self, message: &PyDict) {
-        let Some(PyValue::Int(id)) = message.get("id") else {
-            return;
-        };
-        let Some(pending) = lock(&self.pending).0.remove(id) else {
-            return;
-        };
-        pending.set(Answer {
-            result: message.get("result").cloned().unwrap_or(PyValue::None),
-            failed: message.contains_key("error"),
-        });
-        if lock(&self.unanswered)
-            .as_ref()
-            .is_some_and(|late| Arc::ptr_eq(late, &pending))
-        {
-            self.queue(Event::LateAnswer);
-        }
-    }
-
-    fn write(&self, message: PyValue) {
-        let _writing = lock(&self.writing);
-        if protocol::write_message(&mut std::io::stdout().lock(), message).is_err() {
-            // The client is gone, with nobody left to tell.
-            std::process::exit(1);
-        }
-    }
-
-    fn notify(&self, method: &str, params: PyValue) {
-        self.write(object([("method", text(method)), ("params", params)]));
-    }
-
-    fn respond_error(&self, id: PyValue, code: i64, message: &str) {
-        let error = object([("code", PyValue::Int(code)), ("message", text(message))]);
-        self.write(object([("id", id), ("error", error)]));
-    }
-
-    fn send_request(&self, method: &str, params: PyValue) -> Arc<Pending> {
-        let pending = Arc::new(Pending::default());
-        let id = {
-            let mut requests = lock(&self.pending);
-            requests.1 += 1;
-            let id = requests.1;
-            requests.0.insert(id, Arc::clone(&pending));
-            id
-        };
-        self.write(object([
-            ("id", PyValue::Int(id)),
-            ("method", text(method)),
-            ("params", params),
-        ]));
-        pending
-    }
-
-    fn log(&self, level: i64, message: &str) {
-        self.notify("window/logMessage", note(level, message));
-    }
-}
-
-fn note(level: i64, message: &str) -> PyValue {
-    object([("type", PyValue::Int(level)), ("message", text(message))])
 }
 
 /// A field that a message must have, as `params[key]` reads it.

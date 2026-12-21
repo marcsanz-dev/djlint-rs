@@ -492,7 +492,7 @@ fn read_custom_rules(
         }
         let built = custom_rule(rule)?;
         if let RuleKind::Module(module) = &built.kind
-            && !(module.starts_with("djlint.rules.") && crate::rules::is_ported(module))
+            && !crate::rules::exists(module)
         {
             report(&format!(
                 "Rule {name} runs the Python module {module}, which djlint-rs cannot run, so it is skipped."

@@ -1,7 +1,5 @@
 //! H014: Found extra blank lines. Port of `djlint/rules/H014.py`.
 
-pub const PORTED: bool = true;
-
 use crate::engine::{Doc, LintError};
 use crate::patterns::{Rule, module_re};
 
