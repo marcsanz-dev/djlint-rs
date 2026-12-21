@@ -282,7 +282,7 @@ impl Command {
     fn no_such_option(&self, opt: &str, suggest: bool) -> Exit {
         let mut message = format!("No such option {}.", str_repr(opt));
         if suggest {
-            let mut close = crate::python::get_close_matches(opt, self.long_opts(), 3, 0.6);
+            let mut close = crate::difflib::get_close_matches(opt, self.long_opts(), 3, 0.6);
             close.sort();
             let listed = close
                 .iter()

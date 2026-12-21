@@ -27,6 +27,11 @@ mod mako;
 
 use crate::config::Config;
 
+/// An exception djLint does not catch, as Python prints it: its type and
+/// its message. It unwinds out of `format` with
+/// `std::panic::resume_unwind`, for the command line to report as a crash.
+pub struct Exception(pub String);
+
 /// `formatter`: the document as djLint formats it.
 pub fn format(config: &Config, raw: &str) -> String {
     if raw.is_empty() {

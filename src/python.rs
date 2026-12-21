@@ -1,10 +1,10 @@
 //! The bits of Python's behaviour djLint's messages and settings depend on.
 //!
 //! djLint reads its settings into Python values and writes many messages
-//! with `str()`, `repr()` or `json.dumps()` of them, suggests names with
-//! `difflib.get_close_matches`, and reports bad UTF-8 with the text of a
-//! `UnicodeDecodeError`. To print the same bytes, djlint-rs keeps settings
-//! as [`PyValue`]s and formats them the way Python does.
+//! with `str()`, `repr()` or `json.dumps()` of them, and reports bad UTF-8
+//! with the text of a `UnicodeDecodeError`. To print the same bytes,
+//! djlint-rs keeps settings as [`PyValue`]s and formats them the way Python
+//! does.
 
 use std::fmt::Write as _;
 
@@ -400,142 +400,6 @@ pub fn utf8_error_message(bytes: &[u8], error: &std::str::Utf8Error) -> String {
     }
 }
 
-/// `difflib.get_close_matches(word, possibilities, n, cutoff)`: the
-/// possibilities most like `word`, best first.
-pub fn get_close_matches<'a>(
-    word: &str,
-    possibilities: impl IntoIterator<Item = &'a str>,
-    n: usize,
-    cutoff: f64,
-) -> Vec<&'a str> {
-    let b: Vec<char> = word.chars().collect();
-    let mut scored: Vec<(f64, &str)> = Vec::new();
-    for x in possibilities {
-        let a: Vec<char> = x.chars().collect();
-        let matcher = SequenceMatcher { a: &a, b: &b };
-        if matcher.real_quick_ratio() >= cutoff
-            && matcher.quick_ratio() >= cutoff
-            && matcher.ratio() >= cutoff
-        {
-            scored.push((matcher.ratio(), x));
-        }
-    }
-    // heapq.nlargest on (score, word) tuples: ties go to the larger word.
-    scored.sort_by(|l, r| {
-        r.0.partial_cmp(&l.0)
-            .unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| r.1.cmp(l.1))
-    });
-    scored.into_iter().take(n).map(|(_, x)| x).collect()
-}
-
-/// `difflib.SequenceMatcher` for sequences too short (under 200 items) for
-/// its "popular element" heuristic, with no junk.
-struct SequenceMatcher<'s> {
-    a: &'s [char],
-    b: &'s [char],
-}
-
-impl SequenceMatcher<'_> {
-    fn ratio_of(&self, matches: usize) -> f64 {
-        let total = self.a.len() + self.b.len();
-        if total == 0 {
-            1.0
-        } else {
-            2.0 * matches as f64 / total as f64
-        }
-    }
-
-    fn real_quick_ratio(&self) -> f64 {
-        self.ratio_of(self.a.len().min(self.b.len()))
-    }
-
-    fn quick_ratio(&self) -> f64 {
-        let mut available: std::collections::HashMap<char, isize> = Default::default();
-        for &c in self.b {
-            *available.entry(c).or_default() += 1;
-        }
-        let mut matches = 0;
-        for &c in self.a {
-            let count = available.entry(c).or_default();
-            if *count > 0 {
-                matches += 1;
-            }
-            *count -= 1;
-        }
-        self.ratio_of(matches)
-    }
-
-    fn ratio(&self) -> f64 {
-        let matches: usize = self.matching_blocks().iter().map(|&(_, _, k)| k).sum();
-        self.ratio_of(matches)
-    }
-
-    /// `find_longest_match`: the longest common block, earliest in `a`, then
-    /// earliest in `b`.
-    fn find_longest_match(
-        &self,
-        alo: usize,
-        ahi: usize,
-        blo: usize,
-        bhi: usize,
-    ) -> (usize, usize, usize) {
-        let (a, b) = (self.a, self.b);
-        let (mut besti, mut bestj, mut bestsize) = (alo, blo, 0);
-        let mut j2len: std::collections::HashMap<usize, usize> = Default::default();
-        for (i, ai) in a.iter().enumerate().take(ahi).skip(alo) {
-            let mut new_j2len = std::collections::HashMap::new();
-            for j in (0..b.len()).filter(|&j| b[j] == *ai) {
-                if j < blo {
-                    continue;
-                }
-                if j >= bhi {
-                    break;
-                }
-                let k = j.checked_sub(1).and_then(|p| j2len.get(&p)).unwrap_or(&0) + 1;
-                new_j2len.insert(j, k);
-                if k > bestsize {
-                    besti = i + 1 - k;
-                    bestj = j + 1 - k;
-                    bestsize = k;
-                }
-            }
-            j2len = new_j2len;
-        }
-        while besti > alo && bestj > blo && a[besti - 1] == b[bestj - 1] {
-            besti -= 1;
-            bestj -= 1;
-            bestsize += 1;
-        }
-        while besti + bestsize < ahi
-            && bestj + bestsize < bhi
-            && a[besti + bestsize] == b[bestj + bestsize]
-        {
-            bestsize += 1;
-        }
-        (besti, bestj, bestsize)
-    }
-
-    fn matching_blocks(&self) -> Vec<(usize, usize, usize)> {
-        let mut queue = vec![(0, self.a.len(), 0, self.b.len())];
-        let mut blocks = Vec::new();
-        while let Some((alo, ahi, blo, bhi)) = queue.pop() {
-            let (i, j, k) = self.find_longest_match(alo, ahi, blo, bhi);
-            if k > 0 {
-                blocks.push((i, j, k));
-                if alo < i && blo < j {
-                    queue.push((alo, i, blo, j));
-                }
-                if i + k < ahi && j + k < bhi {
-                    queue.push((i + k, ahi, j + k, bhi));
-                }
-            }
-        }
-        blocks.sort_unstable();
-        blocks
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -570,23 +434,6 @@ mod tests {
         assert_eq!(parse_int("1__0"), None);
         assert_eq!(parse_int("1.0"), None);
         assert_eq!(parse_int(""), None);
-    }
-
-    #[test]
-    fn close_matches_match_difflib() {
-        let options = ["--profile", "--sarif", "--ignore", "--indent", "--lint"];
-        assert_eq!(
-            get_close_matches("--profil", options, 3, 0.6),
-            ["--profile"]
-        );
-        assert_eq!(
-            get_close_matches("--prof", options, 3, 0.6),
-            ["--profile", "--sarif"]
-        );
-        assert_eq!(
-            get_close_matches("--in", options, 3, 0.6),
-            ["--lint", "--indent", "--ignore"]
-        );
     }
 
     #[test]

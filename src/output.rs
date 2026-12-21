@@ -10,14 +10,18 @@ use crate::engine::LintError;
 use crate::python::{PyDict, PyValue};
 use crate::term::{Color, Printer, fg, style};
 
-/// The findings for one file, under the name djLint keys them by: the
+/// What the run found in one file, under the name djLint keys it by: the
 /// file's path, or the name stdin stands for.
 pub struct FileResult {
     pub filename: String,
     pub errors: Vec<LintError>,
+    /// Whether formatting changes any of its lines.
+    pub changed: bool,
+    /// Its diff, for a report that shows it.
+    pub diff: Vec<String>,
 }
 
-/// A file that could not be linted, and why.
+/// A file that could not be processed, and why.
 pub struct Unreadable {
     pub path: String,
     pub reason: String,
@@ -43,16 +47,16 @@ pub fn build_relative_path(url: &str, project_root: &Path) -> String {
 }
 
 /// The results in djLint's order: by file name, then by position.
-fn sorted(results: &[FileResult]) -> Vec<(&str, Vec<&LintError>)> {
-    let mut files: Vec<(&str, Vec<&LintError>)> = results
+fn sorted(results: &[FileResult]) -> Vec<(&FileResult, Vec<&LintError>)> {
+    let mut files: Vec<(&FileResult, Vec<&LintError>)> = results
         .iter()
         .map(|r| {
             let mut errors: Vec<&LintError> = r.errors.iter().collect();
             errors.sort_by_key(|e| e.line);
-            (r.filename.as_str(), errors)
+            (r, errors)
         })
         .collect();
-    files.sort_by(|a, b| a.0.cmp(b.0));
+    files.sort_by(|a, b| a.0.filename.cmp(&b.0.filename));
     files
 }
 
@@ -75,18 +79,39 @@ fn build_quantity(size: usize) -> String {
     format!("{size} file{}", if size == 1 { "" } else { "s" })
 }
 
+/// "1 file was", "3 files were".
+fn build_quantity_tense(size: usize) -> String {
+    build_quantity(size) + if size == 1 { " was" } else { " were" }
+}
+
+/// The line over what the report says of a file, and a rule under it.
+fn heading(filename: &str) -> String {
+    let width = crate::cli::terminal_columns();
+    format!(
+        "{}{}",
+        style(&format!("\n{filename}\n"), Some(Color::Green), true, false),
+        rule_line(width.saturating_sub(1))
+    )
+}
+
+/// The outcome of the run in one line: red and bold when it found any.
+fn summary(message: &str, found: usize) -> String {
+    let color = if found > 0 { Color::Red } else { Color::Blue };
+    style(message, Some(color), found > 0, false)
+}
+
 /// A rule of the console width, as djLint draws one under a heading.
 fn rule_line(width: usize) -> String {
     style(&"─".repeat(width), None, false, true)
 }
 
 /// `print_output`: the console report. Gives how many findings it holds,
-/// or the exception Python raises filling in `linter_output_format` (which
-/// djLint reports as a crash), once the lines before it are out.
+/// files to reformat included, or the exception Python raises filling in
+/// `linter_output_format` (which djLint reports as a crash), once the lines
+/// before it are out.
 pub fn print_output(
     config: &Config,
     results: &[FileResult],
-    file_count: usize,
     unreadable: &[Unreadable],
     out: &mut Printer,
 ) -> Result<usize, String> {
@@ -95,33 +120,40 @@ pub fn print_output(
         out.echo("", false);
     }
     let mut lint_error_count = 0;
-    for (filename, errors) in sorted(results) {
-        lint_error_count += build_output(config, filename, &errors, out)?;
+    let mut format_error_count = 0;
+    for (result, errors) in sorted(results) {
+        if !config.stdin {
+            build_check_output(config, result, out);
+        }
+        // what --reformat did to stdin is its output, not a finding
+        if result.changed && (config.check || !config.stdin) {
+            format_error_count += 1;
+        }
+        lint_error_count += build_output(config, &result.filename, &errors, out)?;
     }
     if config.statistics && config.lint {
         build_stats_output(config, results, out);
     }
-    let error_case = if lint_error_count == 1 {
-        "error"
-    } else {
-        "errors"
-    };
-    let lint_success_message = format!(
-        "Linted {}, found {lint_error_count} {error_case}.",
-        build_quantity(file_count)
-    );
     if print_blanks {
         out.echo("", false);
     }
+    if print_blanks && (config.reformat || config.check) {
+        let quantity = if config.check {
+            build_quantity(format_error_count) + " would be"
+        } else {
+            build_quantity_tense(format_error_count)
+        };
+        let message = format!("{quantity} updated.");
+        out.echo(&summary(&message, format_error_count), false);
+    }
     if config.lint && !config.quiet {
-        let found = lint_error_count > 0;
+        let message = format!(
+            "Linted {}, found {lint_error_count} error{}.",
+            build_quantity(results.len()),
+            if lint_error_count == 1 { "" } else { "s" }
+        );
         out.echo(
-            &style(
-                &lint_success_message,
-                Some(if found { Color::Red } else { Color::Blue }),
-                found,
-                false,
-            ),
+            &summary(&message, lint_error_count),
             report_on_stderr(config),
         );
     }
@@ -129,7 +161,25 @@ pub fn print_output(
         out.echo("", false);
     }
     print_unreadable(config, unreadable, out);
-    Ok(lint_error_count)
+    Ok(lint_error_count + format_error_count)
+}
+
+/// `build_check_output`: the diff of one file.
+fn build_check_output(config: &Config, result: &FileResult, out: &mut Printer) {
+    if config.quiet || !result.changed {
+        return;
+    }
+    let filename = build_relative_path(&result.filename, &config.project_root);
+    out.echo(&heading(&filename), false);
+    for line in &result.diff {
+        let (color, bold) = match line.as_bytes().first() {
+            Some(b'-') => (Some(Color::Yellow), false),
+            Some(b'+') => (Some(Color::Green), false),
+            Some(b'@') => (Some(Color::Blue), true),
+            _ => (None, false),
+        };
+        out.echo(&style(line, color, bold, false), false);
+    }
 }
 
 /// `print_unreadable`: the files that could not be checked, last.
@@ -161,15 +211,7 @@ fn build_output(
     let err = report_on_stderr(config);
     let filename = build_relative_path(filename, &config.project_root);
     if !config.linter_output_format.contains("{filename}") && !config.stdin {
-        let width = crate::cli::terminal_columns();
-        out.echo(
-            &format!(
-                "{}{}",
-                style(&format!("\n{filename}\n"), Some(Color::Green), true, false),
-                rule_line(width.saturating_sub(1))
-            ),
-            false,
-        );
+        out.echo(&heading(&filename), false);
     }
     for e in errors {
         let code_color = if e.code.starts_with('E') {
@@ -250,8 +292,8 @@ fn escape_property(data: &str) -> String {
     escape_data(data).replace(':', "%3A").replace(',', "%2C")
 }
 
-/// `print_github_output`: one annotation per finding. djLint counts
-/// columns from zero and GitHub from one.
+/// `print_github_output`: one annotation per finding and per file to
+/// reformat. djLint counts columns from zero and GitHub from one.
 pub fn print_github_output(
     config: &Config,
     results: &[FileResult],
@@ -260,17 +302,22 @@ pub fn print_github_output(
 ) -> usize {
     let mut count = 0;
     let err = report_on_stderr(config);
-    for (filename, errors) in sorted(results) {
-        if errors.is_empty() {
-            continue;
+    for (result, errors) in sorted(results) {
+        let filename =
+            escape_property(&build_relative_path(&result.filename, &config.project_root));
+        if result.changed && !config.stdin {
+            out.echo(
+                &format!("::error file={filename}::Formatting changes required"),
+                false,
+            );
+        }
+        if result.changed && (config.check || !config.stdin) {
+            count += 1;
         }
         let file_property = if config.stdin {
             String::new()
         } else {
-            format!(
-                "file={},",
-                escape_property(&build_relative_path(filename, &config.project_root))
-            )
+            format!("file={filename},")
         };
         for e in &errors {
             let (line, column) = (e.line.line, e.line.column);
@@ -330,6 +377,17 @@ fn artifact(filename: &str, config: &Config) -> PyValue {
     dict(vec![("uri", text(&relative.replace('\\', "/")))])
 }
 
+/// The code SARIF gives a file to reformat.
+const FORMATTING_RULE: &str = "formatting";
+
+fn sarif_rule(id: &str, description: &str, help: &str) -> PyValue {
+    dict(vec![
+        ("id", text(id)),
+        ("shortDescription", dict(vec![("text", text(description))])),
+        ("helpUri", text(help)),
+    ])
+}
+
 /// `print_sarif_output`: the findings as a SARIF 2.1.0 document.
 pub fn print_sarif_output(
     config: &Config,
@@ -341,24 +399,15 @@ pub fn print_sarif_output(
     let mut rule_index: HashMap<&str, i64> = HashMap::new();
     for rule in &config.linter_rules {
         rule_index.insert(&rule.name, rules.len() as i64);
-        rules.push(dict(vec![
-            ("id", text(&rule.name)),
-            (
-                "shortDescription",
-                dict(vec![("text", text(&rule.message))]),
-            ),
-            (
-                "helpUri",
-                text(&format!(
-                    "https://djlint.com/docs/linter/#{}",
-                    rule.name.to_lowercase()
-                )),
-            ),
-        ]));
+        let help = format!(
+            "https://djlint.com/docs/linter/#{}",
+            rule.name.to_lowercase()
+        );
+        rules.push(sarif_rule(&rule.name, &rule.message, &help));
     }
     let mut found = Vec::new();
-    for (filename, errors) in sorted(results) {
-        let location = artifact(filename, config);
+    for (result, errors) in sorted(results) {
+        let location = artifact(&result.filename, config);
         for e in errors {
             let end = e.end.unwrap_or(e.line);
             let level = if e.code.starts_with('E') {
@@ -390,6 +439,32 @@ pub fn print_sarif_output(
                                 ]),
                             ),
                         ]),
+                    )])]),
+                ),
+            ]));
+        }
+        if result.changed {
+            let index = *rule_index.entry(FORMATTING_RULE).or_insert_with(|| {
+                rules.push(sarif_rule(
+                    FORMATTING_RULE,
+                    "File would be reformatted.",
+                    "https://djlint.com/docs/formatter/",
+                ));
+                rules.len() as i64 - 1
+            });
+            found.push(dict(vec![
+                ("ruleId", text(FORMATTING_RULE)),
+                ("ruleIndex", PyValue::Int(index)),
+                ("level", text("error")),
+                (
+                    "message",
+                    dict(vec![("text", text("Formatting changes required."))]),
+                ),
+                (
+                    "locations",
+                    PyValue::List(vec![dict(vec![(
+                        "physicalLocation",
+                        dict(vec![("artifactLocation", location)]),
                     )])]),
                 ),
             ]));

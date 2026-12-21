@@ -332,7 +332,7 @@ fn check_settings(settings: &files::Settings, report: &mut dyn FnMut(&str)) {
         .collect();
     for name in settings.values.keys() {
         if !known.contains(&name) {
-            let close = crate::python::get_close_matches(name, known.iter().copied(), 1, 0.6);
+            let close = crate::difflib::get_close_matches(name, known.iter().copied(), 1, 0.6);
             let hint = close
                 .first()
                 .map(|c| format!(" Did you mean {c}?"))

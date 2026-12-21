@@ -5,6 +5,7 @@
 use crate::beautify::{OptionMap, OptionsError};
 use crate::config::Config;
 use crate::engine::Doc;
+use crate::format::Exception;
 use crate::format::blocks::{Masked, mask_template_tags, restore_template_tags};
 use crate::format::mako::holds_mako;
 use crate::helpers::mask_raw_text_bodies;
@@ -14,11 +15,6 @@ use crate::text::{py_rstrip, py_splitlines, py_strip};
 
 /// How many more runs a beautifier gets to settle on a layout of its own.
 const MAX_SETTLING_RUNS: usize = 3;
-
-/// An exception djLint does not catch, as Python prints it: its type and
-/// its message. It unwinds out of the formatter with
-/// `std::panic::resume_unwind`, for the command line to report as a crash.
-pub struct Exception(pub String);
 
 /// Stop as djLint does when the beautifier refuses its settings.
 pub fn refuse(error: OptionsError) -> ! {

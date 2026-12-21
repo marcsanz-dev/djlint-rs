@@ -5,12 +5,12 @@
 Each case builds a small project in a temporary folder (templates, a
 pyproject.toml, djlint.toml, .djlintrc, .editorconfig, rules files...), runs
 both tools there with the same arguments, stdin and environment, and
-compares stdout, stderr and the exit code byte for byte. The program name
-djlint-rs is read as djlint. A case marked `expect` differs on purpose
-(djlint-rs does not port the formatter or the language server, and the
-TOML parser words its errors differently); it is listed apart with the
-reason, and fails the run if it unexpectedly agrees, so the list stays
-true.
+compares stdout, stderr, the exit code and the files of the project
+afterwards, byte for byte. The program name djlint-rs is read as djlint. A
+case marked `expect` differs on purpose (djlint-rs does not port the
+language server, and the TOML parser words its errors differently); it is
+listed apart with the reason, and fails the run if it unexpectedly agrees,
+so the list stays true.
 
 `--djlint-repo PATH` also runs, from the root of a djLint checkout, the
 command lines of djLint's own configuration tests (tests/test_config),
@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -92,6 +94,38 @@ RULES = """- rule:
     patterns:
     - bar
 """
+# Formatting changes lines in several places of it, some of them far apart.
+LONG = (
+    "<div><p>first</p></div>\n"
+    + "".join(f"<div>\n    <p>{i}</p>\n</div>\n" for i in range(80))
+    + "<div><p>last</p></div>\n"
+)
+SCRIPTS = """<style>
+a{color:red}
+{% if x %}
+b{color:blue}
+{% endif %}
+</style>
+<div>
+    <script>
+let a={b:1};
+{% include "x.js" %}
+    </script>
+    <script type="text/template"><b>{{ x }}</b></script>
+</div>
+"""
+MAKO = """## a comment
+<div>
+% if x > 1:
+<p>${x | h}</p>
+% endif
+</div>
+<%def name="f()">
+<b>1</b>
+</%def>
+"""
+# str.splitlines() breaks lines at characters that end none in a file.
+SEPARATORS = "<p>a\u2028b\x0cc\x85d</p>\n<div><p>\x1b[31mred</p></div>\n"
 
 
 @dataclass
@@ -109,6 +143,8 @@ class Case:
     # lines of stderr (the exception and djLint's apology), not the
     # traceback above them, which names djLint's own source lines.
     crash: bool = False
+    # Files of the project that cannot be written to.
+    readonly: tuple[str, ...] = ()
 
 
 def project(**extra: str | bytes) -> dict[str, str | bytes]:
@@ -141,8 +177,6 @@ def cases() -> list[Case]:
         Case("double-dash", ["--", "templates"], project()),
         Case("equals-value", ["templates", "--profile=django"], project()),
         Case("short-joined", ["templates", "-iH006,H013"], project()),
-        Case("reformat", ["templates", "--reformat"], project(), expect="no formatter yet"),
-        Case("check", ["templates", "--check"], project(), expect="no formatter yet"),
         Case("lsp", ["--lsp"], expect="no language server yet"),
         # linting and output
         Case("lint", ["templates"], project()),
@@ -212,6 +246,84 @@ def cases() -> list[Case]:
         Case("stdin-bad-utf8", ["-"], stdin=b"<p>\xff</p>"),
         Case("stdin-files-setting", ["-"], project(pyproject_DOT_toml='[tool.djlint]\nfiles = ["templates/page.html"]\n'), stdin=CLEAN.encode()),
         Case("stdin-files-setting-named", ["-", "--stdin-filename", "x.html"], project(pyproject_DOT_toml='[tool.djlint]\nfiles = ["templates/page.html"]\n'), stdin=CLEAN.encode()),
+        # formatting
+        Case("reformat", ["templates", "--reformat"], project()),
+        Case("reformat-file", ["templates/page.html", "--reformat"], project()),
+        Case("reformat-clean", ["templates/clean.html", "--reformat"], project()),
+        Case("reformat-lint", ["templates", "--reformat", "--lint"], project()),
+        Case("reformat-quiet", ["templates", "--reformat", "--quiet"], project()),
+        Case("reformat-warn", ["templates", "--reformat", "--warn"], project()),
+        Case("reformat-check", ["templates", "--reformat", "--check"], project()),
+        Case("reformat-github", ["templates", "--reformat", "--github-output"], project()),
+        Case("reformat-sarif", ["templates", "--reformat", "--sarif"], project()),
+        Case("reformat-statistics", ["templates", "--reformat", "--lint", "--statistics"], project()),
+        Case("reformat-long", ["templates", "--reformat"], project(templates__long_DOT_html=LONG)),
+        Case("reformat-crlf", ["templates", "--reformat", "--lint"], project(templates__page_DOT_html=PAGE.replace("\n", "\r\n"))),
+        Case("reformat-crlf-clean", ["templates", "--reformat"], project(templates__clean_DOT_html=CLEAN.replace("\n", "\r\n"))),
+        Case("reformat-mixed-newlines", ["templates", "--reformat"], project(templates__clean_DOT_html=CLEAN.replace("\n", "\r\n", 3))),
+        Case("reformat-lone-cr", ["templates", "--reformat"], project(templates__clean_DOT_html=CLEAN.replace("\n", "\r"))),
+        Case("reformat-no-final-newline", ["templates", "--reformat"], project(templates__clean_DOT_html=CLEAN.rstrip("\n"))),
+        Case("reformat-empty", ["templates", "--reformat", "--lint"], project(templates__empty_DOT_html="", templates__blank_DOT_html="\n\n")),
+        Case("reformat-bom", ["templates", "--reformat"], project(templates__bom_DOT_html="\ufeff" + PAGE)),
+        Case("reformat-separators", ["templates", "--reformat"], project(templates__sep_DOT_html=SEPARATORS)),
+        Case("reformat-invalid-utf8", ["templates", "--reformat"], project(templates__bad_DOT_html=b"<p>\xff\xfe</p>\n")),
+        Case("reformat-invalid-utf8-sarif", ["templates", "--check", "--sarif"], project(templates__bad_DOT_html=b"<p>\xff\xfe</p>\n")),
+        Case("reformat-readonly", ["templates", "--reformat", "--lint"], project(), readonly=("templates/page.html",)),
+        Case("reformat-readonly-github", ["templates", "--reformat", "--github-output"], project(), readonly=("templates/page.html",)),
+        Case("reformat-pragma", ["templates", "--reformat", "--require-pragma"], project(templates__pragma_DOT_html=PRAGMA)),
+        Case("reformat-no-files", ["templates", "--reformat", "--extension", "xyz"], project()),
+        Case("reformat-indent", ["templates", "--reformat", "--indent", "2"], project()),
+        Case("reformat-css-js", ["templates", "--reformat", "--format-css", "--format-js", "--profile", "django"], project(templates__scripts_DOT_html=SCRIPTS)),
+        Case("reformat-css-js-settings", ["templates", "--reformat"], project(templates__scripts_DOT_html=SCRIPTS, pyproject_DOT_toml='[tool.djlint]\nformat_css = true\nformat_js = true\n[tool.djlint.js]\nindent_size = 2\n[tool.djlint.css]\nindent_size = 8\n')),
+        Case("reformat-bad-js-settings", ["templates", "--reformat"], project(templates__page_DOT_html=SCRIPTS, pyproject_DOT_toml='[tool.djlint]\nformat_js = true\n[tool.djlint.js]\nbrace_style = "nope"\n'), crash=True),
+        Case("reformat-mako", ["templates", "--reformat", "--profile", "mako"], project(templates__mako_DOT_html=MAKO)),
+        Case("reformat-editorconfig", ["templates", "--reformat"], project(_DOT_editorconfig="root = true\n[*.html]\nindent_size = 2\n", templates__sub__page_DOT_html=PAGE, templates__sub___DOT_editorconfig="[page.html]\nindent_size = 8\nmax_line_length = 10\n")),
+        Case("check", ["templates", "--check"], project()),
+        Case("check-clean", ["templates/clean.html", "--check"], project()),
+        Case("check-lint", ["templates", "--check", "--lint"], project()),
+        Case("check-lint-filename", ["templates", "--check", "--lint", "--linter-output-format", "{filename}:{line} {code}"], project()),
+        Case("check-lint-bad-format", ["templates", "--check", "--lint", "--linter-output-format", "{code!x}"], project(), crash=True),
+        Case("check-quiet", ["templates", "--check", "--quiet"], project()),
+        Case("check-lint-quiet", ["templates", "--check", "--lint", "--quiet"], project()),
+        Case("check-warn", ["templates", "--check", "--warn"], project()),
+        Case("check-long", ["templates", "--check"], project(templates__long_DOT_html=LONG)),
+        Case("check-crlf", ["templates", "--check", "--lint"], project(templates__page_DOT_html=PAGE.replace("\n", "\r\n"))),
+        Case("check-newlines-only", ["templates", "--check"], project(templates__page_DOT_html=CLEAN.replace("\n", "\r\n", 3), templates__clean_DOT_html=CLEAN.rstrip("\n"))),
+        Case("check-separators", ["templates", "--check"], project(templates__sep_DOT_html=SEPARATORS)),
+        Case("check-github", ["templates", "--check", "--github-output"], project()),
+        Case("check-lint-github", ["templates", "--check", "--lint", "--github-output", "--statistics"], project()),
+        Case("check-sarif", ["templates", "--check", "--sarif"], project()),
+        Case("check-lint-sarif", ["templates", "--check", "--lint", "--sarif"], project()),
+        Case("check-statistics", ["templates", "--check", "--statistics"], project()),
+        Case("check-setting", ["templates"], project(pyproject_DOT_toml="[tool.djlint]\ncheck = true\n")),
+        Case("reformat-setting", ["templates"], project(pyproject_DOT_toml="[tool.djlint]\nreformat = true\n")),
+        # formatting stdin
+        Case("stdin-reformat", ["-", "--reformat"], stdin=PAGE.encode()),
+        Case("stdin-reformat-clean", ["-", "--reformat"], stdin=CLEAN.encode()),
+        Case("stdin-reformat-crlf", ["-", "--reformat", "--lint"], stdin=PAGE.replace("\n", "\r\n").encode()),
+        Case("stdin-reformat-empty", ["-", "--reformat"], stdin=b""),
+        Case("stdin-reformat-ansi", ["-", "--reformat"], stdin=SEPARATORS.encode()),
+        Case("stdin-reformat-lint", ["-", "--reformat", "--lint"], stdin=PAGE.encode()),
+        Case("stdin-reformat-lint-quiet", ["-", "--reformat", "--lint", "--quiet"], stdin=PAGE.encode()),
+        Case("stdin-reformat-lint-github", ["-", "--reformat", "--lint", "--github-output", "--statistics"], stdin=PAGE.encode()),
+        Case("stdin-reformat-lint-sarif", ["-", "--reformat", "--lint", "--sarif"], stdin=PAGE.encode()),
+        Case("stdin-reformat-sarif", ["-", "--reformat", "--sarif"], stdin=PAGE.encode()),
+        Case("stdin-reformat-statistics", ["-", "--reformat", "--lint", "--statistics"], stdin=PAGE.encode()),
+        Case("stdin-reformat-bad-utf8", ["-", "--reformat"], stdin=b"<p>\xff</p>"),
+        Case("stdin-reformat-pragma-missing", ["-", "--reformat", "--require-pragma"], stdin=PAGE.replace("\n", "\r\n").encode()),
+        Case("stdin-reformat-pragma", ["-", "--reformat", "--require-pragma"], stdin=PRAGMA.encode()),
+        Case("stdin-reformat-excluded", ["-", "--reformat", "--stdin-filename", "node_modules/a.html"], stdin=PAGE.encode()),
+        Case("stdin-reformat-filename", ["-", "--reformat", "--lint", "--stdin-filename", "./a//page.html", "--per-file-ignores", "^a/page", "H006"], stdin=PAGE.encode()),
+        Case("stdin-reformat-empty-filename", ["-", "--reformat", "--lint", "--stdin-filename", "", "--linter-output-format", "{filename} {code}"], stdin=PAGE.encode()),
+        Case("stdin-reformat-editorconfig", ["-", "--reformat", "--stdin-filename", "sub/page.html"], project(sub___DOT_editorconfig="[*.html]\nindent_size = 1\n"), stdin=PAGE.encode()),
+        Case("stdin-reformat-files-setting", ["-", "--reformat"], project(pyproject_DOT_toml='[tool.djlint]\nfiles = ["templates/page.html"]\n'), stdin=CLEAN.encode()),
+        Case("stdin-check", ["-", "--check"], stdin=PAGE.encode()),
+        Case("stdin-check-clean", ["-", "--check"], stdin=CLEAN.encode()),
+        Case("stdin-check-lint", ["-", "--check", "--lint"], stdin=PAGE.encode()),
+        Case("stdin-check-warn", ["-", "--check", "--warn"], stdin=PAGE.encode()),
+        Case("stdin-check-github", ["-", "--check", "--github-output"], stdin=PAGE.encode()),
+        Case("stdin-check-sarif", ["-", "--check", "--lint", "--sarif"], stdin=PAGE.encode()),
+        Case("stdin-check-excluded", ["-", "--check", "--stdin-filename", "node_modules/a.html"], stdin=PAGE.encode()),
         # settings files
         Case("pyproject", ["templates"], project(pyproject_DOT_toml='[tool.djlint]\nprofile = "django"\nignore = "H006"\nlinter_output_format = "{code}:{line}"\n')),
         Case("pyproject-lists", ["templates"], project(pyproject_DOT_toml='[tool.djlint]\nignore = ["H006", " H013 "]\ncustom_blocks = ["toc", "card"]\n')),
@@ -334,6 +446,29 @@ def run(binary: Path, case: Case, folder: Path) -> tuple[bytes, bytes, int]:
     return proc.stdout, proc.stderr, proc.returncode
 
 
+def write_project(case: Case, folder: Path) -> None:
+    """Make the case's project afresh, whatever a run left in the folder."""
+    for left in folder.iterdir():
+        shutil.rmtree(left) if left.is_dir() else left.unlink()
+    (folder / ".git").mkdir()  # the project root, whatever lies above
+    for name, content in case.files.items():
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
+    for name in case.readonly:
+        (folder / name).chmod(stat.S_IREAD)
+
+
+def read_project(folder: Path) -> dict[str, bytes]:
+    """The files of the project after a run, which can be written again."""
+    files = {}
+    for path in folder.rglob("*"):
+        if path.is_file():
+            path.chmod(stat.S_IREAD | stat.S_IWRITE)
+            files[path.relative_to(folder).as_posix()] = path.read_bytes()
+    return files
+
+
 def normalize(output: bytes) -> bytes:
     return output.replace(b"djlint-rs", b"djlint")
 
@@ -356,21 +491,17 @@ def main() -> int:
             continue
         with tempfile.TemporaryDirectory(prefix="djlint-cli-") as tmp:
             folder = Path(tmp)
-            (folder / ".git").mkdir()  # the project root, whatever lies above
-            for name, content in case.files.items():
-                path = folder / name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                if isinstance(content, bytes):
-                    path.write_bytes(content)
-                else:
-                    path.write_bytes(content.encode("utf-8"))
+            write_project(case, folder)
             ref = run(DJLINT, case, folder)
+            ref_files = read_project(folder)
+            write_project(case, folder)
             got = run(RUST, case, folder)
+            got_files = read_project(folder)
         got = (normalize(got[0]), normalize(got[1]), got[2])
         if case.crash:
             ref = (ref[0], b"\n".join(ref[1].splitlines()[-2:]), ref[2])
             got = (got[0], b"\n".join(got[1].splitlines()[-2:]), got[2])
-        agree = ref == got
+        agree = ref == got and ref_files == got_files
         if case.expect:
             if agree:
                 failures.append(f"{case.name}: agrees, though listed as differing ({case.expect})")
@@ -385,12 +516,21 @@ def main() -> int:
             for what, a, b in (("stdout", ref[0], got[0]), ("stderr", ref[1], got[1]), ("exit code", ref[2], got[2]))
             if a != b
         ]
+        parts += [
+            f"file {name}"
+            for name in sorted(ref_files.keys() | got_files.keys())
+            if ref_files.get(name) != got_files.get(name)
+        ]
         failures.append(f"{case.name}: {', '.join(parts)} differ")
         if options.show:
             for label, (out, err, code) in (("djLint", ref), ("djlint-rs", got)):
                 print(f"--- {case.name}: {label} (exit {code})")
                 print("stdout:", out.decode("utf-8", "replace"))
                 print("stderr:", err.decode("utf-8", "replace"))
+            for name in ref_files:
+                if ref_files[name] != got_files.get(name):
+                    print(f"{name}: djLint wrote {ref_files[name]!r}")
+                    print(f"{name}: djlint-rs wrote {got_files.get(name)!r}")
 
     print(f"{len(same)} cases agree byte for byte")
     for name, reason in expected:
