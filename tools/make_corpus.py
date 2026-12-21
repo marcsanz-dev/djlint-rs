@@ -42,6 +42,11 @@ PACKAGES = {
 }
 
 
+# The same for what the packages depend on: click words djLint's help and
+# errors, and regex runs its patterns.
+EXCLUDE_NEWER = "2026-12-21T00:00:00Z"
+
+
 def run(*cmd: str | Path, **kwargs) -> None:
     print("+", " ".join(str(c) for c in cmd), flush=True)
     subprocess.run([str(c) for c in cmd], check=True, **kwargs)
@@ -52,7 +57,7 @@ def make_env(name: str, *packages: str | Path) -> Path:
     env = ROOT / name
     if not env.exists():
         run("uv", "venv", env, "--python", "3.12", "-q")
-    run("uv", "pip", "install", "--python", env / PYTHON, *packages, "-q")
+    run("uv", "pip", "install", "--python", env / PYTHON, "--exclude-newer", EXCLUDE_NEWER, *packages, "-q")
     return env / PYTHON
 
 
