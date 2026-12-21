@@ -33,6 +33,7 @@ import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -138,9 +139,10 @@ def main() -> int:
     expected: Counter = Counter()
     actual: Counter = Counter()
     t_py = t_rs = 0.0
-    for args, stdin in runs:
-        e, tp = run(DJLINT, args, stdin)
-        a, tr = run(RUST, args, stdin)
+    # Mostly many small runs, where starting the processes takes the time.
+    with ThreadPoolExecutor(8) as pool:
+        results = pool.map(lambda r: (*run(DJLINT, *r), *run(RUST, *r)), runs)
+    for e, tp, a, tr in results:
         expected += e
         actual += a
         t_py += tp

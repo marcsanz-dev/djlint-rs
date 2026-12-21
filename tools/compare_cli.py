@@ -7,14 +7,13 @@ pyproject.toml, djlint.toml, .djlintrc, .editorconfig, rules files...), runs
 both tools there with the same arguments, stdin and environment, and
 compares stdout, stderr, the exit code and the files of the project
 afterwards, byte for byte. The program name djlint-rs is read as djlint. A
-case marked `expect` differs on purpose (djlint-rs does not port the
-language server, and the TOML parser words its errors differently); it is
-listed apart with the reason, and fails the run if it unexpectedly agrees,
+case marked `expect` differs on purpose (the TOML parser words its errors
+differently, for one); it is listed apart with the reason, and fails the run if it unexpectedly agrees,
 so the list stays true.
 
 `--djlint-repo PATH` also runs, from the root of a djLint checkout, the
-command lines of djLint's own configuration tests (tests/test_config),
-linting where those tests format.
+command lines of djLint's own configuration tests (tests/test_config), both
+linting and with --check.
 
 `-k` runs the cases whose name contains the text; `--show` prints both
 outputs of each case that differs. It exits with 1 when an unexpected
@@ -30,7 +29,8 @@ import stat
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass, field
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -177,7 +177,8 @@ def cases() -> list[Case]:
         Case("double-dash", ["--", "templates"], project()),
         Case("equals-value", ["templates", "--profile=django"], project()),
         Case("short-joined", ["templates", "-iH006,H013"], project()),
-        Case("lsp", ["--lsp"], expect="no language server yet"),
+        Case("lsp", ["--lsp"]),
+        Case("lsp-with-files", ["templates", "--lsp"], project()),
         # linting and output
         Case("lint", ["templates"], project()),
         Case("lint-file", ["templates/page.html"], project()),
@@ -423,7 +424,8 @@ def djlint_test_cases(repo: Path) -> list[Case]:
         out.append(Case(f"djlint:stdin-filename {name}", args, stdin=html, root=repo))
     out.append(Case("djlint:stdin ignore", ["-", "--ignore", "H011, H013"], stdin=b"<img src=x>\n", root=repo))
     out.append(Case("djlint:stdin gitignore", ["-", "--use-gitignore"], stdin=b'<div><p id="a"></p></div>', root=repo))
-    return out
+    checks = [replace(case, name=f"{case.name} --check", args=[*case.args, "--check"]) for case in out]
+    return out + checks
 
 
 def environment(extra: dict[str, str]) -> dict[str, str]:
@@ -473,6 +475,22 @@ def normalize(output: bytes) -> bytes:
     return output.replace(b"djlint-rs", b"djlint")
 
 
+Outcome = tuple[bytes, bytes, int]
+
+
+def compare(case: Case) -> tuple[Outcome, dict[str, bytes], Outcome, dict[str, bytes]]:
+    """What each tool printed, and the project's files after it ran."""
+    # The same folder for both, since its path is in the output.
+    with tempfile.TemporaryDirectory(prefix="djlint-cli-") as tmp:
+        folder = Path(tmp)
+        write_project(case, folder)
+        ref = run(DJLINT, case, folder)
+        ref_files = read_project(folder)
+        write_project(case, folder)
+        got = run(RUST, case, folder)
+        return ref, ref_files, got, read_project(folder)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("-k", help="only the cases whose name contains this")
@@ -483,20 +501,14 @@ def main() -> int:
     if options.djlint_repo:
         all_cases += djlint_test_cases(options.djlint_repo.resolve())
 
+    chosen = [case for case in all_cases if not options.k or options.k in case.name]
+    with ThreadPoolExecutor(8) as pool:
+        outcomes = list(pool.map(compare, chosen))
+
     same: list[str] = []
     expected: list[tuple[str, str]] = []
     failures: list[str] = []
-    for case in all_cases:
-        if options.k and options.k not in case.name:
-            continue
-        with tempfile.TemporaryDirectory(prefix="djlint-cli-") as tmp:
-            folder = Path(tmp)
-            write_project(case, folder)
-            ref = run(DJLINT, case, folder)
-            ref_files = read_project(folder)
-            write_project(case, folder)
-            got = run(RUST, case, folder)
-            got_files = read_project(folder)
+    for case, (ref, ref_files, got, got_files) in zip(chosen, outcomes):
         got = (normalize(got[0]), normalize(got[1]), got[2])
         if case.crash:
             ref = (ref[0], b"\n".join(ref[1].splitlines()[-2:]), ref[2])

@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -105,8 +106,10 @@ def main() -> int:
 
     total = bad = 0
     t_py = t_rs = 0.0
-    for source, run_flags in runs:
-        files, differing, tp, tr = compare_group(source, run_flags, options.examples)
+    # Mostly many small groups, where starting the processes takes the time.
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda run: compare_group(*run, options.examples), runs))
+    for files, differing, tp, tr in results:
         total += files
         bad += differing
         t_py += tp
