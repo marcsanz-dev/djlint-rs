@@ -25,10 +25,12 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -145,6 +147,8 @@ class Case:
     crash: bool = False
     # Files of the project that cannot be written to.
     readonly: tuple[str, ...] = ()
+    # Press Ctrl+C once it waits for stdin.
+    interrupt: bool = False
 
 
 def project(**extra: str | bytes) -> dict[str, str | bytes]:
@@ -386,6 +390,8 @@ def cases() -> list[Case]:
         Case("rules-exclude-profile", ["templates", "--profile", "django"], project(_DOT_djlint_rules_DOT_yaml="- rule:\n    name: T904\n    message: m\n    exclude: [django]\n    patterns: [p]\n", templates__foo_DOT_html="<p>x</p>\n")),
         Case("rules-python-module", ["templates"], project(_DOT_djlint_rules_DOT_yaml="- rule:\n    name: T905\n    message: m\n    python_module: myrules.T905\n"), expect="djLint imports the module (and stops when it is missing); djlint-rs skips the rule with a warning"),
     ]
+    if sys.platform != "win32":  # which has no SIGINT to send
+        out.append(Case("ctrl-c", ["-"], interrupt=True))
     return out
 
 
@@ -445,7 +451,27 @@ def environment(extra: dict[str, str]) -> dict[str, str]:
     return env
 
 
+def run_interrupted(binary: Path, case: Case, folder: Path) -> tuple[bytes, bytes, int]:
+    with subprocess.Popen(
+        [str(binary), *case.args],
+        cwd=folder,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=environment(case.env),
+    ) as proc:
+        time.sleep(3)  # nothing tells when it starts to wait
+        proc.send_signal(signal.SIGINT)
+        try:
+            proc.wait(30)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        return proc.stdout.read(), proc.stderr.read(), proc.returncode
+
+
 def run(binary: Path, case: Case, folder: Path) -> tuple[bytes, bytes, int]:
+    if case.interrupt:
+        return run_interrupted(binary, case, folder)
     proc = subprocess.run(
         [str(binary), *case.args],
         cwd=(case.root or folder) / case.cwd,

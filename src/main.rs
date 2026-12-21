@@ -27,6 +27,7 @@ mod format;
 mod gitignore;
 mod helpers;
 mod html_unescape;
+mod interrupt;
 mod output;
 mod patterns;
 mod pcre;
@@ -190,11 +191,15 @@ fn run_command() -> ExitCode {
             print_line(&text);
             return ExitCode::SUCCESS;
         }
-        Err(Exit::Lsp) => return ExitCode::from(server::serve()),
+        Err(Exit::Lsp) => {
+            interrupt::exit_on_ctrl_c(None);
+            return ExitCode::from(server::serve());
+        }
         Err(Exit::Usage { message, usage }) => {
             return usage_error(&command, &prog, &message, usage);
         }
     };
+    interrupt::exit_on_ctrl_c(Some("Aborted!"));
     let options = options(&values);
     let src = values.many("src");
     run::run(&src, &options)

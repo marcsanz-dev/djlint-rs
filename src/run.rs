@@ -15,6 +15,7 @@ use crate::difflib::unified_diff;
 use crate::discover;
 use crate::engine::{self, profile};
 use crate::format;
+use crate::interrupt::write_file;
 use crate::output::{self, FileResult, Unreadable};
 use crate::python::{self, PyValue};
 use crate::term::{Color, Printer, Stream, eprint_line, style};
@@ -112,7 +113,7 @@ fn process_file(config: &Config, path: &Path) -> Result<FileResult, String> {
         profile::stop("(format)", phase);
         (result.changed, result.diff) = (reformatted.changed, reformatted.diff);
         if !config.check && reformatted.text != text {
-            std::fs::write(path, &reformatted.text).map_err(|e| os_error_reason(&e))?;
+            write_file(path, &reformatted.text).map_err(|e| os_error_reason(&e))?;
             text = reformatted.text;
         }
     }

@@ -122,7 +122,7 @@ with djLint 1.54.9 itself, and CI fails on a single difference.
 | | 869 templates of Django, Wagtail, django-allauth, django-debug-toolbar, crispy-forms, crispy-bootstrap5 and Flask-Admin, in several profiles | 0 |
 | Formatted files, byte for byte | the 1,825 documents that djLint's tests format, in 170 sets of options | 0 |
 | | the same 869 templates | 0 |
-| stdout, stderr, exit code and files left behind | 301 command lines: settings files, stdin, output formats, errors | 0, but for the messages above |
+| stdout, stderr, exit code and files left behind | 302 command lines: settings files, stdin, output formats, errors, Ctrl+C | 0, but for the messages above |
 | Language server | djLint's own server tests, run against djlint-rs | 0 |
 
 Before the first release, the program was also tested as a black box, without
