@@ -1,0 +1,29 @@
+name: macOS
+
+# Apart from the CI workflow, whose result should not wait for a macOS runner.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --profile fast
+      - run: cargo clippy --profile fast --all-targets -- -D warnings
+        if: ${{ !cancelled() }}

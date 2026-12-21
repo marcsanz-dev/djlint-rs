@@ -1,5 +1,8 @@
 name: CI
 
+# The comparisons with djLint take the longest, so they run side by side, on
+# one build and one copy of what they compare with. macOS has a workflow of
+# its own (macos.yml): its runners can take longer to arrive than all this.
 on:
   push:
     branches: [main]
@@ -12,58 +15,121 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Part of what the reference job caches, as the environments link to it.
+  UV_PYTHON_INSTALL_DIR: ${{ github.workspace }}/.uv-python
+  REFERENCE: |
+    .uv-python
+    .venv-ref
+    .venv-pure
+    corpus
+    reference
+    djlint-tests
+    format-tests
+
 jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
+      - run: cargo test --profile fast
+      # Each check runs even if another fails, to see all there is to fix.
+      - run: cargo clippy --profile fast --all-targets -- -D warnings
+        if: ${{ !cancelled() }}
       - run: cargo fmt --check
-      - run: cargo clippy --release --all-targets -- -D warnings
-      - run: cargo test --release
+        if: ${{ !cancelled() }}
       - run: python3 tools/third_party_licenses.py --check
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
 
-  parity:
-    name: Parity with djLint
+  build:
+    name: Build
     runs-on: ubuntu-latest
-    env:
-      PY: .venv-ref/bin/python -I
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - uses: astral-sh/setup-uv@v10.4.2
-      - name: Build the corpora and the reference djLint
-        run: python3 tools/make_corpus.py
       - run: cargo build --release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: djlint-rs
+          path: target/release/djlint-rs
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Linter, djLint's own test inputs
-        run: $PY tools/compare.py --suite djlint-tests
-      - name: Linter, real templates
-        run: |
-          $PY tools/compare.py corpus
-          $PY tools/compare.py corpus --profile django
-          $PY tools/compare.py corpus --profile jinja
-          $PY tools/compare.py corpus --profile django --custom-blocks toc,card --custom-html mjml --ignore-blocks raw
-          $PY tools/compare.py corpus --stdin --profile django --limit 100
+  # The reference djLint and the corpora only change with the files in the key.
+  reference:
+    name: Reference djLint and corpora
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: key
+        run: echo "key=reference-${{ runner.os }}-${{ hashFiles('tools/make_corpus.py', 'tools/conftest_hook.py', 'data/djlint_patterns.json') }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: ${{ env.REFERENCE }}
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          enable-cache: false
+      - run: python3 tools/make_corpus.py
+        if: steps.cache.outputs.cache-hit != 'true'
 
-      - name: Formatter, djLint's own test inputs
-        run: $PY tools/compare_format.py --suite format-tests
-      - name: Formatter, real templates
-        run: |
-          $PY tools/compare_format.py corpus --profile django
-          $PY tools/compare_format.py corpus --profile jinja
-
-      - name: Command line, settings files and output formats
-        run: $PY tools/compare_cli.py --djlint-repo reference/djLint --show
-      - name: Language server, djLint's own tests
-        run: .venv-pure/bin/python tools/compare_server.py -n auto
+  parity:
+    name: Parity (${{ matrix.name }})
+    needs: [build, reference]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linter
+            run: |
+              $PY tools/compare.py --suite djlint-tests
+              $PY tools/compare.py corpus
+              $PY tools/compare.py corpus --profile django
+              $PY tools/compare.py corpus --profile jinja
+              $PY tools/compare.py corpus --profile django --custom-blocks toc,card --custom-html mjml --ignore-blocks raw
+              $PY tools/compare.py corpus --stdin --profile django --limit 100
+          - name: formatter
+            run: |
+              $PY tools/compare_format.py --suite format-tests
+              $PY tools/compare_format.py corpus --profile django
+              $PY tools/compare_format.py corpus --profile jinja
+          - name: command line
+            run: $PY tools/compare_cli.py --djlint-repo reference/djLint --show
+          - name: language server
+            run: .venv-pure/bin/python tools/compare_server.py -n auto
+    env:
+      PY: .venv-ref/bin/python -I
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.REFERENCE }}
+          key: ${{ needs.reference.outputs.key }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: djlint-rs
+          path: target/release
+      - run: chmod +x target/release/djlint-rs # artifacts lose the permission
+      - name: Compare with djLint
+        run: ${{ matrix.run }}

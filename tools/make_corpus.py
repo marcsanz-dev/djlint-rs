@@ -93,6 +93,8 @@ def dump_test_inputs(python: Path, checkout: Path) -> None:
         groups = [p for p in (ROOT / folder).iterdir() if p.is_dir()]
         documents = sum(len(list(p.glob("*.html"))) for p in groups)
         print(f"{folder}: {documents} documents in {len(groups)} sets of options")
+        if not documents:
+            sys.exit(f"djLint's tests left no documents in {folder}")
 
 
 def main() -> None:
