@@ -17,7 +17,19 @@ djlint-rs templates/ --profile django --check      # show what formatting would 
 djlint-rs templates/ --profile django --reformat   # format in place
 ```
 
-<!-- benchmarks -->
+| `--profile django` | djLint 1.54.9 | djlint-rs | |
+|---|---:|---:|---:|
+| Lint 869 templates | 5.4 s | 0.20 s | **26x** |
+| Check the formatting of 869 templates | 6.8 s | 0.26 s | **26x** |
+| Lint 8,690 templates | 19.7 s | 1.8 s | **11x** |
+| Check the formatting of 8,690 templates | 30.1 s | 2.2 s | **13x** |
+
+Median wall time on Windows 11 with an Intel Core i7-12700KF. djLint, compiled
+with mypyc as it comes from PyPI, spreads the files over worker processes. The
+869 templates are those of Django, Wagtail and five other projects, and the
+8,690 are ten copies of them. On a single thread djlint-rs is still 4 to 10
+times faster. [Measure it yourself](#checking-it-yourself) with
+`tools/bench.py`.
 
 ## Installation
 
@@ -105,16 +117,24 @@ with djLint 1.54.9 itself, and CI fails on a single difference.
 | What is compared | With | Differences |
 |---|---|---:|
 | Findings: file, start, end, rule and text | the 1,133 documents that djLint's tests lint, each with its test's options (56,997 findings) | 0 |
-| | 869 templates of Django, Wagtail, django-allauth, django-debug-toolbar, crispy-bootstrap5 and Flask-Admin, in several profiles | 0 |
+| | 869 templates of Django, Wagtail, django-allauth, django-debug-toolbar, crispy-forms, crispy-bootstrap5 and Flask-Admin, in several profiles | 0 |
 | Formatted files, byte for byte | the 1,825 documents that djLint's tests format, in 170 sets of options | 0 |
 | | the same 869 templates | 0 |
 | stdout, stderr, exit code and files left behind | 301 command lines: settings files, stdin, output formats, errors | 0, but for the messages above |
 | Language server | djLint's own server tests, run against djlint-rs | 0 |
 
-Beyond CI, the linter and each stage of the formatter were fuzzed against
-djLint on mutated templates.
+Before the first release, the program was also tested as a black box, without
+looking at its code, against djLint on projects from GitHub:
 
-<!-- blackbox -->
+- **about 58,000 real templates** of some 400 projects in ten template
+  languages, under more than a hundred sets of options: over 500,000
+  comparisons of files, output and exit codes, and no template formatted
+  differently;
+- about 440,000 comparisons on mutated, truncated and generated documents,
+  8,000 command lines and 300 editor sessions with unusual settings. They
+  turned up differences in rare input, which are fixed. The one left in formatting
+  is a space in `{{x}}` when `x` starts with one of 65 characters that Unicode
+  added lately or has not assigned.
 
 ### Checking it yourself
 
