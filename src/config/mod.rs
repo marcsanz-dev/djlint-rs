@@ -29,8 +29,8 @@ pub use tags::TagPatterns;
 
 use crate::format::indent::IndentPatterns;
 use crate::patterns::{
-    DATA_SET, Exclude, Rule, RuleKind, pattern_list, settings_dict, settings_re, settings_str,
-    settings_strings,
+    DATA_SET, Exclude, Rule, RuleKind, pattern_list, settings_dict, settings_re, settings_set,
+    settings_str, settings_strings,
 };
 use crate::python::{PyDict, PyValue, json_string, str_repr};
 use crate::re::{Re, flags};
@@ -1359,8 +1359,8 @@ impl Config {
         settings_str("_BREAK_BEFORE")
     }
 
-    pub fn ignored_attributes(&self) -> &'static str {
-        settings_str("_IGNORED_ATTRIBUTES")
+    pub fn ignored_attributes(&self) -> &'static HashSet<String> {
+        settings_set("_IGNORED_ATTRIBUTES")
     }
 
     pub fn ignored_inline_blocks(&self) -> &'static str {
