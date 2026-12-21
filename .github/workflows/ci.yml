@@ -64,6 +64,6 @@ jobs:
           $PY tools/compare_format.py corpus --profile jinja
 
       - name: Command line, settings files and output formats
-        run: $PY tools/compare_cli.py --djlint-repo reference/djLint
+        run: $PY tools/compare_cli.py --djlint-repo reference/djLint --show
       - name: Language server, djLint's own tests
         run: .venv-pure/bin/python tools/compare_server.py -n auto
