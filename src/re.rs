@@ -81,7 +81,8 @@ fn compile(pattern: &str, py_flags: u32) -> Result<Code> {
         opts |= options::CASELESS;
     }
     if py_flags & flags::M != 0 {
-        opts |= options::MULTILINE;
+        // Python's `^` also matches after a line break that ends the text.
+        opts |= options::MULTILINE | options::ALT_CIRCUMFLEX;
     }
     if py_flags & flags::S != 0 {
         opts |= options::DOTALL;
@@ -361,7 +362,15 @@ fn fix_pattern(pattern: &str, py_flags: u32) -> String {
     // lookbehind, so it is checked only where the attribute it guards
     // follows: the assertions all hold at one position, so their order does
     // not matter.
-    let not_trimmed = format!(r"(?<!-[}}%\#]\}}\s{{0,{}}})", MAX_LOOKBEHIND - 3);
+    //
+    // In a template the whitespace is a few characters long, so a run of up
+    // to 16 is checked first, and the bound tried only past that.
+    let not_trimmed_within = |most: u32| format!(r"(?<!-[}}%\#]\}}\s{{0,{most}}})");
+    let not_trimmed = format!(
+        r"(?(?<=\S\s{{0,16}}){}|{})",
+        not_trimmed_within(16),
+        not_trimmed_within(MAX_LOOKBEHIND - 3)
+    );
     let pattern = pattern
         .replace(
             r"(?<!-[}%\#]\}\s*)type\s*=",
@@ -370,7 +379,7 @@ fn fix_pattern(pattern: &str, py_flags: u32) -> String {
         .replace(
             r"(?:(?<=\s)|(?<=\s\{%[^{}]*[^-{}]%\}))",
             &format!(
-                r"(?=\s*method\s*=)(?:(?<=\s)|(?<=\s\{{%[^{{}}]{{0,{}}}[^-{{}}]%\}}))",
+                r"(?=\s*method\s*=)(?:(?<=\s)|(?<=%\}})(?<=\s\{{%[^{{}}]{{0,{}}}[^-{{}}]%\}}))",
                 MAX_LOOKBEHIND - 6
             ),
         )
@@ -454,6 +463,30 @@ mod tests {
         assert!(re.match_at("xab", 1, 3).is_none());
         let verbose = Re::new("b # comment", flags::X).unwrap();
         assert!(verbose.match_at("ab", 1, 2).is_some());
+    }
+
+    #[test]
+    fn lines_start_after_every_break() {
+        // regex.finditer("^", "a\n\n", regex.M) -> 0, 2, 3
+        let re = Re::new("^", flags::M).unwrap();
+        let starts: Vec<_> = re.find_iter("a\n\n").map(|m| m.start).collect();
+        assert_eq!(starts, [0, 2, 3]);
+    }
+
+    #[test]
+    fn trimming_tag_is_seen_past_any_whitespace() {
+        let re = Re::new(r"(?<!-[}%\#]\}\s*)x", 0).unwrap();
+        for blanks in [0, 1, 15, 16, 17, 40, 60_000] {
+            let blanks = " ".repeat(blanks);
+            assert!(
+                !re.is_match(&format!("a -%}}{blanks}x")),
+                "{}",
+                blanks.len()
+            );
+            assert!(!re.is_match(&format!("-%}}{blanks}x")), "{}", blanks.len());
+            assert!(re.is_match(&format!("a %}}{blanks}x")), "{}", blanks.len());
+            assert!(re.is_match(&format!("{blanks}x")), "{}", blanks.len());
+        }
     }
 
     #[test]
