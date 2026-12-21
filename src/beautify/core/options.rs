@@ -12,6 +12,7 @@ use std::fmt;
 use serde_json::{Map, Value};
 
 use super::chars::{digit_value, py_strip};
+use crate::python::str_repr;
 
 /// The options as djLint hands them over: a map of option names to values.
 pub type OptionMap = Map<String, Value>;
@@ -244,7 +245,8 @@ impl RawOptions {
         if !valid {
             return Err(OptionsError(format!(
                 "Invalid Option Value: The option '{name}' can contain only the following \
-                 values:\n{selection_list:?}\nYou passed in: '{}'",
+                 values:\n{}\nYou passed in: '{}'",
+                list_repr(selection_list),
                 py_str(self.get(name))
             )));
         }
@@ -262,12 +264,19 @@ impl RawOptions {
         if result.len() != 1 {
             return Err(OptionsError(format!(
                 "Invalid Option Value: The option '{name}' can only be one of the following \
-                 values:\n{selection_list:?}\nYou passed in: '{}'",
+                 values:\n{}\nYou passed in: '{}'",
+                list_repr(selection_list),
                 py_str(self.get(name))
             )));
         }
         Ok(result.remove(0))
     }
+}
+
+/// Python's text of a list of names.
+fn list_repr(names: &[&str]) -> String {
+    let names: Vec<String> = names.iter().map(|name| str_repr(name)).collect();
+    format!("[{}]", names.join(", "))
 }
 
 /// The options both beautifiers share, with Python's defaults.
@@ -292,6 +301,8 @@ pub struct Options {
     pub templating: Vec<String>,
 }
 
+pub const LARGEST_INDENT: i64 = 1_000_000;
+
 impl Options {
     pub fn from_raw(raw: &RawOptions) -> Result<Options, OptionsError> {
         let disabled = raw.boolean("disabled", false);
@@ -300,6 +311,14 @@ impl Options {
         let mut indent_size = raw.number("indent_size", 4)?;
         let mut indent_char = raw.characters("indent_char", " ");
         let indent_level = raw.number("indent_level", 0)?;
+        for (name, value) in [("indent_size", indent_size), ("indent_level", indent_level)] {
+            // jsbeautifier runs out of memory instead
+            if value > LARGEST_INDENT {
+                return Err(OptionsError(format!(
+                    "The value of '{name}' is too large.\nThe largest is {LARGEST_INDENT}."
+                )));
+            }
+        }
 
         let preserve_newlines = raw.boolean("preserve_newlines", true);
         let mut max_preserve_newlines = raw.number("max_preserve_newlines", 32786)?;

@@ -74,7 +74,7 @@ fn os_error_text(error: &std::io::Error, path: &Path) -> String {
     )
 }
 
-fn read_text(path: &Path) -> Result<String, String> {
+pub fn read_text(path: &Path) -> Result<String, String> {
     let bytes = std::fs::read(path).map_err(|e| os_error_text(&e, path))?;
     String::from_utf8(bytes.clone())
         .map_err(|e| crate::python::utf8_error_message(&bytes, &e.utf8_error()))

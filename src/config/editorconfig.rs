@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use crate::gitignore::push_literal;
 use crate::re::Re;
 
 /// `_closing_bracket`: the index of the `]` closing the `[` at `start`.
@@ -59,18 +60,17 @@ fn brace(glob: &[char], start: usize) -> (Option<usize>, bool) {
     (None, false)
 }
 
-/// `re.escape` for one character: PCRE reads any escaped ASCII punctuation
-/// as itself, which is all a literal needs.
-fn escape(c: char) -> String {
-    if c.is_ascii() && !c.is_ascii_alphanumeric() && c != '_' {
-        format!("\\{c}")
-    } else {
-        c.to_string()
+/// `re.escape`, near enough: PCRE2 reads any escaped ASCII punctuation as
+/// itself. A `/` stays as it is, as [`Glob::new`] looks for one at the start.
+fn escape(text: &[char]) -> String {
+    let mut out = String::new();
+    for &c in text {
+        match c {
+            '/' => out.push('/'),
+            _ => push_literal(c, &mut out),
+        }
     }
-}
-
-fn escape_str(s: &[char]) -> String {
-    s.iter().map(|&c| escape(c)).collect()
+    out
 }
 
 /// `_character_class`: the regex of a `[...]` class.
@@ -80,14 +80,14 @@ fn character_class(body: &[char]) -> String {
     let mut i = usize::from(negated);
     while i < body.len() {
         if body[i] == '\\' && i + 1 < body.len() {
-            members.push_str(&escape(body[i + 1]));
+            members.push_str(&escape(&body[i + 1..i + 2]));
             i += 2;
             continue;
         }
         if body[i] == '-' {
             members.push('-');
         } else {
-            members.push_str(&escape(body[i]));
+            members.push_str(&escape(&body[i..i + 1]));
         }
         i += 1;
     }
@@ -126,7 +126,7 @@ impl Glob {
         while i < g.len() {
             let c = g[i];
             if c == '\\' && i + 1 < g.len() {
-                out.push_str(&escape(g[i + 1]));
+                out.push_str(&escape(&g[i + 1..i + 2]));
                 i += 2;
                 continue;
             }
@@ -148,7 +148,7 @@ impl Glob {
             } else if let Some(close) = (c == '[').then(|| closing_bracket(&g, i)).flatten() {
                 let body = &g[i + 1..close];
                 out.push_str(&if body.contains(&'/') {
-                    escape_str(&g[i..=close])
+                    escape(&g[i..=close])
                 } else {
                     character_class(body)
                 });
@@ -174,7 +174,7 @@ impl Glob {
             } else if c == ',' && braces.last() == Some(&true) {
                 out.push('|');
             } else {
-                out.push_str(&escape(c));
+                out.push_str(&escape(&[c]));
             }
             i += 1;
         }
@@ -372,5 +372,8 @@ mod tests {
         assert!(!Glob::new("file{1..5}.html").matches("file7.html"));
         assert!(!Glob::new("file{1..5}.html").matches("file03.html"));
         assert!(Glob::new("{literal}.html").matches("{literal}.html"));
+        // from the folder of the `.editorconfig`
+        assert!(Glob::new("/s/*.html").matches("s/a.html"));
+        assert!(!Glob::new("/*.html").matches("s/a.html"));
     }
 }

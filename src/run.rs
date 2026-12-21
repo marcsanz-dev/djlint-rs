@@ -89,7 +89,7 @@ fn reformat_string(config: &Config, source: &str, show_diff: bool) -> Reformatte
 /// It is read in full before anything is written to it, so a failed read
 /// leaves it as it was.
 fn process_file(config: &Config, path: &Path) -> Result<FileResult, String> {
-    let config = config.for_file(path);
+    let config = config.for_file(path).map_err(|e| e.message)?;
     let phase = profile::start();
     let bytes = std::fs::read(path).map_err(|e| os_error_reason(&e))?;
     profile::stop("(read)", phase);
@@ -126,16 +126,16 @@ fn process_file(config: &Config, path: &Path) -> Result<FileResult, String> {
     Ok(result)
 }
 
+/// The name `--stdin-filename` gives to stdin.
+fn stdin_name(config: &Config) -> Option<&str> {
+    config.stdin_filename.as_deref().filter(|n| !n.is_empty())
+}
+
 /// `process_stdin`: lint stdin, formatted first with --reformat or --check.
 /// Gives the formatted text too, which goes to stdout.
 fn process_stdin(config: &Config, stdin_text: String) -> (FileResult, Option<String>) {
-    let named = config.stdin_filename.as_deref().filter(|n| !n.is_empty());
-    let config = match named {
-        Some(name) => config.for_file(Path::new(name)),
-        None => Cow::Borrowed(config),
-    };
     let mut result = FileResult {
-        filename: named.unwrap_or("-").to_string(),
+        filename: stdin_name(config).unwrap_or("-").to_string(),
         errors: Vec::new(),
         changed: false,
         diff: Vec::new(),
@@ -143,7 +143,7 @@ fn process_stdin(config: &Config, stdin_text: String) -> (FileResult, Option<Str
 
     let mut html = stdin_text;
     let formatted = (config.reformat || config.check).then(|| {
-        let reformatted = reformat_string(&config, &html, false);
+        let reformatted = reformat_string(config, &html, false);
         result.changed = reformatted.changed;
         html.clone_from(&reformatted.text);
         reformatted.text
@@ -152,7 +152,7 @@ fn process_stdin(config: &Config, stdin_text: String) -> (FileResult, Option<Str
     if config.lint {
         // As reading a file does, or a rule on blank lines misses `\r\n`.
         let html = html.replace("\r\n", "\n");
-        result.errors = engine::lint(&html, &as_posix(&result.filename), &config);
+        result.errors = engine::lint(&html, &as_posix(&result.filename), config);
     }
     (result, formatted)
 }
@@ -261,9 +261,9 @@ fn run_stdin(config: &Config, out: &mut Printer) -> Result<Outcome, Stop> {
     let _ = std::io::stdin().lock().read_to_end(&mut bytes);
     let stdin_text = String::from_utf8(bytes).map_err(|e| {
         let message = python::utf8_error_message(e.as_bytes(), &e.utf8_error());
-        Stop::Usage(UsageError {
-            message: format!("Input on stdin is not valid UTF-8: {message}"),
-        })
+        Stop::Usage(UsageError::new(format!(
+            "Input on stdin is not valid UTF-8: {message}"
+        )))
     })?;
     let excluded = config
         .stdin_filename
@@ -278,7 +278,11 @@ fn run_stdin(config: &Config, out: &mut Printer) -> Result<Outcome, Stop> {
         }
         return Err(Stop::Exit(ExitCode::SUCCESS));
     }
-    let (result, formatted) = catch(|| process_stdin(config, stdin_text)).map_err(Stop::Crash)?;
+    let config = match stdin_name(config) {
+        Some(name) => config.for_file(Path::new(name)).map_err(Stop::Usage)?,
+        None => Cow::Borrowed(config),
+    };
+    let (result, formatted) = catch(|| process_stdin(&config, stdin_text)).map_err(Stop::Crash)?;
     if let Some(formatted) = formatted {
         out.echo_bytes(formatted.as_bytes());
     }

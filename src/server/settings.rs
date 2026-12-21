@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 
 use crate::config::Options;
 use crate::difflib::get_close_matches;
-use crate::python::{PyDict, PyValue, parse_int};
+use crate::python::{PyDict, PyValue};
 
 /// Options of the command line that are not about a template.
 const NOT_SETTINGS: [&str; 15] = [
@@ -134,8 +134,10 @@ pub fn read_options(
         } else if option == "python_rules" {
             options.skip_python_rules = *value == PyValue::Bool(false);
         } else if !is_unset(value) {
-            set(&mut options, &option, value)
-                .ok_or_else(|| format!("the editor sets {name} to {}.", value.py_repr()))?;
+            set(&mut options, &option, value).map_err(|expected| {
+                let value = value.py_repr();
+                format!("the editor sets {name} to {value}, which is not {expected}.")
+            })?;
         }
     }
     Ok(options)
@@ -152,45 +154,43 @@ fn is_unset(value: &PyValue) -> bool {
 }
 
 /// A list in the form of the command line: separated by commas.
-fn comma_separated(value: &PyValue) -> String {
-    match value {
-        PyValue::List(items) => {
-            let items: Vec<String> = items.iter().map(PyValue::py_str).collect();
-            items.join(",")
-        }
-        other => other.py_str(),
-    }
+fn comma_separated(items: &[PyValue]) -> String {
+    let items: Vec<String> = items.iter().map(PyValue::py_str).collect();
+    items.join(",")
 }
 
-fn whole_number(value: &PyValue) -> Option<i64> {
-    match value {
-        PyValue::Int(n) => Some(*n),
-        PyValue::Float(n) if n.fract() == 0.0 => Some(*n as i64),
-        PyValue::Str(s) => parse_int(s),
-        _ => None,
-    }
-}
-
-/// Set one option by its name; `None` if the value does not fit it.
-fn set(o: &mut Options, name: &str, value: &PyValue) -> Option<()> {
-    let text = || comma_separated(value);
-    let int = || whole_number(value);
-    let flag = || value.truthy();
+/// Set one option by its name, or say what its value should have been.
+fn set(o: &mut Options, name: &str, value: &PyValue) -> Result<(), &'static str> {
+    let text = || match value {
+        PyValue::Str(text) => Ok(text.clone()),
+        PyValue::List(items) => Ok(comma_separated(items)),
+        _ => Err("text or a list"),
+    };
+    let int = || match value {
+        PyValue::Int(n) => Ok(*n),
+        // numbers to Python
+        PyValue::Bool(b) => Ok(i64::from(*b)),
+        _ => Err("a whole number"),
+    };
+    let flag = || match value {
+        PyValue::Bool(b) => Ok(*b),
+        _ => Err("true or false"),
+    };
     match name {
-        "blank_line_after_tag" => o.blank_line_after_tag = text(),
-        "blank_line_before_tag" => o.blank_line_before_tag = text(),
-        "custom_blocks" => o.custom_blocks = text(),
-        "custom_html" => o.custom_html = text(),
-        "exclude" => o.exclude = text(),
-        "extend_exclude" => o.extend_exclude = text(),
-        "extension" => o.extension = text(),
-        "format_attribute_js_json_pattern" => o.format_attribute_js_json_pattern = text(),
-        "ignore" => o.ignore = text(),
-        "ignore_blocks" => o.ignore_blocks = text(),
-        "include" => o.include = text(),
-        "linter_output_format" => o.linter_output_format = text(),
-        "profile" => o.profile = Some(text()),
-        "quote_style" => o.quote_style = Some(text()),
+        "blank_line_after_tag" => o.blank_line_after_tag = text()?,
+        "blank_line_before_tag" => o.blank_line_before_tag = text()?,
+        "custom_blocks" => o.custom_blocks = text()?,
+        "custom_html" => o.custom_html = text()?,
+        "exclude" => o.exclude = text()?,
+        "extend_exclude" => o.extend_exclude = text()?,
+        "extension" => o.extension = text()?,
+        "format_attribute_js_json_pattern" => o.format_attribute_js_json_pattern = text()?,
+        "ignore" => o.ignore = text()?,
+        "ignore_blocks" => o.ignore_blocks = text()?,
+        "include" => o.include = text()?,
+        "linter_output_format" => o.linter_output_format = text()?,
+        "profile" => o.profile = Some(text()?),
+        "quote_style" => o.quote_style = Some(text()?),
 
         "format_attribute_js_json_min_props" => {
             o.format_attribute_js_json_min_props = Some(int()?);
@@ -202,39 +202,46 @@ fn set(o: &mut Options, name: &str, value: &PyValue) -> Option<()> {
         "max_blank_lines" => o.max_blank_lines = Some(int()?),
         "max_line_length" => o.max_line_length = Some(int()?),
 
-        "close_void_tags" => o.close_void_tags = flag(),
-        "format_attribute_js_json" => o.format_attribute_js_json = flag(),
-        "format_attribute_template_tags" => o.format_attribute_template_tags = flag(),
-        "format_css" => o.format_css = flag(),
-        "format_js" => o.format_js = flag(),
-        "ignore_case" => o.ignore_case = flag(),
-        "keep_br_inline" => o.keep_br_inline = flag(),
-        "line_break_after_multiline_tag" => o.line_break_after_multiline_tag = flag(),
-        "name_endblocks" => o.name_endblocks = flag(),
-        "no_entity_formatting" => o.no_entity_formatting = flag(),
-        "no_function_formatting" => o.no_function_formatting = flag(),
-        "no_indent_inner_html" => o.no_indent_inner_html = flag(),
-        "no_line_after_yaml" => o.no_line_after_yaml = flag(),
-        "no_set_formatting" => o.no_set_formatting = flag(),
-        "preserve_blank_lines" => o.preserve_blank_lines = flag(),
-        "preserve_class_newlines" => o.preserve_class_newlines = flag(),
-        "preserve_leading_space" => o.preserve_leading_space = flag(),
-        "require_pragma" => o.require_pragma = flag(),
-        "single_attribute_per_line" => o.single_attribute_per_line = flag(),
-        "sort_attributes" => o.sort_attributes = flag(),
-        "sort_load_tags" => o.sort_load_tags = flag(),
-        "use_gitignore" => o.use_gitignore = flag(),
+        "close_void_tags" => o.close_void_tags = flag()?,
+        "format_attribute_js_json" => o.format_attribute_js_json = flag()?,
+        "format_attribute_template_tags" => o.format_attribute_template_tags = flag()?,
+        "format_css" => o.format_css = flag()?,
+        "format_js" => o.format_js = flag()?,
+        "ignore_case" => o.ignore_case = flag()?,
+        "keep_br_inline" => o.keep_br_inline = flag()?,
+        "line_break_after_multiline_tag" => o.line_break_after_multiline_tag = flag()?,
+        "name_endblocks" => o.name_endblocks = flag()?,
+        "no_entity_formatting" => o.no_entity_formatting = flag()?,
+        "no_function_formatting" => o.no_function_formatting = flag()?,
+        "no_indent_inner_html" => o.no_indent_inner_html = flag()?,
+        "no_line_after_yaml" => o.no_line_after_yaml = flag()?,
+        "no_set_formatting" => o.no_set_formatting = flag()?,
+        "preserve_blank_lines" => o.preserve_blank_lines = flag()?,
+        "preserve_class_newlines" => o.preserve_class_newlines = flag()?,
+        "preserve_leading_space" => o.preserve_leading_space = flag()?,
+        "require_pragma" => o.require_pragma = flag()?,
+        "single_attribute_per_line" => o.single_attribute_per_line = flag()?,
+        "sort_attributes" => o.sort_attributes = flag()?,
+        "sort_load_tags" => o.sort_load_tags = flag()?,
+        "use_gitignore" => o.use_gitignore = flag()?,
 
         "per_file_ignores" => {
             o.per_file_ignores = value
-                .as_dict()?
+                .as_dict()
+                .ok_or("an object")?
                 .iter()
-                .map(|(pattern, codes)| (pattern.to_string(), comma_separated(codes)))
+                .map(|(pattern, codes)| {
+                    let codes = match codes {
+                        PyValue::List(codes) => comma_separated(codes),
+                        code => code.py_str(),
+                    };
+                    (pattern.to_string(), codes)
+                })
                 .collect();
         }
-        _ => return None,
+        _ => return Err("a setting of djlint-rs"),
     }
-    Some(())
+    Ok(())
 }
 
 #[cfg(test)]
@@ -266,12 +273,12 @@ mod tests {
     #[test]
     fn every_setting_can_be_set() {
         for name in known_settings() {
-            let value = match *name {
-                "per_file_ignores" => r#"{"a": ["H001", "H002"]}"#,
-                _ => "1",
+            let fits = |value: &&str| {
+                let (options, warnings) = read(&format!("{{\"{name}\": {value}}}"));
+                options.is_ok() && warnings.is_empty()
             };
-            let (options, warnings) = read(&format!("{{\"{name}\": {value}}}"));
-            assert!(options.is_ok() && warnings.is_empty(), "{name}");
+            let values = ["12", "true", r#""a""#, r#"{"a": ["H001", "H002"]}"#];
+            assert!(values.iter().any(fits), "{name}");
         }
     }
 
@@ -297,6 +304,26 @@ mod tests {
         let warning = "the editor sets maxLineLenght, which is not a djLint setting. \
                        Did you mean max_line_length?";
         assert_eq!(read(r#"{"maxLineLenght": 1}"#).1, [warning]);
-        assert!(read(r#"{"indent": "wide"}"#).0.is_err());
+    }
+
+    #[test]
+    fn values_of_another_type_are_refused() {
+        for (settings, error) in [
+            (
+                r#"{"indent": "2"}"#,
+                "indent to '2', which is not a whole number",
+            ),
+            (
+                r#"{"formatJs": 1}"#,
+                "formatJs to 1, which is not true or false",
+            ),
+            (
+                r#"{"ignore": 5}"#,
+                "ignore to 5, which is not text or a list",
+            ),
+        ] {
+            let error = format!("the editor sets {error}.");
+            assert_eq!(read(settings).0.unwrap_err(), error);
+        }
     }
 }

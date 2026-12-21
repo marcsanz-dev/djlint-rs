@@ -28,9 +28,17 @@ pub fn path_of_uri(uri: &str) -> Option<PathBuf> {
         && let [b'/', drive, b':', ..] = path.as_bytes()
         && drive.is_ascii_alphabetic()
     {
-        return Some(PathBuf::from(&path[1..]));
+        return Some(native(Path::new(&path[1..])));
     }
-    Some(PathBuf::from(path))
+    Some(native(Path::new(&path)))
+}
+
+/// The path as Python's `Path` writes it: with `\` on Windows, and without
+/// the parts that say nothing.
+pub fn native(path: &Path) -> PathBuf {
+    path.components()
+        .filter(|part| *part != std::path::Component::CurDir)
+        .collect()
 }
 
 /// `urllib.parse.unquote`: `%20` and the like, read as UTF-8.

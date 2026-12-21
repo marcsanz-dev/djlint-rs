@@ -52,11 +52,14 @@ pub fn serve() -> u8 {
     let (inbox, messages) = channel();
     let link = Arc::new(Link::new(inbox));
     let reading = Arc::clone(&link);
-    std::thread::spawn(move || {
-        reading.read_messages();
-        reading.queue(Event::Gone);
-        reading.exit_soon();
-    });
+    std::thread::Builder::new()
+        .stack_size(crate::STACK_SIZE)
+        .spawn(move || {
+            reading.read_messages();
+            reading.queue(Event::Gone);
+            reading.exit_soon();
+        })
+        .expect("the system can start a thread");
     Server::new(link).run(&messages)
 }
 
@@ -113,6 +116,11 @@ fn panic_message(panic: &(dyn std::any::Any + Send)) -> String {
         .unwrap_or_else(|| "unknown error".to_string())
 }
 
+/// Run `f`, and turn what stops it into an error, so that the server goes on.
+fn guard<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|panic| Err(panic_message(&*panic)))
+}
+
 struct Server {
     link: Arc<Link>,
     capabilities: PyDict,
@@ -167,15 +175,25 @@ impl Server {
             } else {
                 messages.recv_timeout(DEBOUNCE)
             };
-            match event {
-                Ok(Event::Message(message)) => self.handle(&message),
-                Ok(Event::LateAnswer) => self.take_late_settings(),
-                Err(RecvTimeoutError::Timeout) => self.lint_stale(),
-                Ok(Event::Gone) | Err(RecvTimeoutError::Disconnected) => {
-                    return if self.shutting_down { 0 } else { 1 };
+            let done = guard(|| {
+                match event {
+                    Ok(Event::Message(message)) => return self.handle(&message),
+                    Ok(Event::LateAnswer) => self.take_late_settings(),
+                    Err(RecvTimeoutError::Timeout) => self.lint_stale(),
+                    // the client is gone
+                    Ok(Event::Gone) | Err(RecvTimeoutError::Disconnected) => self.exit(),
                 }
+                Ok(())
+            });
+            if let Err(error) = done {
+                self.link
+                    .log(LOG_ERROR, &format!("Dropped a message: {error}"));
             }
         }
+    }
+
+    fn exit(&mut self) {
+        self.exit_code = Some(if self.shutting_down { 0 } else { 1 });
     }
 
     /// Show a problem with a setup, which every run would run into.
@@ -193,7 +211,7 @@ impl Server {
         self.report_once(format!("djLint: {message}"), LOG_WARNING);
     }
 
-    fn handle(&mut self, message: &PyDict) {
+    fn handle(&mut self, message: &PyDict) -> Result<(), String> {
         let id = message.get("id");
         let Some(method) = message.get("method").and_then(PyValue::as_str) else {
             if let Some(id) = id {
@@ -201,7 +219,7 @@ impl Server {
                 self.link
                     .respond_error(id, protocol::INVALID_REQUEST, "Invalid method");
             }
-            return;
+            return Ok(());
         };
         let empty = PyDict::new();
         let params = message
@@ -209,13 +227,11 @@ impl Server {
             .and_then(PyValue::as_dict)
             .unwrap_or(&empty);
         match id {
-            Some(id) if method != "exit" => self.handle_request(id, method, params),
-            _ => {
-                if let Err(error) = self.handle_notification(method, params) {
-                    self.link
-                        .log(LOG_ERROR, &format!("Dropped a message: {error}"));
-                }
+            Some(id) if method != "exit" => {
+                self.handle_request(id, method, params);
+                Ok(())
             }
+            _ => self.handle_notification(method, params),
         }
     }
 
@@ -249,8 +265,8 @@ impl Server {
                 self.shutting_down = true;
                 Ok(PyValue::None)
             }
-            "textDocument/formatting" => self.format(params),
-            "textDocument/diagnostic" => self.pull_diagnostics(params),
+            "textDocument/formatting" => guard(|| self.format(params)),
+            "textDocument/diagnostic" => guard(|| self.pull_diagnostics(params)),
             _ => {
                 return fail(
                     protocol::METHOD_NOT_FOUND,
@@ -266,7 +282,7 @@ impl Server {
 
     fn handle_notification(&mut self, method: &str, params: &PyDict) -> Result<(), String> {
         if method == "exit" {
-            self.exit_code = Some(if self.shutting_down { 0 } else { 1 });
+            self.exit();
             return Ok(());
         }
         if !self.initialized {
@@ -598,7 +614,7 @@ impl Server {
         let mut unknown = Vec::new();
         let options = settings::read_options(
             &settings,
-            |value| root.join(paths::expand_user(value)),
+            |value| paths::native(&root.join(paths::expand_user(value))),
             |warning| unknown.push(warning),
         );
         for warning in unknown {
@@ -667,10 +683,7 @@ impl Server {
         );
         // As reading a file does, or a rule on blank lines misses `\r\n`.
         let html = document.text.replace("\r\n", "\n");
-        let mut findings = catch_unwind(AssertUnwindSafe(|| {
-            crate::engine::lint(&html, &filename, &config)
-        }))
-        .map_err(|panic| panic_message(&*panic))?;
+        let mut findings = crate::engine::lint(&html, &filename, &config);
         findings.sort_by_key(|finding| (finding.line.line, finding.line.column));
         Ok(findings
             .iter()
@@ -680,7 +693,7 @@ impl Server {
 
     /// Lint, reporting what stops djLint instead of ending the server.
     fn safe_lint(&mut self, uri: &str) -> PyValue {
-        PyValue::List(self.lint(uri).unwrap_or_else(|error| {
+        PyValue::List(guard(|| self.lint(uri)).unwrap_or_else(|error| {
             self.report_once(format!("djLint failed: {error}"), LOG_ERROR);
             Vec::new()
         }))
@@ -746,15 +759,14 @@ impl Server {
         let path = paths::path_of_uri(uri);
         let config = match &path {
             Some(path) if self.is_excluded(&config, path) => return Ok(PyValue::None),
-            Some(path) => config.for_file(path),
+            Some(path) => config.for_file(path).map_err(|error| error.message)?,
             None => std::borrow::Cow::Borrowed(&*config),
         };
         let source = &self.documents[uri].text;
         if is_turned_off(&config, source) {
             return Ok(PyValue::List(Vec::new()));
         }
-        let formatted = catch_unwind(AssertUnwindSafe(|| crate::format::format(&config, source)))
-            .map_err(|panic| panic_message(&*panic))?;
+        let formatted = crate::format::format(&config, source);
         Ok(PyValue::List(edits(source, &formatted)))
     }
 }

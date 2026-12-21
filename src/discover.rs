@@ -3,6 +3,8 @@
 use std::path::{Path, PathBuf};
 
 use crate::config::Config;
+use crate::gitignore::{bracket_length, push_class, push_literal};
+use crate::re::{Re, flags};
 
 pub struct SrcFiles {
     pub paths: Vec<PathBuf>,
@@ -54,16 +56,39 @@ fn exclude_match(config: &Config, filepath: &Path, root: &Path) -> bool {
     false
 }
 
-fn has_extension(path: &Path, extension: &str) -> bool {
-    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
-        return false;
-    };
-    let suffix = format!(".{extension}");
-    if cfg!(windows) {
-        // pathlib's glob is case-insensitive on Windows
-        name.len() > suffix.len() && name.to_lowercase().ends_with(&suffix.to_lowercase())
-    } else {
-        name.len() > suffix.len() && name.ends_with(&suffix)
+/// The file names that pathlib's glob `*.{extension}` finds. The extension
+/// can hold wildcards of its own, such as `htm*`.
+struct ExtensionPattern(Option<Re>);
+
+impl ExtensionPattern {
+    fn new(extension: &str) -> ExtensionPattern {
+        let mut pattern = String::from(r"^.*\.");
+        let mut rest = extension;
+        while let Some(c) = rest.chars().next() {
+            rest = &rest[c.len_utf8()..];
+            match c {
+                '*' => pattern.push_str(".*"),
+                '?' => pattern.push('.'),
+                '[' if let Some(length) = bracket_length(rest, &['!']) => {
+                    let (class, after) = rest.split_at(length);
+                    push_class(class, &['!'], &mut pattern);
+                    rest = after;
+                }
+                _ => push_literal(c, &mut pattern),
+            }
+        }
+        pattern.push_str(r"\z");
+        // Windows does not tell case apart in names
+        let case = if cfg!(windows) { flags::I } else { 0 };
+        ExtensionPattern(Re::new(&pattern, flags::S | case).ok())
+    }
+
+    fn matches(&self, path: &Path) -> bool {
+        let name = path.file_name().and_then(|name| name.to_str());
+        let (Some(pattern), Some(name)) = (&self.0, name) else {
+            return false;
+        };
+        pattern.is_match(name)
     }
 }
 
@@ -76,12 +101,7 @@ fn gitignore_match(config: &Config, path: &Path) -> bool {
     let Ok(rel) = path.strip_prefix(&config.project_root) else {
         return false;
     };
-    if rel.as_os_str().is_empty() {
-        return false;
-    }
-    gitignore
-        .matched_path_or_any_parents(rel, false)
-        .is_ignore()
+    gitignore.is_ignored(&posix(rel))
 }
 
 /// `is_excluded`: whether the configuration leaves a file out by its path
@@ -144,7 +164,8 @@ pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
     let mut paths: Vec<PathBuf> = Vec::new();
     let mut seen = std::collections::HashSet::new();
     let mut excluded = false;
-    let extension = config.extension.trim_start_matches('.').to_string();
+    let extension = config.extension.as_str();
+    let extension = ExtensionPattern::new(extension.strip_prefix('.').unwrap_or(extension));
 
     for item in src {
         let normalized = crate::config::resolve(item);
@@ -166,7 +187,7 @@ pub fn get_src(src: &[PathBuf], config: &Config) -> SrcFiles {
                 .sort_by_file_name()
                 .into_iter()
                 .filter_map(Result::ok)
-                .filter(|e| has_extension(e.path(), &extension))
+                .filter(|e| extension.matches(e.path()))
                 .map(|e| {
                     let is_file = e.file_type().is_file();
                     (e.into_path(), is_file)

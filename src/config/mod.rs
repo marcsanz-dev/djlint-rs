@@ -22,7 +22,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 pub use files::find_project_root;
 pub use tags::TagPatterns;
 
+use self::files::Settings;
 use crate::format::{BlankLinePatterns, FormatPatterns};
+use crate::gitignore::Gitignore;
 use crate::patterns::{
     DATA_SET, Exclude, Rule, RuleKind, pattern_list, settings_re, settings_set, settings_str,
     settings_strings,
@@ -30,31 +32,40 @@ use crate::patterns::{
 use crate::python::{PyDict, PyValue, json_string, str_repr};
 use crate::re::{Re, flags};
 use crate::term::warn_once;
-use crate::text::py_strip;
+use crate::text::{normalize_newlines, py_strip};
 
 /// An error in the options or the settings: click's `UsageError`. djLint
 /// prints it after the usage line and exits with 2.
 #[derive(Debug, Clone, PartialEq)]
 pub struct UsageError {
     pub message: String,
+    /// The option at fault, which only the command line names.
+    option: Option<&'static str>,
 }
 
 impl UsageError {
     pub fn new(message: impl Into<String>) -> UsageError {
         UsageError {
             message: message.into(),
+            option: None,
         }
     }
 
-    /// click's `BadParameter` with a `param_hint`, such as
+    /// click's `BadParameter` with a `param_hint`, shown as
     /// `Invalid value for '--profile': ...`.
-    fn bad_parameter(hint: &str, message: &str) -> UsageError {
-        UsageError::new(format!("Invalid value for {hint}: {message}"))
+    fn bad_parameter(option: &'static str, message: String) -> UsageError {
+        UsageError {
+            message,
+            option: Some(option),
+        }
     }
 }
 
 impl std::fmt::Display for UsageError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if let Some(option) = self.option {
+            write!(f, "Invalid value for '{option}': ")?;
+        }
         f.write_str(&self.message)
     }
 }
@@ -237,15 +248,16 @@ fn strip_pattern(pattern: &str) -> String {
 
 /// `build_exclude`: a string is split at its commas; a list from a settings
 /// file holds one regex per item, commas and all.
-fn build_exclude(value: &PyValue) -> Vec<String> {
+fn build_exclude(value: &PyValue) -> Option<Vec<String>> {
     match value {
-        PyValue::Str(s) => split_patterns(s, true),
-        PyValue::List(items) => items
-            .iter()
-            .flat_map(|x| split_patterns(&x.py_str(), false))
-            .collect(),
-        PyValue::Dict(d) => d.keys().flat_map(|k| split_patterns(k, false)).collect(),
-        other => split_patterns(&other.py_str(), false),
+        PyValue::Str(s) => Some(split_patterns(s, true)),
+        PyValue::List(items) => Some(
+            items
+                .iter()
+                .flat_map(|x| split_patterns(&x.py_str(), false))
+                .collect(),
+        ),
+        _ => None,
     }
 }
 
@@ -592,7 +604,7 @@ pub struct Config {
     /// Whether the source is stdin.
     pub stdin: bool,
     pub use_gitignore: bool,
-    gitignore: Option<Arc<ignore::gitignore::Gitignore>>,
+    gitignore: Option<Arc<Gitignore>>,
     pub allow_empty_input: bool,
     /// Whether a profile was chosen; without one the linter follows html.
     pub has_profile: bool,
@@ -736,8 +748,8 @@ impl Config {
         quote_styles.sort();
         if !quote_styles.contains(&quote_style.as_str()) {
             return Err(UsageError::bad_parameter(
-                "'--quote-style'",
-                &format!(
+                "--quote-style",
+                format!(
                     "Invalid quote style {}. Choose from {}.",
                     str_repr(&quote_style),
                     quote_styles.join(", ")
@@ -756,22 +768,23 @@ impl Config {
             Some(n) => n,
             None => setting_int("format_attribute_js_json_min_props", 2, report)?,
         };
-        let linter_output_format = if o.linter_output_format.is_empty() {
-            get("linter_output_format").map_or_else(
-                || "{code} {line} {message} {match}".to_string(),
-                PyValue::py_str,
-            )
-        } else {
-            o.linter_output_format.clone()
-        };
+        let linter_output_format = text_setting(
+            &settings,
+            "linter_output_format",
+            &o.linter_output_format,
+            false,
+        )?
+        .unwrap_or_else(|| "{code} {line} {message} {match}".to_string());
         check_output_format(&linter_output_format)?;
 
         // dict(...) of the options: a pattern given twice keeps its first
         // place and its last codes.
         let mut per_file = PyDict::new();
         if o.per_file_ignores.is_empty() {
-            if let Some(PyValue::Dict(d)) = get("per-file-ignores") {
-                per_file = d.clone();
+            match get("per-file-ignores") {
+                None => {}
+                Some(PyValue::Dict(d)) => per_file = d.clone(),
+                Some(_) => return Err(wrong_type(&settings, "per-file-ignores", "a table")),
             }
         } else {
             for (pattern, codes) in &o.per_file_ignores {
@@ -786,34 +799,32 @@ impl Config {
             check_regex("per-file-ignores", pattern)?;
         }
 
-        let tag_list = |option: &str, key: &str| -> Option<String> {
-            if !option.is_empty() {
-                return Some(option.to_string());
-            }
-            settings
-                .get(key)
-                .map(as_comma_separated)
-                .filter(PyValue::truthy)
-                .map(|v| v.py_str())
+        // `None` for an empty one, too
+        let tag_list = |option: &str, key: &str| {
+            text_setting(&settings, key, option, true)
+                .map(|tags| tags.filter(|tags| !tags.is_empty()))
         };
-        let blank_line_after_tag = tag_list(&o.blank_line_after_tag, "blank_line_after_tag");
-        let blank_line_before_tag = tag_list(&o.blank_line_before_tag, "blank_line_before_tag");
+        let blank_line_after_tag = tag_list(&o.blank_line_after_tag, "blank_line_after_tag")?;
+        let blank_line_before_tag = tag_list(&o.blank_line_before_tag, "blank_line_before_tag")?;
         let line_break_after_multiline_tag = switch!(
             o.line_break_after_multiline_tag,
             "line_break_after_multiline_tag"
         );
-        let beautifier = |configured: Option<&PyValue>, indent_size: Option<i64>| {
-            let mut settings = match configured {
+        let beautifier = |key: &str, indent_size: Option<i64>| {
+            let mut configured = match get(key) {
                 Some(PyValue::Dict(d)) => d.clone(),
+                Some(value) if value.truthy() => {
+                    return Err(wrong_type(&settings, key, "a table"));
+                }
                 _ => PyDict::new(),
             };
             if let Some(size) = indent_size.filter(|&s| s != 0) {
-                settings.insert("indent_size".into(), PyValue::Int(size));
+                configured.insert("indent_size".into(), PyValue::Int(size));
             }
-            settings
+            Ok(configured)
         };
-        let js_config = beautifier(get("js"), o.indent_js);
-        let css_config = beautifier(get("css"), o.indent_css);
+        let js_config = beautifier("js", o.indent_js)?;
+        let css_config = beautifier("css", o.indent_css)?;
         let truthy = |key: &str| get(key).is_some_and(PyValue::truthy);
         if !format_js && (o.indent_js.is_some() || truthy("js")) {
             report("--indent-js and the js settings have no effect without format_js.");
@@ -877,6 +888,7 @@ impl Config {
                 report,
             )?,
         };
+        let indent = indent_text(indent_size)?;
         let max_line_length = match o.max_line_length.filter(|&i| i != 0) {
             Some(i) => i,
             None => setting_int(
@@ -897,20 +909,15 @@ impl Config {
             report("max_blank_lines has no effect with preserve_blank_lines.");
         }
 
-        let excludes = build_exclude(&if o.exclude.is_empty() {
-            get("exclude")
-                .cloned()
-                .unwrap_or_else(|| PyValue::Str(settings_str("_DEFAULT_EXCLUDE").to_string()))
-        } else {
-            PyValue::Str(o.exclude.clone())
-        });
-        let extensions = build_exclude(&if o.extend_exclude.is_empty() {
-            get("extend_exclude")
-                .cloned()
-                .unwrap_or_else(|| PyValue::Str(String::new()))
-        } else {
-            PyValue::Str(o.extend_exclude.clone())
-        });
+        let patterns = |key: &str, option: &str, default: &str| match get(key) {
+            Some(setting) if option.is_empty() => {
+                build_exclude(setting).ok_or_else(|| wrong_type(&settings, key, "text or a list"))
+            }
+            _ if option.is_empty() => Ok(split_patterns(default, true)),
+            _ => Ok(split_patterns(option, true)),
+        };
+        let excludes = patterns("exclude", &o.exclude, settings_str("_DEFAULT_EXCLUDE"))?;
+        let extensions = patterns("extend_exclude", &o.extend_exclude, "")?;
         for (setting, patterns) in [("exclude", &excludes), ("extend_exclude", &extensions)] {
             for pattern in patterns {
                 check_regex(setting, pattern)?;
@@ -940,7 +947,9 @@ impl Config {
         let stdin = o.stdin.unwrap_or(src == "-") && (!files_set || o.stdin_filename.is_some());
         let use_gitignore =
             switch!(o.use_gitignore, "use_gitignore") && (!stdin || o.stdin_filename.is_some());
-        let gitignore = use_gitignore.then(|| Arc::new(load_gitignore(&project_root)));
+        let gitignore = use_gitignore
+            .then(|| load_gitignore(&project_root).map(Arc::new))
+            .transpose()?;
         let allow_empty_input = switch!(o.allow_empty_input, "allow_empty_input");
 
         let has_profile = !selected_profile.is_empty();
@@ -954,8 +963,8 @@ impl Config {
             let mut names = data.profiles.clone();
             names.sort();
             return Err(UsageError::bad_parameter(
-                "'--profile'",
-                &format!(
+                "--profile",
+                format!(
                     "Invalid profile {}. Choose from {}.",
                     str_repr(&profile),
                     names.join(", ")
@@ -1091,9 +1100,15 @@ impl Config {
             }
         }
 
-        let custom_blocks = setting_or_empty(&o.custom_blocks, get("custom_blocks"));
-        let custom_html = setting_or_empty(&o.custom_html, get("custom_html"));
-        let ignore_blocks = setting_or_empty(&o.ignore_blocks, get("ignore_blocks"));
+        // the one list of names that djLint makes text of, whatever it is
+        let custom_blocks = match get("custom_blocks").map(as_comma_separated) {
+            Some(value) if o.custom_blocks.is_empty() && value.truthy() => value.py_str(),
+            _ => o.custom_blocks.clone(),
+        };
+        let custom_html =
+            text_setting(&settings, "custom_html", &o.custom_html, true)?.unwrap_or_default();
+        let ignore_blocks =
+            text_setting(&settings, "ignore_blocks", &o.ignore_blocks, true)?.unwrap_or_default();
         let tags = TagPatterns::build(&tags::TagSettings {
             profile: &profile,
             custom_blocks: &custom_blocks,
@@ -1101,14 +1116,13 @@ impl Config {
             ignore_blocks: &ignore_blocks,
             no_indent_inner_html,
         });
-        let js_json_pattern = if o.format_attribute_js_json_pattern.is_empty() {
-            get("format_attribute_js_json_pattern").map_or_else(
-                || settings_str("_DEFAULT_JS_JSON_PATTERN").to_string(),
-                PyValue::py_str,
-            )
-        } else {
-            o.format_attribute_js_json_pattern.clone()
-        };
+        let js_json_pattern = text_setting(
+            &settings,
+            "format_attribute_js_json_pattern",
+            &o.format_attribute_js_json_pattern,
+            false,
+        )?
+        .unwrap_or_else(|| settings_str("_DEFAULT_JS_JSON_PATTERN").to_string());
         let format_attribute_js_json_pattern = compile_built(
             "format_attribute_js_json_pattern",
             &js_json_pattern,
@@ -1190,7 +1204,7 @@ impl Config {
             editorconfig_defaults,
             editorconfig_files,
             indent_size,
-            indent: " ".repeat(indent_size.max(0) as usize),
+            indent,
             max_line_length,
             max_attribute_length,
             max_blank_lines,
@@ -1218,9 +1232,9 @@ impl Config {
     /// This configuration with the `.editorconfig` of a file, where it
     /// applies (`for_file`). Only what the command line and the settings
     /// leave to `.editorconfig` changes.
-    pub fn for_file(&self, file: &Path) -> Cow<'_, Config> {
+    pub fn for_file(&self, file: &Path) -> Result<Cow<'_, Config>, UsageError> {
         if self.editorconfig_defaults.is_empty() {
-            return Cow::Borrowed(self);
+            return Ok(Cow::Borrowed(self));
         }
         let file = if file.is_absolute() {
             crate::discover::normalize(file)
@@ -1239,13 +1253,13 @@ impl Config {
             self.max_line_length
         };
         if (indent_size, max_line_length) == (self.indent_size, self.max_line_length) {
-            return Cow::Borrowed(self);
+            return Ok(Cow::Borrowed(self));
         }
         let mut config = self.clone();
         config.indent_size = indent_size;
-        config.indent = " ".repeat(indent_size.max(0) as usize);
+        config.indent = indent_text(indent_size)?;
         config.max_line_length = max_line_length;
-        Cow::Owned(config)
+        Ok(Cow::Owned(config))
     }
 
     /// The paths to skip: `(?:^|/)(?:exclude...)(?=$|/|(?<=/))`, re.X.
@@ -1254,7 +1268,7 @@ impl Config {
     }
 
     /// The `.gitignore` of the project root, with `use_gitignore`.
-    pub fn gitignore(&self) -> Option<&ignore::gitignore::Gitignore> {
+    pub fn gitignore(&self) -> Option<&Gitignore> {
         self.gitignore.as_deref()
     }
 
@@ -1480,20 +1494,43 @@ impl Config {
     }
 }
 
-/// `str(option or _as_comma_separated(setting) or "")` for the settings
-/// that may be missing.
-fn setting_or_empty(option: &str, setting: Option<&PyValue>) -> String {
+/// The text of a setting: the option of the command line when given, else
+/// the setting, which can be a list if `lists`. `None` without either. Any
+/// other value is refused, as djLint fails on it.
+fn text_setting(
+    settings: &Settings,
+    key: &str,
+    option: &str,
+    lists: bool,
+) -> Result<Option<String>, UsageError> {
     if !option.is_empty() {
-        return option.to_string();
+        return Ok(Some(option.to_string()));
     }
-    match setting.map(as_comma_separated) {
-        Some(value) if value.truthy() => value.py_str(),
-        _ => String::new(),
+    match settings.get(key) {
+        None => Ok(None),
+        Some(PyValue::Str(value)) => Ok(Some(value.clone())),
+        Some(list @ PyValue::List(_)) if lists => Ok(Some(as_comma_separated(list).py_str())),
+        Some(_) if lists => Err(wrong_type(settings, key, "text or a list")),
+        Some(_) => Err(wrong_type(settings, key, "text")),
     }
+}
+
+fn wrong_type(settings: &Settings, key: &str, expected: &str) -> UsageError {
+    UsageError::new(format!(
+        "Invalid {} {key} value {}. It must be {expected}.",
+        settings.source(key),
+        settings.get(key).map(PyValue::py_str).unwrap_or_default()
+    ))
 }
 
 /// `Path.resolve()`: absolute, with symlinks resolved where the path exists.
 pub fn resolve(path: &Path) -> PathBuf {
+    // Python's `Path("")` is the current folder
+    let path = if path.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        path
+    };
     match std::fs::canonicalize(path) {
         Ok(p) => crate::discover::strip_verbatim(p),
         Err(_) => crate::discover::normalize(path),
@@ -1518,17 +1555,27 @@ fn editorconfig_lookup(
     editorconfig::editorconfig_for(file, &files)
 }
 
-/// djLint's `load_gitignore`: the `.gitignore` in the project root, if any.
-fn load_gitignore(root: &Path) -> ignore::gitignore::Gitignore {
-    let mut builder = ignore::gitignore::GitignoreBuilder::new(root);
-    let file = root.join(".gitignore");
-    if file.is_file() {
-        // An unreadable line is left out, as git leaves it out.
-        let _ = builder.add(&file);
+/// `indent_size` spaces. djLint fails on a size its memory cannot hold.
+fn indent_text(indent_size: i64) -> Result<String, UsageError> {
+    const LARGEST: i64 = 1_000_000;
+    if indent_size > LARGEST {
+        return Err(UsageError::new(format!(
+            "An indent of {indent_size} is too large. The largest is {LARGEST}."
+        )));
     }
-    builder
-        .build()
-        .unwrap_or_else(|_| ignore::gitignore::Gitignore::empty())
+    Ok(" ".repeat(indent_size.max(0) as usize))
+}
+
+/// djLint's `load_gitignore`: the `.gitignore` in the project root, if any.
+fn load_gitignore(root: &Path) -> Result<Gitignore, UsageError> {
+    let file = root.join(".gitignore");
+    let text = if file.is_file() {
+        files::read_text(&file)
+    } else {
+        Ok(String::new())
+    };
+    text.and_then(|text| Gitignore::parse(&normalize_newlines(text)))
+        .map_err(|reason| UsageError::new(format!("Could not parse {}: {reason}", file.display())))
 }
 
 #[cfg(test)]

@@ -9,6 +9,7 @@
 //! standard: `NaN`, `Infinity` and `-Infinity`, and repeated keys, the last
 //! of which wins.
 
+use std::cell::Cell;
 use std::fmt::Write as _;
 
 use crate::python::{PyDict, PyValue, float_repr, push_json_char};
@@ -143,7 +144,11 @@ fn load(text: &str, dumped: bool) -> Result<PyValue, JsonError> {
             0,
         ));
     }
-    let scanner = Scanner { s: &chars, dumped };
+    let scanner = Scanner {
+        s: &chars,
+        depth: Cell::new(0),
+        dumped,
+    };
     let start = scanner.skip_whitespace(0);
     let (value, end) = match scanner.scan_once(start) {
         Ok(found) => found,
@@ -181,8 +186,13 @@ impl From<JsonError> for Failure {
     }
 }
 
+/// How deep Python 3.12 reads lists and objects before it gives up.
+const MAX_DEPTH: usize = 2997;
+
 struct Scanner<'s> {
     s: &'s [char],
+    /// The lists and objects open at this point.
+    depth: Cell<usize>,
     /// Read scalars as the text `json.dumps` writes for them.
     dumped: bool,
 }
@@ -223,8 +233,19 @@ impl Scanner<'_> {
                 let (text, end) = self.scan_string(idx + 1)?;
                 return Ok((PyValue::Str(text), end));
             }
-            '{' => return self.parse_object(idx + 1),
-            '[' => return self.parse_array(idx + 1),
+            '{' | '[' => {
+                if self.depth.get() == MAX_DEPTH {
+                    return Err(self.fail("Nested too deeply", idx));
+                }
+                self.depth.set(self.depth.get() + 1);
+                let found = if c == '{' {
+                    self.parse_object(idx + 1)
+                } else {
+                    self.parse_array(idx + 1)
+                };
+                self.depth.set(self.depth.get() - 1);
+                return found;
+            }
             _ => {}
         }
         let constants = [

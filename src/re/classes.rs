@@ -253,7 +253,8 @@ fn expand_class(class: &str, caseless: bool) -> String {
 /// Whether a class names an ASCII letter, by itself or in a range.
 fn holds_letter(class: &str, letter: char) -> bool {
     let mut members = Vec::new();
-    let mut rest = &class[1..class.len() - 1];
+    // without its "]", the class does not compile anyway
+    let mut rest = class[1..].strip_suffix(']').unwrap_or_default();
     while let Some(c) = rest.chars().next() {
         let length = if c == '\\' {
             escape_length(rest)

@@ -24,6 +24,7 @@ mod difflib;
 mod discover;
 mod engine;
 mod format;
+mod gitignore;
 mod helpers;
 mod html_unescape;
 mod output;
@@ -45,7 +46,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use crate::cli::{Command, Exit, Values};
-use crate::config::{Options, UsageError};
+use crate::config::Options;
 use crate::term::{eprint_line, print_line};
 
 /// The name the program was started by, as click shows it in messages.
@@ -143,7 +144,23 @@ fn options(values: &Values) -> Options {
     }
 }
 
+/// Enough for documents nested as deep as Python reads them.
+const STACK_SIZE: usize = 64 << 20;
+
 fn main() -> ExitCode {
+    // it fails only if the pool has started already
+    let _ = rayon::ThreadPoolBuilder::new()
+        .stack_size(STACK_SIZE)
+        .build_global();
+    std::thread::Builder::new()
+        .stack_size(STACK_SIZE)
+        .spawn(run_command)
+        .expect("the system can start a thread")
+        .join()
+        .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+}
+
+fn run_command() -> ExitCode {
     let prog = program_name();
     let args: Vec<String> = std::env::args_os()
         .skip(1)
@@ -163,7 +180,7 @@ fn main() -> ExitCode {
                 .parse(args)
                 .unwrap_or_else(|_| panic!("bad flags: {flags:?}"));
             config::Config::new("dummy/source.html", &options(&values))
-                .unwrap_or_else(|e| panic!("bad configuration: {}", e.message))
+                .unwrap_or_else(|e| panic!("bad configuration: {e}"))
         });
         return ExitCode::SUCCESS;
     }
@@ -181,5 +198,5 @@ fn main() -> ExitCode {
     let options = options(&values);
     let src = values.many("src");
     run::run(&src, &options)
-        .unwrap_or_else(|UsageError { message }| usage_error(&command, &prog, &message, true))
+        .unwrap_or_else(|error| usage_error(&command, &prog, &error.to_string(), true))
 }
