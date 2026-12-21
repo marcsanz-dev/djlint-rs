@@ -1,9 +1,11 @@
 name: Release
 
 # Pushing a tag such as v0.1.0 builds the binaries and publishes a release.
+# Run by hand on a branch, it only builds them.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -42,11 +44,14 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
-          path: djlint-rs-*.*
+          path: |
+            djlint-rs-*.zip
+            djlint-rs-*.tar.gz
           if-no-files-found: error
 
   publish:
     needs: build
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write
