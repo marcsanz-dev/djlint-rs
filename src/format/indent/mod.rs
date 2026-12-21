@@ -695,3 +695,75 @@ fn indent_lines(html: &str, config: &Config) -> String {
     }
     output
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Options;
+
+    #[track_caller]
+    fn check(profile: &str, html: &str, expected: &str) {
+        let options = Options {
+            profile: Some(profile.to_string()),
+            ..Options::default()
+        };
+        let config = Config::new("dummy/source.html", &options)
+            .unwrap_or_else(|error| panic!("{}", error.message));
+        assert_eq!(indent_html(html, &config), expected);
+    }
+
+    #[test]
+    fn lays_out_values() {
+        check(
+            "jinja",
+            "<div>\n{% set x = {\n'a': [1,\n2] } %}\n{{ f('a', \"it's\") }}\n</div>",
+            "<div>\n    {% set x = {\"a\": [1, 2]} %}\n    {{ f('a', \"it's\") }}\n</div>\n",
+        );
+        check(
+            "jinja",
+            "<a title=\"{{ f(b, \"c\") }}\">",
+            "<a title=\"{{ f(b, 'c') }}\">\n",
+        );
+    }
+
+    #[test]
+    fn indents_a_call_over_lines() {
+        check(
+            "jinja",
+            "<p>\n{{\nf({a: 1}, \n'b')\n}}\n</p>",
+            "<p>\n    {{\n        f({a: 1}, \n            'b')\n    }}\n</p>\n",
+        );
+    }
+
+    #[test]
+    fn closing_a_block_restores_its_level() {
+        check(
+            "django",
+            "{%  if a  ==  'b  c' %}\n<div>\n{%else%}\n<div class=\"x\">\n{%endif%}\nx\n</div>\n{% endtoc %}\ny",
+            "{% if a == \"b  c\" %}\n    <div>\n{% else %}\n    <div class=\"x\">\n{% endif %}\n    x\n</div>\n{% endtoc %}\ny\n",
+        );
+        check(
+            "golang",
+            "{{ if .A }}\n<p>a</p>\n{{ else }}\nb\n{{ end }}",
+            "{{ if .A }}\n    <p>a</p>\n{{ else }}\n    b\n{{ end }}\n",
+        );
+    }
+
+    #[test]
+    fn tracks_markup_after_a_verbatim_block() {
+        check(
+            "django",
+            "<div>\n<b>x</b></div>\n<pre>\n  a\n</pre> <span>x\n</span>\n<p>c</p>",
+            "<div>\n    <b>x</b></div>\n<pre>\n  a\n</pre> <span>x\n</span>\n<p>c</p>\n",
+        );
+    }
+
+    #[test]
+    fn spaces_the_end_of_handlebars_blocks() {
+        check(
+            "handlebars",
+            "{{#if a}}\n<p>\n{{else}}\nb\n{{/if}}",
+            "{{#if a }}\n    <p>\n{{else}}\n    b\n{{/if}}\n",
+        );
+    }
+}
