@@ -33,6 +33,7 @@ def show(value: object) -> str:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("stage")
     parser.add_argument("dirs", nargs="*")
@@ -46,7 +47,9 @@ def main() -> int:
         cases_file = folder / f"{options.stage}.jsonl"
         if not cases_file.is_file():
             continue
-        lines = cases_file.read_text("utf-8").splitlines()
+        # Not splitlines(): the documents hold U+2028 and other characters
+        # it breaks on.
+        lines = cases_file.read_text("utf-8").rstrip("\n").split("\n")
         started = time.perf_counter()
         proc = subprocess.run(
             [str(RUST), "--debug-format-stage", options.stage],
@@ -60,7 +63,7 @@ def main() -> int:
         if proc.returncode != 0:
             print(f"djlint-rs failed on {cases_file} (exit {proc.returncode}):\n{proc.stderr[-2000:]}")
             return 1
-        answers = proc.stdout.splitlines()
+        answers = proc.stdout.rstrip("\n").split("\n")
         if len(answers) != len(lines):
             print(f"{cases_file}: {len(lines)} cases but {len(answers)} answers")
             return 1

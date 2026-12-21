@@ -358,6 +358,24 @@ pub fn const_str(name: &str) -> &'static str {
         .unwrap_or_else(|| panic!("no djLint constant named {name}"))
 }
 
+/// A string defined at the top of any module, such as
+/// `python_str("formatter/class_attributes", "TEMPLATE_STRING_NEWLINE")`.
+#[allow(dead_code)] // part of the porting API (docs/PORTING.md)
+pub fn python_str(module_name: &str, name: &str) -> &'static str {
+    module(module_name)
+        .strings
+        .get(name)
+        .and_then(Value::as_str)
+        .unwrap_or_else(|| panic!("no djLint string named {module_name}/{name}"))
+}
+
+/// A set of strings defined at the top of any module, such as
+/// `python_set("formatter/js", "_CODE_TYPES")`.
+#[allow(dead_code)] // part of the porting API (docs/PORTING.md)
+pub fn python_set(module_name: &str, name: &str) -> &'static HashSet<String> {
+    string_set(&format!("{module_name}/{name}"))
+}
+
 /// The `index`th string literal of an assignment in djLint's
 /// `Config.__init__`, such as `config_literal("self.template_indent", 0)`:
 /// the inline pieces Config joins its patterns with.

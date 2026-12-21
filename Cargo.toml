@@ -24,3 +24,10 @@ terminal_size = "0.4"
 toml = { version = "1.2.3", features = ["preserve_order"] }
 walkdir = "3.1.1"
 yaml-rust2 = { version = "0.13", default-features = false }
+
+# For development: nearly as fast as release, and much faster to rebuild.
+[profile.fast]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true

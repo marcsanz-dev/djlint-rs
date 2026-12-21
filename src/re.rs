@@ -255,6 +255,22 @@ impl Re {
             .map(move |c| (c.whole(), c.get(group)))
     }
 
+    /// `pattern.sub(replace, text)`: every match replaced by what
+    /// `replace` makes of it.
+    pub fn sub(&self, text: &str, mut replace: impl FnMut(&Caps) -> String) -> String {
+        let mut out = String::new();
+        let mut end = 0;
+        self.captures_each(text, |caps| {
+            let m = caps.whole();
+            out.push_str(&text[end..m.start]);
+            out.push_str(&replace(&caps));
+            end = m.end;
+            true
+        });
+        out.push_str(&text[end..]);
+        out
+    }
+
     /// Python's `finditer` loop. After an empty match at `p`, Python tries
     /// a non-empty match starting at `p` before it moves on one character;
     /// an empty match right after a non-empty one is kept.
@@ -339,18 +355,26 @@ fn fix_pattern(pattern: &str, py_flags: u32) -> String {
         ),
     );
     // PCRE2 needs a bound on how far a lookbehind may reach; Python's
-    // `regex` does not. H024 looks back past any run of whitespace; the
-    // bound is the longest PCRE2 accepts (with the three characters before
-    // the run), far past any real template's. PCRE2 tries every length of
-    // such a lookbehind, so it is checked only where `type=` follows: the
-    // assertions all hold at one position, so their order does not matter.
-    let pattern = pattern.replace(
-        r"(?<=\s)(?<!-[}%\#]\}\s*)type\s*=",
-        &format!(
-            r"(?<=\s)(?=type\s*=)(?<!-[}}%\#]\}}\s{{0,{}}})type\s*=",
-            MAX_LOOKBEHIND - 3
-        ),
-    );
+    // `regex` does not. Some patterns look back past any run of whitespace,
+    // or past a whole template tag; the bound is the longest PCRE2 accepts,
+    // far past any real template's. PCRE2 tries every length of such a
+    // lookbehind, so it is checked only where the attribute it guards
+    // follows: the assertions all hold at one position, so their order does
+    // not matter.
+    let not_trimmed = format!(r"(?<!-[}}%\#]\}}\s{{0,{}}})", MAX_LOOKBEHIND - 3);
+    let pattern = pattern
+        .replace(
+            r"(?<!-[}%\#]\}\s*)type\s*=",
+            &format!(r"(?=type\s*=){not_trimmed}type\s*="),
+        )
+        .replace(
+            r"(?:(?<=\s)|(?<=\s\{%[^{}]*[^-{}]%\}))",
+            &format!(
+                r"(?=\s*method\s*=)(?:(?<=\s)|(?<=\s\{{%[^{{}}]{{0,{}}}[^-{{}}]%\}}))",
+                MAX_LOOKBEHIND - 6
+            ),
+        )
+        .replace(r"(?<!-[}%\#]\}\s*)", &not_trimmed);
     classes::expand(&pattern, is_verbose(&pattern, py_flags))
 }
 

@@ -6,7 +6,7 @@ a hand copy that can drift. It writes:
 
 - the rules of rules.yaml;
 - for each module djlint-rs mirrors (settings.py, helpers.py, const.py,
-  src.py, output.py, lint.py and every rule module), every top-level
+  src.py, output.py, lint.py, every formatter module and every rule module), every top-level
   compiled pattern, tuple of patterns, string, collection of strings and
   mapping of strings. The pieces settings.py assembles its Config patterns
   from (`_INDENT_TEMPLATE_TAGS`, `_BREAK_HTML_TAGS`, `_GOLANG_BLOCK_OPEN`...)
@@ -45,6 +45,23 @@ import yaml
 import djlint
 from djlint import _cli, const, helpers, lint, output, settings, src
 from djlint.lint import build_flags
+
+FORMATTER_MODULES = (
+    "attribute_values",
+    "attributes",
+    "beautifier",
+    "class_attributes",
+    "compress",
+    "condense",
+    "css",
+    "endblocks",
+    "entities",
+    "expand",
+    "indent",
+    "js",
+    "load_tags",
+    "mako",
+)
 
 # Module-level strings whose value comes from iterating a set, so their
 # order changes from one Python process to the next. djlint-rs builds them
@@ -350,6 +367,11 @@ def main() -> None:
             ("lint", lint),
         )
     }
+    for name in FORMATTER_MODULES:
+        module = importlib.import_module(f"djlint.formatter.{name}")
+        # What a module imports from const.py is exported once, there.
+        imported = frozenset(k for k in vars(module) if k in vars(const))
+        modules[f"formatter/{name}"] = module_values(module, imported)
 
     data = {
         "djlint_version": importlib.metadata.version("djlint"),

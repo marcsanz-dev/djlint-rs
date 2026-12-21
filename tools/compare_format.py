@@ -87,6 +87,7 @@ def compare_group(source: Path, flags: list[str], examples: int) -> tuple[int, i
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--suite", help="folder of option groups to run one by one")

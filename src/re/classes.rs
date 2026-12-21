@@ -1,4 +1,7 @@
-//! `\w`, `\W`, `\b` and `\B` as Python's `regex` module reads them.
+//! `\w`, `\W`, `\b`, `\B` and `\Z` as Python's `regex` module reads them.
+//!
+//! `\Z` is the end of the text in Python; PCRE2 spells that `\z`, and lets
+//! `\Z` also match before a final newline.
 //!
 //! The two engines disagree on what a word character is. `regex` follows
 //! Unicode's recommendation (UTS #18): letters, every combining mark,
@@ -31,7 +34,7 @@ enum Neighbour {
     Other,
 }
 
-/// `pattern` with the word shorthands written out.
+/// `pattern` with the word shorthands written out, and `\Z` as PCRE2 has it.
 pub fn expand(pattern: &str, verbose: bool) -> String {
     let mut out = String::with_capacity(pattern.len());
     let mut before = Neighbour::Other;
@@ -47,6 +50,7 @@ pub fn expand(pattern: &str, verbose: bool) -> String {
         let next_is_word = starts_with_word_literal(tail);
         match item {
             r"\w" => out.push_str(&format!("[{WORD}]")),
+            r"\Z" => out.push_str(r"\z"),
             r"\W" => out.push_str(&format!("[^{WORD}]")),
             r"\b" => out.push_str(&boundary(before, next_is_word)),
             r"\B" => out.push_str(&format!("(?!{})", boundary(before, next_is_word))),
@@ -180,6 +184,11 @@ mod tests {
         assert_eq!(spans(r"\bab", "ab cab ²ab"), [(0, 2), (9, 11)]);
         // an optional literal decides nothing
         assert_eq!(spans(r"\ba?-", "x- a- -"), [(1, 2), (3, 5)]);
+    }
+
+    #[test]
+    fn end_of_text_is_the_very_end() {
+        assert_eq!(spans(r"x*\Z", "x\n"), [(2, 2)]);
     }
 
     #[test]

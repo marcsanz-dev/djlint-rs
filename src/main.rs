@@ -15,6 +15,7 @@ mod cli;
 mod config;
 mod discover;
 mod engine;
+mod format;
 mod helpers;
 mod output;
 mod patterns;
@@ -266,6 +267,21 @@ fn main() -> ExitCode {
     }
 
     let command = Command::new(&prog);
+    if let [option, stage] = args.as_slice()
+        && option == "--debug-format-stage"
+    {
+        format::debug::replay(stage, |flags| {
+            // a path that exists, as the parser wants
+            let mut args = vec![".".to_string()];
+            args.extend_from_slice(flags);
+            let values = command
+                .parse(args)
+                .unwrap_or_else(|_| panic!("bad flags: {flags:?}"));
+            Config::new("dummy/source.html", &options(&values))
+                .unwrap_or_else(|e| panic!("bad configuration: {}", e.message))
+        });
+        return ExitCode::SUCCESS;
+    }
     let values = match command.parse(cli::expand_args(args)) {
         Ok(values) => values,
         Err(Exit::Help(text) | Exit::Version(text)) => {

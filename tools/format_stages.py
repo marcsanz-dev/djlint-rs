@@ -36,7 +36,9 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from djlint_options import NOT_OPTIONS, kwargs_to_flags  # noqa: E402
 
+import djlint.formatter.condense as condense_module  # noqa: E402
 import djlint.formatter.css as css_module  # noqa: E402
+import djlint.formatter.indent as indent_module  # noqa: E402
 import djlint.formatter.js as js_module  # noqa: E402
 import djlint.reformat as reformat  # noqa: E402
 from djlint.settings import Config  # noqa: E402
@@ -68,6 +70,8 @@ LAZY_STAGES = {"format_css": css_module, "format_js": js_module}
 def to_json(value: Any) -> Any:
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         return {f.name: to_json(getattr(value, f.name)) for f in dataclasses.fields(value)}
+    if type(value).__name__ == "MaskedMako":
+        return {name: getattr(value, name) for name in value.__slots__}
     if isinstance(value, (list, tuple)):
         return [to_json(v) for v in value]
     if isinstance(value, dict):
@@ -106,8 +110,25 @@ class Recorder:
             plain = [a for i, a in enumerate(args) if i != config_index]
             try:
                 self.write(stage, plain, kwargs, output)
-            except (TypeError, UnicodeEncodeError):
-                pass
+            except UnicodeEncodeError:
+                pass  # a lone surrogate, which a Rust string cannot hold
+            return output
+
+        return wrapper
+
+    def wrap_format_attributes(self, function: Any) -> Any:
+        """`format_attributes`, which indenting and condensing call per tag.
+
+        The tag is recorded as the offset it starts at, in characters.
+        """
+
+        def wrapper(config: Any, html: str, token: Any, before_tag: str) -> str:
+            output = function(config, html, token, before_tag)
+            if len(html) < 20_000:
+                try:
+                    self.write("format_attributes", [html, token.start, before_tag], {}, output)
+                except UnicodeEncodeError:
+                    pass
             return output
 
         return wrapper
@@ -132,6 +153,9 @@ def main() -> None:
         setattr(reformat, stage, recorder.wrap(stage, getattr(reformat, stage), config_index))
     for stage, module in LAZY_STAGES.items():
         setattr(module, stage, recorder.wrap(stage, getattr(module, stage), 1))
+
+    for module in (condense_module, indent_module):
+        module.format_attributes = recorder.wrap_format_attributes(module.format_attributes)
 
     jobs: list[tuple[dict[str, Any], list[Path]]] = []
     if options.suite:

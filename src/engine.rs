@@ -107,9 +107,10 @@ impl<'a> Doc<'a> {
         spans.iter().any(|&(s, e)| s < m.start && m.end <= e)
     }
 
-    /// `child_of_ignored_block`: inside a block the formatter leaves alone.
-    pub fn child_of_ignored_block(&self, m: Span) -> bool {
-        let (starts, reach) = self.ignored_reach.get_or_init(|| {
+    /// `_ignored_block_reach`: where the blocks the formatter leaves alone
+    /// start, and how far those up to each reach.
+    fn ignored_block_reach(&self) -> &(Vec<usize>, Vec<usize>) {
+        self.ignored_reach.get_or_init(|| {
             let (html, _) = crate::helpers::disarm_unclosed_raw_text(self.html, true);
             let mut spans: Vec<(usize, usize)> = self
                 .config
@@ -134,10 +135,32 @@ impl<'a> Doc<'a> {
                 reach.push(furthest);
             }
             (starts, reach)
-        });
+        })
+    }
+
+    /// `child_of_ignored_block`: inside such a block, past its start.
+    pub fn child_of_ignored_block(&self, m: Span) -> bool {
+        let (starts, reach) = self.ignored_block_reach();
         // bisect_left(starts, m.start)
         let index = starts.partition_point(|&s| s < m.start);
         index > 0 && reach[index - 1] >= m.end
+    }
+
+    /// `inside_ignored_block`: inside such a block, or the block itself.
+    pub fn inside_ignored_block(&self, m: Span) -> bool {
+        let (starts, reach) = self.ignored_block_reach();
+        // bisect_right(starts, m.start)
+        let index = starts.partition_point(|&s| s <= m.start);
+        index > 0 && reach[index - 1] >= m.end
+    }
+
+    /// `breaks_an_ignored_block`: whether a line break written at
+    /// `position` would land inside such a block.
+    pub fn breaks_an_ignored_block(&self, position: usize) -> bool {
+        let (starts, reach) = self.ignored_block_reach();
+        // bisect_left(starts, position)
+        let index = starts.partition_point(|&s| s < position);
+        index > 0 && reach[index - 1] > position
     }
 
     /// `get_line`: the position of a byte offset.
