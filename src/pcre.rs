@@ -25,6 +25,7 @@ use pcre2_sys::*;
 pub mod options {
     pub const CASELESS: u32 = pcre2_sys::PCRE2_CASELESS;
     pub const MULTILINE: u32 = pcre2_sys::PCRE2_MULTILINE;
+    pub const ALT_CIRCUMFLEX: u32 = pcre2_sys::PCRE2_ALT_CIRCUMFLEX;
     pub const DOTALL: u32 = pcre2_sys::PCRE2_DOTALL;
     pub const EXTENDED: u32 = pcre2_sys::PCRE2_EXTENDED;
 }

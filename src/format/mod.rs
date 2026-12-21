@@ -25,6 +25,9 @@ mod js;
 mod load_tags;
 mod mako;
 
+pub use condense::{BlankLinePatterns, CondensePatterns};
+pub use expand::ExpandPatterns;
+
 use crate::config::Config;
 
 /// `formatter`: the document as djLint formats it.
@@ -82,4 +85,17 @@ fn match_source_line_endings(formatted: String, raw: &str) -> String {
         return formatted;
     }
     formatted.replace('\r', "").replace('\n', "\r\n")
+}
+
+#[cfg(test)]
+mod test_config {
+    use crate::config::{Config, Options};
+
+    /// A Config for the unit tests of the stages, with djLint's defaults
+    /// but for what `set` changes.
+    pub fn config(set: impl FnOnce(&mut Options)) -> Config {
+        let mut options = Options::default();
+        set(&mut options);
+        Config::new("dummy/source.html", &options).unwrap_or_else(|e| panic!("{}", e.message))
+    }
 }

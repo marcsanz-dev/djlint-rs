@@ -11,7 +11,7 @@ use crate::config::Config;
 use crate::engine::inside_non_overlapping_span;
 use crate::patterns::{helper_re, settings_str};
 use crate::re::{Caps, Re, Span, flags};
-use crate::text::{py_lstrip, py_strip};
+use crate::text::{char_len, py_lstrip, py_strip};
 
 /// `ignored_block_opening_start`: where the line opens an ignored block it
 /// does not close.
@@ -67,6 +67,11 @@ pub fn is_raw_text_block_closing(config: &Config, item: &str) -> bool {
 /// `is_safe_closing_tag`: whether the line closes an ignored block and can
 /// still be indented.
 pub fn is_safe_closing_tag(config: &Config, item: &str) -> bool {
+    // Few lines have one at all, and the blocks to look past take long to
+    // find in a line of many openings.
+    if !config.safe_closing_tag_pattern().is_match(item) {
+        return false;
+    }
     let rest = past_inline_blocks(item, config.safe_closing_block_pattern());
     config.safe_closing_tag_pattern().is_match(rest)
 }
@@ -85,33 +90,83 @@ pub fn is_ignored_block_closing(config: &Config, item: &str) -> bool {
                 .is_some())
 }
 
-/// `inside_protected_trans_block`: whether the match closes a trans block
-/// whose contents keep their form.
-pub fn inside_protected_trans_block(config: &Config, html: &str, m: Span) -> bool {
-    let closing = config.ignored_trans_blocks_closing_pattern();
-    let text = &html[m.start..m.end];
-    let Some(close_block) = closing.find_at(text, 0) else {
-        return false;
-    };
-    let html = &html[..m.end];
-    let non_trimmed = config.ignored_trans_blocks_pattern().find_iter(html).last();
-    let trimmed = config.trans_trimmed_blocks_pattern().find_iter(html).last();
-    match (non_trimmed, trimmed) {
-        (Some(open), trimmed) if trimmed.is_none_or(|t| open.end > t.end) => {
-            if config.ignored_trans_blocks_pattern().is_match(text) {
-                return closing.is_match(&html[open.end..]);
-            }
-            // djLint compares an offset in the match with one in the
-            // document here; so does the port.
-            chars_before(text, close_block.end) <= chars_before(html, open.end)
-        }
-        (_, Some(trimmed)) => chars_before(text, close_block.end) > chars_before(html, trimmed.end),
-        _ => false,
-    }
+/// The trans blocks of a document, found once for all the lines that
+/// `inside_protected_trans_block` asks about.
+pub struct TransBlocks<'a> {
+    config: &'a Config,
+    html: &'a str,
+    /// The blocks whose contents keep their form.
+    non_trimmed: Vec<Span>,
+    /// The ones whose contents are trimmed when rendered.
+    trimmed: Vec<Span>,
+    closing_tags: Vec<Span>,
 }
 
-fn chars_before(text: &str, offset: usize) -> usize {
-    crate::text::char_len(&text[..offset])
+impl<'a> TransBlocks<'a> {
+    pub fn new(config: &'a Config, html: &'a str) -> TransBlocks<'a> {
+        let find = |pattern: &Re| pattern.find_iter(html).collect();
+        TransBlocks {
+            config,
+            html,
+            non_trimmed: find(config.ignored_trans_blocks_pattern()),
+            trimmed: find(config.trans_trimmed_blocks_pattern()),
+            closing_tags: find(config.ignored_trans_blocks_closing_pattern()),
+        }
+    }
+
+    /// `inside_protected_trans_block`: whether the match closes a trans
+    /// block whose contents keep their form.
+    pub fn inside_protected_trans_block(&self, m: Span) -> bool {
+        let text = &self.html[m.start..m.end];
+        let closing = self.config.ignored_trans_blocks_closing_pattern();
+        let Some(close_block) = closing.find_at(text, 0) else {
+            return false;
+        };
+        let non_trimmed = self.config.ignored_trans_blocks_pattern();
+        let non_trimmed_end = self.last_end_before(non_trimmed, &self.non_trimmed, m.end);
+        let trimmed = self.config.trans_trimmed_blocks_pattern();
+        let trimmed_end = self.last_end_before(trimmed, &self.trimmed, m.end);
+
+        // djLint compares an offset in the match with one in the document
+        // here; so does the port. The document is counted no further than
+        // the match goes, not to read it again from every line.
+        let close_end = char_len(&text[..close_block.end]);
+        let close_reaches_past = |end: usize| self.html[..end].chars().nth(close_end - 1).is_none();
+        match (non_trimmed_end, trimmed_end) {
+            (Some(open), trimmed) if trimmed.is_none_or(|trimmed| open > trimmed) => {
+                if non_trimmed.is_match(text) {
+                    let index = self.closing_tags.partition_point(|tag| tag.start < open);
+                    return self
+                        .closing_tags
+                        .get(index)
+                        .is_some_and(|tag| tag.end <= m.end);
+                }
+                !close_reaches_past(open)
+            }
+            (_, Some(trimmed)) => close_reaches_past(trimmed),
+            _ => false,
+        }
+    }
+
+    /// The end of the last block in `html[..end]`, `blocks` being those of
+    /// the whole document.
+    fn last_end_before(&self, pattern: &Re, blocks: &[Span], end: usize) -> Option<usize> {
+        let index = blocks.partition_point(|block| block.end <= end);
+        // A block that runs past the end may have others inside it: of the
+        // other spelling, `blocktrans` in `blocktranslate` or the reverse.
+        if let Some(cut) = blocks.get(index).filter(|block| block.start < end) {
+            let mut last = None;
+            let mut from = cut.start + 1;
+            while let Some(block) = pattern.find_at(&self.html[..end], from) {
+                last = Some(block.end);
+                from = block.end;
+            }
+            if last.is_some() {
+                return last;
+            }
+        }
+        index.checked_sub(1).map(|last| blocks[last].end)
+    }
 }
 
 /// Pieces of the document and the markers that stand for them.

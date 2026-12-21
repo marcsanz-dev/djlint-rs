@@ -376,6 +376,15 @@ pub fn python_set(module_name: &str, name: &str) -> &'static HashSet<String> {
     string_set(&format!("{module_name}/{name}"))
 }
 
+/// A mapping defined at the top of any module, such as
+/// `python_dict("formatter/expand", "_TEMPLATE_END_TAG_NAMES")`.
+pub fn python_dict(module_name: &str, name: &str) -> &'static serde_json::Map<String, Value> {
+    module(module_name)
+        .dicts
+        .get(name)
+        .unwrap_or_else(|| panic!("no djLint mapping named {module_name}/{name}"))
+}
+
 /// The `index`th string literal of an assignment in djLint's
 /// `Config.__init__`, such as `config_literal("self.template_indent", 0)`:
 /// the inline pieces Config joins its patterns with.
