@@ -88,10 +88,16 @@ fn gitignore_match(config: &Config, path: &Path) -> bool {
 /// alone, by the name it was given and by its resolved path (for a symlink
 /// in an excluded folder, and for a root behind a symlink).
 pub fn is_excluded(config: &Config, filepath: &Path) -> bool {
+    is_excluded_from(config, filepath, &config.project_root)
+}
+
+/// `is_excluded(config, filepath, root)`: whether a run on the folder
+/// `root` would leave the file out.
+pub fn is_excluded_from(config: &Config, filepath: &Path, root: &Path) -> bool {
     [normalize(filepath), crate::config::resolve(filepath)]
         .iter()
         .any(|path| {
-            exclude_match(config, path, &config.project_root)
+            exclude_match(config, path, root)
                 || (config.use_gitignore && gitignore_match(config, path))
         })
 }

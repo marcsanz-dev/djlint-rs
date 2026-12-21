@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Test (${{ matrix.os }})
@@ -17,37 +21,47 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --check
-      - run: cargo clippy --release -- -D warnings
+      - run: cargo clippy --release --all-targets -- -D warnings
       - run: cargo test --release
 
   parity:
     name: Parity with djLint
     runs-on: ubuntu-latest
+    env:
+      PY: .venv-ref/bin/python -I
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10
       - name: Build the corpora and the reference djLint
         run: python3 tools/make_corpus.py
       - run: cargo build --release
-      - name: djLint's own test inputs
-        run: .venv-ref/bin/python -I tools/compare.py --suite djlint-tests
-      - name: Real templates, django profile
-        run: .venv-ref/bin/python -I tools/compare.py corpus --profile django
-      - name: Real templates, jinja profile
-        run: .venv-ref/bin/python -I tools/compare.py corpus --profile jinja
-      - name: Real templates, html rules
-        run: .venv-ref/bin/python -I tools/compare.py corpus
-      - name: Real templates, custom blocks and custom HTML tags
-        run: .venv-ref/bin/python -I tools/compare.py corpus --profile django --custom-blocks toc,card --custom-html mjml --ignore-blocks raw
-      - name: Real templates through stdin
-        run: .venv-ref/bin/python -I tools/compare.py corpus --stdin --profile django --limit 100
+
+      - name: Linter, djLint's own test inputs
+        run: $PY tools/compare.py --suite djlint-tests
+      - name: Linter, real templates
+        run: |
+          $PY tools/compare.py corpus
+          $PY tools/compare.py corpus --profile django
+          $PY tools/compare.py corpus --profile jinja
+          $PY tools/compare.py corpus --profile django --custom-blocks toc,card --custom-html mjml --ignore-blocks raw
+          $PY tools/compare.py corpus --stdin --profile django --limit 100
+
+      - name: Formatter, djLint's own test inputs
+        run: $PY tools/compare_format.py --suite format-tests
+      - name: Formatter, real templates
+        run: |
+          $PY tools/compare_format.py corpus --profile django
+          $PY tools/compare_format.py corpus --profile jinja
+
       - name: Command line, settings files and output formats
-        run: .venv-ref/bin/python -I tools/compare_cli.py --djlint-repo reference/djLint
+        run: $PY tools/compare_cli.py --djlint-repo reference/djLint
+      - name: Language server, djLint's own tests
+        run: .venv-pure/bin/python tools/compare_server.py -n auto

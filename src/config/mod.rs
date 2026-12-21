@@ -128,6 +128,9 @@ pub struct Options {
     /// Whether the source is stdin; `None` reads it from `src == "-"`.
     pub stdin: Option<bool>,
     pub stdin_filename: Option<String>,
+    /// Leave out the custom rules that name a Python module, without a
+    /// warning: `python_rules=False` of djLint's API.
+    pub skip_python_rules: bool,
 }
 
 /// `split_option_list`: a comma separated option, without blank entries.
@@ -448,6 +451,7 @@ fn custom_rule(entry: &PyDict) -> Result<Rule, UsageError> {
 /// does not have.
 fn read_custom_rules(
     entries: &[PyValue],
+    skip_python_rules: bool,
     report: &mut dyn FnMut(&str),
 ) -> Result<(Vec<Arc<Rule>>, Vec<String>), UsageError> {
     let mut rules = Vec::new();
@@ -484,6 +488,10 @@ fn read_custom_rules(
             report(problem);
         }
         if !problems.is_empty() {
+            continue;
+        }
+        if skip_python_rules && rule.contains_key("python_module") {
+            skipped.push(name);
             continue;
         }
         let built = custom_rule(rule)?;
@@ -991,7 +999,8 @@ impl Config {
                 .or_else(|| files::find_djlint_rules(&project_root))
                 .as_deref(),
         )?;
-        let (custom_rules, skipped_rules) = read_custom_rules(&custom_entries, report)?;
+        let (custom_rules, skipped_rules) =
+            read_custom_rules(&custom_entries, o.skip_python_rules, report)?;
         let rule_set: Vec<Arc<Rule>> = data.rules.iter().cloned().chain(custom_rules).collect();
         let mut ignored_codes: HashSet<String> = split_option_list(&ignore).into_iter().collect();
         let included_codes: HashSet<String> = split_option_list(&include).into_iter().collect();

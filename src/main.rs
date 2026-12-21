@@ -25,6 +25,7 @@ mod pyjson;
 mod python;
 mod re;
 mod rules;
+mod server;
 mod term;
 mod text;
 mod tokenizer;
@@ -134,6 +135,7 @@ fn options(values: &Values) -> Options {
             .unwrap_or_else(|| std::env::var_os("GITHUB_ACTIONS").is_some_and(|v| !v.is_empty())),
         sarif: values.flag("sarif"),
         stdin: Some(src.iter().any(|s| s == "-")),
+        skip_python_rules: false,
     }
 }
 
@@ -288,10 +290,7 @@ fn main() -> ExitCode {
             print_line(&text);
             return ExitCode::SUCCESS;
         }
-        Err(Exit::Lsp) => {
-            eprint_line("Error: djlint-rs does not have the language server (--lsp) yet.");
-            return ExitCode::from(2);
-        }
+        Err(Exit::Lsp) => return ExitCode::from(server::serve()),
         Err(Exit::Usage { message, usage }) => {
             return usage_error(&command, &prog, &message, usage);
         }
