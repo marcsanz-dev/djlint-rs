@@ -22,11 +22,12 @@ mod tags;
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 pub use files::find_project_root;
 pub use tags::TagPatterns;
 
+use crate::format::{BlankLinePatterns, CondensePatterns, ExpandPatterns};
 use crate::patterns::{
     DATA_SET, Exclude, Rule, RuleKind, pattern_list, settings_dict, settings_re, settings_str,
     settings_strings,
@@ -504,7 +505,7 @@ fn read_custom_rules(
 /// A pattern Config compiles from strings it builds: a setting that does
 /// not make a regular expression is reported, where djLint would stop with
 /// a traceback.
-fn compile_built(name: &str, pattern: &str, py_flags: u32) -> Result<Arc<Re>, UsageError> {
+pub fn compile_built(name: &str, pattern: &str, py_flags: u32) -> Result<Arc<Re>, UsageError> {
     Re::new(pattern, py_flags).map(Arc::new).map_err(|e| {
         UsageError::new(format!(
             "The {name} that the settings make is no regular expression: {}.",
@@ -609,6 +610,13 @@ pub struct Config {
     format_attribute_js_json_pattern: Arc<Re>,
     /// The template tag patterns built from the profile and settings.
     pub tags: TagPatterns,
+    /// The patterns of the tags `blank_line_after_tag` and
+    /// `blank_line_before_tag` name.
+    pub blank_line_patterns: Arc<BlankLinePatterns>,
+    /// What each stage of the formatter compiles from these settings, the
+    /// first time it runs.
+    pub expand_patterns: Arc<OnceLock<ExpandPatterns>>,
+    pub condense_patterns: Arc<OnceLock<CondensePatterns>>,
     built: BuiltPatterns,
 }
 
@@ -1144,6 +1152,11 @@ impl Config {
                 None => None,
             },
         };
+        let blank_line_patterns = Arc::new(BlankLinePatterns::new(
+            blank_line_after_tag.as_deref(),
+            blank_line_before_tag.as_deref(),
+            &tags,
+        )?);
         let per_file_ignore_patterns = per_file_ignores
             .iter()
             .map(|(pattern, codes)| {
@@ -1220,6 +1233,9 @@ impl Config {
             linter_rules,
             format_attribute_js_json_pattern,
             tags,
+            blank_line_patterns,
+            expand_patterns: Arc::default(),
+            condense_patterns: Arc::default(),
             built,
         })
     }

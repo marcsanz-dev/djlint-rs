@@ -17,6 +17,7 @@ mod discover;
 mod engine;
 mod format;
 mod helpers;
+mod html_unescape;
 mod output;
 mod patterns;
 mod pcre;

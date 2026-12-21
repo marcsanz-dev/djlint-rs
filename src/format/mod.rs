@@ -25,6 +25,9 @@ mod js;
 mod load_tags;
 mod mako;
 
+pub use condense::{BlankLinePatterns, CondensePatterns};
+pub use expand::ExpandPatterns;
+
 use crate::config::Config;
 
 /// `formatter`: the document as djLint formats it.
