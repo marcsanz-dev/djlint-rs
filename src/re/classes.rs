@@ -153,14 +153,19 @@ fn expand_class(class: &str, caseless: bool) -> String {
         }
         i += length;
     }
-    if caseless && let Some(members) = out.strip_suffix(']') {
-        let mut members = members.to_string();
-        for (letter, turkish) in [('i', r"\x{130}"), ('I', r"\x{131}")] {
-            if holds_letter(class, letter) {
-                members.push_str(turkish);
-            }
+    if caseless {
+        let turkish: String = [('i', r"\x{130}"), ('I', r"\x{131}")]
+            .into_iter()
+            .filter(|&(letter, _)| holds_letter(class, letter))
+            .map(|(_, turkish)| turkish)
+            .collect();
+        if !turkish.is_empty() {
+            let first = if out.starts_with("[^") { 2 } else { 1 };
+            // a "]" or "-" that comes first is a member, and stays one
+            let is_literal_first = out[first..].starts_with([']', '-']);
+            let escape = if is_literal_first { "\\" } else { "" };
+            out.insert_str(first, &(turkish + escape));
         }
-        return members + "]";
     }
     out
 }
@@ -223,16 +228,20 @@ mod tests {
 
     #[test]
     fn classes_hold_the_turkish_letters() {
-        // regex.findall(pattern, "iI\u0130\u0131", regex.I)
+        // regex.findall(pattern, "iI\u0130\u0131-]", regex.I)
         for (pattern, found) in [
             ("[a-z]", "iI\u{130}"),
             ("[A-Z]", "iI\u{131}"),
             ("[a-zA-Z]", "iI\u{130}\u{131}"),
             ("[xi]", "iI\u{130}"),
-            ("[^i]", "\u{131}"),
+            ("[^i]", "\u{131}-]"),
             ("[a-h]", ""),
+            ("[a-z-]", "iI\u{130}-"),
+            ("[-a-z]", "iI\u{130}-"),
+            ("[]a-z]", "iI\u{130}]"),
+            ("[^-i]", "\u{131}]"),
         ] {
-            let text = "iI\u{130}\u{131}";
+            let text = "iI\u{130}\u{131}-]";
             let re = Re::new(pattern, crate::re::flags::I).unwrap();
             let all: String = re.find_iter(text).map(|m| &text[m.start..m.end]).collect();
             assert_eq!(all, found, "{pattern}");
