@@ -4,6 +4,10 @@
 //! characters (Python string indexes), so they are converted only when a
 //! finding is written out.
 
+use std::sync::LazyLock;
+
+use crate::re::Re;
+
 /// Where each line starts and ends, as djLint's `(?:.*\n)|(?:[^\n]+$)` reads
 /// lines: a line runs through its `\n`, and a last line without one counts
 /// only if it is not empty.
@@ -186,6 +190,16 @@ pub fn py_isspace(c: char) -> bool {
     c.is_whitespace() || is_py_space_extra(c)
 }
 
+/// Python's `c.isalpha()`: a letter by its category, which leaves out what
+/// Unicode only calls alphabetic, such as `Ⅷ`.
+pub fn py_isalpha(c: char) -> bool {
+    static LETTER: LazyLock<Re> = LazyLock::new(|| Re::new(r"\p{L}", 0).expect("a valid pattern"));
+    if c.is_ascii() {
+        return c.is_ascii_alphabetic();
+    }
+    c.is_alphabetic() && LETTER.is_match(c.encode_utf8(&mut [0; 4]))
+}
+
 /// Read a file the way Python's `Path.read_text(encoding="utf-8")` does:
 /// universal newlines, so `\r\n` and a lone `\r` both become `\n`.
 pub fn normalize_newlines(text: String) -> String {
@@ -210,6 +224,12 @@ pub fn normalize_newlines(text: String) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn letters_are_pythons() {
+        assert!("aZéß字ªʰ".chars().all(py_isalpha));
+        assert!(!"5_-Ⅷⓐ\u{345}".chars().any(py_isalpha));
+    }
 
     #[test]
     fn positions_match_djlint() {

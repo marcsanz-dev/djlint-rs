@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use crate::text::{char_at, char_before, py_isspace};
+use crate::text::{char_at, char_before, py_isalpha, py_isspace};
 
 #[derive(Clone, Debug)]
 pub struct TagToken {
@@ -307,7 +307,7 @@ pub fn tokenize_tags(source: &str) -> Vec<TagToken> {
 
         let first = char_at(source, name_start).unwrap_or('\0');
         let name_end;
-        if first.is_alphabetic() {
+        if py_isalpha(first) {
             let mut i = name_start + first.len_utf8();
             while i < length {
                 let c = char_at(source, i).unwrap();

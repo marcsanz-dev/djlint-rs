@@ -98,7 +98,7 @@ converted to `line:column` (characters, as djLint reports them) only by
 - `len(s)` used as an offset → `s.len()` (bytes)
 - `s[:20]` of reported text → `crate::text::take_chars(s, 20)`
 - `s.strip()` → `crate::text::py_strip(s)`; `c.isspace()` → `crate::text::py_isspace(c)`
-- `s.lower()` → `s.to_lowercase()`; `c.isalpha()` → `c.is_alphabetic()`
+- `s.lower()` → `s.to_lowercase()`; `c.isalpha()` → `crate::text::py_isalpha(c)`
 - the character at a byte offset → `crate::text::char_at(html, i)`
 
 ## Python helpers and their Rust names

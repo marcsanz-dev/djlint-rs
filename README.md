@@ -89,6 +89,9 @@ with 2 on usage errors and files it cannot read, as djLint does.
   `.djlint_rules.yaml` work, and so does `python_module: djlint.rules.H025`
   with any of djLint's own modules; a rule that names a module of yours is
   skipped with a warning.
+- **Regular expressions in settings and custom rules** run on PCRE2 rather
+  than Python's `regex` module. What patterns commonly use works the same;
+  fuzzy matching, `(?V1)` and `\N{NAME}` are refused with an error.
 - **Some error messages for broken input** are worded by the Rust parsers
   rather than Python's: malformed TOML, malformed YAML, and invalid regular
   expressions. Where djLint crashes with a traceback, djlint-rs prints the

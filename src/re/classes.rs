@@ -79,6 +79,8 @@ pub fn expand(pattern: &str, verbose: bool, mut caseless: bool) -> String {
             r"\w" => out.push_str(&format!("[{WORD}]")),
             r"\s" => out.push_str(&format!("[{SPACE}]")),
             r"\S" => out.push_str(&format!("[^{SPACE}]")),
+            r"\m" => out.push_str(&format!("(?<![{WORD}])(?=[{WORD}])")),
+            r"\M" => out.push_str(&format!("(?<=[{WORD}])(?![{WORD}])")),
             r"\Z" => out.push_str(r"\z"),
             r"\W" => out.push_str(&format!("[^{WORD}]")),
             r"\b" => out.push_str(&boundary(before, next_is_word)),
@@ -367,6 +369,12 @@ mod tests {
             assert_eq!(spans(r"[\S]", &c.to_string()).len(), 1, "{c:?}");
             assert_eq!(spans(r"[^\s]", &c.to_string()).len(), 1, "{c:?}");
         }
+    }
+
+    #[test]
+    fn starts_and_ends_of_words() {
+        assert_eq!(spans(r"\m", "ab c"), [(0, 0), (3, 3)]);
+        assert_eq!(spans(r"\M", "ab c"), [(2, 2), (4, 4)]);
     }
 
     #[test]
