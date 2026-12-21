@@ -1,4 +1,5 @@
-//! `\w`, `\W`, `\b`, `\B` and `\Z` as Python's `regex` module reads them.
+//! `\w`, `\s`, `\b`, `\Z` and the case of letters as Python's `regex` module
+//! reads them.
 //!
 //! `\Z` is the end of the text in Python; PCRE2 spells that `\z`, and lets
 //! `\Z` also match before a final newline.
@@ -10,10 +11,12 @@
 //! marks and the joiners, which cuts words of many Indic scripts short. So
 //! the shorthands are written out in the pattern handed to PCRE2.
 //!
+//! `\s` is written out as well, as PCRE2 counts the Mongolian vowel separator
+//! (U+180E) as a space.
+//!
 //! They also disagree on the case of the Turkish letters: to a
-//! case-insensitive `regex` an `i` is an `İ` too, and an `I` an `ı`, so
-//! `[a-z]+` runs through words that hold them. Classes are given the letter
-//! PCRE2 leaves out; a literal "i" is not, as it only spells names.
+//! case-insensitive `regex` an `i` is an `İ` too, and an `I` an `ı`. Letters
+//! and classes are given the one PCRE2 leaves out.
 
 use std::sync::LazyLock;
 
@@ -21,6 +24,11 @@ use super::Re;
 
 /// The members of Python's `\w`, to go inside brackets.
 const WORD: &str = r"\p{Alphabetic}\p{M}\p{Nd}\p{Pc}\x{200c}\x{200d}";
+/// The members of Python's `\s`, to go inside brackets.
+const SPACE: &str = concat!(
+    r"\t-\r\x20\x{85}\x{a0}\x{1680}\x{2000}-\x{200a}",
+    r"\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}"
+);
 
 /// Whether `c` is a word character to Python's `regex`.
 pub fn is_word(c: char) -> bool {
@@ -41,26 +49,43 @@ enum Neighbour {
 
 /// `pattern` with the word shorthands written out, the Turkish letters added
 /// to its classes if it is `caseless`, and `\Z` as PCRE2 has it.
-pub fn expand(pattern: &str, verbose: bool, caseless: bool) -> String {
+pub fn expand(pattern: &str, verbose: bool, mut caseless: bool) -> String {
     let mut out = String::with_capacity(pattern.len());
+    // whether case was ignored outside each group that is open
+    let mut groups = Vec::new();
     let mut before = Neighbour::Other;
     let mut rest = pattern;
     while let Some(c) = rest.chars().next() {
         let length = match c {
             '\\' => escape_length(rest),
             '[' => class_length(rest),
+            '(' => group_length(rest),
             '#' if verbose => rest.find('\n').map_or(rest.len(), |i| i + 1),
             _ => c.len_utf8(),
         };
         let (item, tail) = rest.split_at(length);
         let next_is_word = starts_with_word_literal(tail);
+        if c == '(' {
+            // `(?i)` is no group: it holds from here to the end of the one
+            // around it
+            if !item.ends_with(')') || item.starts_with("(?(") {
+                groups.push(caseless);
+            }
+            caseless = ignores_case(item).unwrap_or(caseless);
+        } else if item == ")" {
+            caseless = groups.pop().unwrap_or(caseless);
+        }
         match item {
             r"\w" => out.push_str(&format!("[{WORD}]")),
+            r"\s" => out.push_str(&format!("[{SPACE}]")),
+            r"\S" => out.push_str(&format!("[^{SPACE}]")),
             r"\Z" => out.push_str(r"\z"),
             r"\W" => out.push_str(&format!("[^{WORD}]")),
             r"\b" => out.push_str(&boundary(before, next_is_word)),
             r"\B" => out.push_str(&format!("(?!{})", boundary(before, next_is_word))),
             _ if c == '[' => out.push_str(&expand_class(item, caseless)),
+            "i" if caseless => out.push_str(r"[i\x{130}]"),
+            "I" if caseless => out.push_str(r"[I\x{131}]"),
             _ => out.push_str(item),
         }
         before = if c.is_ascii_alphanumeric() || c == '_' {
@@ -119,6 +144,57 @@ fn escape_length(s: &str) -> usize {
     }
 }
 
+/// The length of what opens the group at the start of `s`: `(`, `(?i:`,
+/// `(?P<name>`, or all of a construct without a body, like `(?i)`.
+fn group_length(s: &str) -> usize {
+    // a verb: `(*SKIP)`
+    if s.starts_with("(*") {
+        return s.find(')').map_or(s.len(), |i| i + 1);
+    }
+    let Some(inside) = s.strip_prefix("(?") else {
+        return 1;
+    };
+    let name = |s: &str| {
+        s.find(|c: char| !c.is_alphanumeric() && c != '_')
+            .unwrap_or(s.len())
+    };
+    let (skipped, close) = match inside.as_bytes() {
+        [b'P', b'<', ..] => (2, ">"),
+        [b'P', b'=' | b'>', ..] => (2, ")"),
+        [b'<' | b'\'', ..] => (1, if inside.starts_with('<') { ">" } else { "'" }),
+        [b'(' | b'&', ..] => (1, ")"),
+        _ => {
+            let flags = inside
+                .find(|c: char| !c.is_ascii_alphanumeric() && c != '-')
+                .unwrap_or(inside.len());
+            return match inside.as_bytes().get(flags) {
+                Some(b':' | b')') => 2 + flags + 1,
+                _ => 1,
+            };
+        }
+    };
+    let end = skipped + name(&inside[skipped..]);
+    // not a name: a lookbehind, or a condition that is an assertion
+    if end == skipped || !inside[end..].starts_with(close) {
+        return 1;
+    }
+    2 + end + 1
+}
+
+/// Whether the flags of `(?i:` or `(?-i)` turn case off or on, if they do.
+fn ignores_case(group: &str) -> Option<bool> {
+    let flags = group.strip_prefix("(?")?.strip_suffix([':', ')'])?;
+    if !flags.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return None;
+    }
+    let (on, off) = flags.split_once('-').unwrap_or((flags, ""));
+    if off.contains('i') {
+        Some(false)
+    } else {
+        on.contains('i').then_some(true)
+    }
+}
+
 /// The length of the character class at the start of `s`.
 fn class_length(s: &str) -> usize {
     let mut i = 1;
@@ -149,6 +225,8 @@ fn expand_class(class: &str, caseless: bool) -> String {
         };
         match &class[i..i + length] {
             r"\w" => out.push_str(WORD),
+            r"\s" => out.push_str(SPACE),
+            r"\S" => out.push_str(r"\S\x{180e}"),
             item => out.push_str(item),
         }
         i += length;
@@ -247,6 +325,48 @@ mod tests {
             assert_eq!(all, found, "{pattern}");
         }
         assert_eq!(spans("[a-z]", "\u{130}"), []);
+    }
+
+    #[test]
+    fn letters_match_the_turkish_ones() {
+        // regex.findall(pattern, "iI\u0130\u0131")
+        for (pattern, found) in [
+            ("(?i)i", "iI\u{130}"),
+            ("(?i)I", "iI\u{131}"),
+            ("i", "i"),
+            ("(?i:i)", "iI\u{130}"),
+            ("(?i)(?-i:i)", "i"),
+            ("(?i)(?-i:x|(?:i))|x", "i"),
+            ("(?i)(?-i:x)|i", "iI\u{130}"),
+            ("(?i)(?P<i>i)(?P=i)?(?(i)|x)", "iI\u{130}"),
+            ("(?i)(?<!i)(?<i>i)", "i"),
+            ("(?i)[ix]", "iI\u{130}"),
+            ("(?i)(?-i:[ix])", "i"),
+            ("(?i)I(*SKIP)(*FAIL)|.", "\u{130}"),
+        ] {
+            let text = "iI\u{130}\u{131}";
+            let re = Re::new(pattern, 0).unwrap();
+            let all: String = re.find_iter(text).map(|m| &text[m.start..m.end]).collect();
+            assert_eq!(all, found, "{pattern}");
+        }
+    }
+
+    #[test]
+    fn whitespace_is_pythons() {
+        // regex.match(r"\s", c) for each
+        for c in "\t\n\u{b}\u{c}\r \u{85}\u{a0}\u{1680}\u{2000}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}"
+            .chars()
+        {
+            assert_eq!(spans(r"\s", &c.to_string()).len(), 1, "{c:?}");
+            assert_eq!(spans(r"[x\s]", &c.to_string()).len(), 1, "{c:?}");
+            assert_eq!(spans(r"[x\S]|\S", &c.to_string()).len(), 0, "{c:?}");
+        }
+        for c in "x\u{180e}\u{1c}\u{1f}\u{200b}\u{feff}".chars() {
+            assert_eq!(spans(r"\s|[\s]", &c.to_string()).len(), 0, "{c:?}");
+            assert_eq!(spans(r"\S", &c.to_string()).len(), 1, "{c:?}");
+            assert_eq!(spans(r"[\S]", &c.to_string()).len(), 1, "{c:?}");
+            assert_eq!(spans(r"[^\s]", &c.to_string()).len(), 1, "{c:?}");
+        }
     }
 
     #[test]

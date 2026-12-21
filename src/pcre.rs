@@ -87,7 +87,8 @@ impl Code {
             let ptr = pcre2_compile_8(
                 pattern.as_ptr(),
                 pattern.len(),
-                options | PCRE2_UTF | PCRE2_UCP,
+                // `regex` lets groups share a name.
+                options | PCRE2_UTF | PCRE2_UCP | PCRE2_DUPNAMES,
                 &mut error_code,
                 &mut error_offset,
                 context,
@@ -320,6 +321,12 @@ mod tests {
         assert_eq!(code.names()[1].as_deref(), Some("a"));
         assert_eq!(code.names()[2], None);
         assert_eq!(code.names()[3].as_deref(), Some("b"));
+    }
+
+    #[test]
+    fn groups_may_share_a_name() {
+        let code = Code::compile(r"(?P<a>x)|(?P<a>y)", 0).unwrap();
+        assert!(code.search("y", 0, |_| ()).unwrap().is_some());
     }
 
     #[test]
