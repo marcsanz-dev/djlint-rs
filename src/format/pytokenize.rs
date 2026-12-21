@@ -47,7 +47,8 @@ pub fn string_tokens(source: &str) -> Option<Vec<StringToken>> {
             _ => tokenizer.token()?,
         }
     }
-    if tokenizer.nesting > 0 || !tokenizer.fstrings.is_empty() {
+    let in_text = tokenizer.fstrings.last().is_some_and(|f| f.in_text);
+    if tokenizer.nesting > 0 || in_text {
         return None;
     }
     let mut line_starts = vec![0];
@@ -197,6 +198,7 @@ impl Tokenizer {
             '\\' => self.continue_line()?,
             '"' | '\'' => self.string(start, c)?,
             '0'..='9' => self.number(c)?,
+            '.' if self.chars[self.pos..].starts_with(&['.', '.']) => self.pos += 2,
             '.' if self.peek().is_some_and(|c| c.is_ascii_digit()) => self.fraction()?,
             c if starts_name(c) => self.name(start, c)?,
             '(' | '[' | '{' => {
@@ -350,7 +352,9 @@ impl Tokenizer {
                     fstring.in_text = false;
                     return (fstring.expression_depth < MAX_NESTED_EXPRESSIONS).then_some(());
                 }
-                '}' if next(self.pos) == Some('}') && !in_format_spec => self.pos += 1,
+                '}' if next(self.pos) == Some('}') && !in_format_spec && fstring.depth == 0 => {
+                    self.pos += 1;
+                }
                 '}' => {
                     self.pos -= 1;
                     fstring.in_text = false;
@@ -462,6 +466,7 @@ mod tests {
         same("'''a\n'' ' b'''", &["'''a\n'' ' b'''"]);
         same("'a' # 'b'\n'c' \\\n 'd'", &["'a'", "'c'", "'d'"]);
         same("é='ñ', 0777, 1e, 1²", &["'ñ'"]);
+        same("...0b1B'' .0b1B''", &["B''", "''"]);
     }
 
     #[test]
@@ -475,6 +480,8 @@ mod tests {
         same("f'a{\"b\"}c' 'd'", &["\"b\"", "'d'"]);
         same("f'{{\"b\"}}' rf'''{'x':{'y'}>4}'''", &["'x'", "'y'"]);
         same("f'\\N{DASH}{'a'}'", &["'a'"]);
+        same("f'{a:b{c:{'d'}}}'", &["'d'"]);
+        same("f'{'a'] 'b'", &["'a'", "'b'"]);
         for source in [
             "f'}'",
             "f'{'",

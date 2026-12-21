@@ -188,10 +188,12 @@ pub fn code_points_repr(points: impl Iterator<Item = u32> + Clone) -> String {
             }
             Some(c) if !is_unprintable(c) => out.push(c),
             _ => {
-                let _ = match point {
-                    ..0x100 => write!(out, "\\x{point:02x}"),
-                    ..0x10000 => write!(out, "\\u{point:04x}"),
-                    _ => write!(out, "\\U{point:08x}"),
+                let _ = if point < 0x100 {
+                    write!(out, "\\x{point:02x}")
+                } else if point < 0x10000 {
+                    write!(out, "\\u{point:04x}")
+                } else {
+                    write!(out, "\\U{point:08x}")
                 };
             }
         }
