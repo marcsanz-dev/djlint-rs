@@ -94,8 +94,8 @@ with 2 on usage errors and files it cannot read, as djLint does.
   fuzzy matching, `(?V1)` and `\N{NAME}` are refused with an error.
 - **Some error messages for broken input** are worded by the Rust parsers
   rather than Python's: malformed TOML, malformed YAML, and invalid regular
-  expressions. Where djLint crashes with a traceback, djlint-rs prints the
-  exception alone.
+  expressions. Where djLint crashes with a traceback, such as on a setting of
+  the wrong type, djlint-rs prints an error and exits with 2 too.
 
 ## How parity is checked
 
@@ -108,7 +108,7 @@ with djLint 1.54.9 itself, and CI fails on a single difference.
 | | 869 templates of Django, Wagtail, django-allauth, django-debug-toolbar, crispy-bootstrap5 and Flask-Admin, in several profiles | 0 |
 | Formatted files, byte for byte | the 1,825 documents that djLint's tests format, in 170 sets of options | 0 |
 | | the same 869 templates | 0 |
-| stdout, stderr, exit code and files left behind | 293 command lines: settings files, stdin, output formats, errors | 0, but for the messages above |
+| stdout, stderr, exit code and files left behind | 301 command lines: settings files, stdin, output formats, errors | 0, but for the messages above |
 | Language server | djLint's own server tests, run against djlint-rs | 0 |
 
 Beyond CI, the linter and each stage of the formatter were fuzzed against

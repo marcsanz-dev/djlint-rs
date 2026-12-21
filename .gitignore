@@ -3,11 +3,8 @@
 /.venv-corpus
 /corpus
 /reference
-/scratch
-/.claude
 /djlint-tests
 /.venv-pure
 /format-tests
 /format-stages
-/HANDOFF.md
 __pycache__/

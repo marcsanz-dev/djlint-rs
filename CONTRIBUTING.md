@@ -24,7 +24,7 @@ cargo test --release
 ```
 
 and the comparisons for what you touched, listed in the
-[README](README.md#checking-parity-yourself). CI runs all of them.
+[README](README.md#checking-it-yourself). CI runs all of them.
 
 After changing a dependency, run `python tools/third_party_licenses.py`.
 
