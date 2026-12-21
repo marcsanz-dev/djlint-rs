@@ -151,3 +151,40 @@ fn clean_tag(doc: &Doc, source: &str, token: &TagToken, output: &mut String) {
     let self_closing = token.self_closing || (config.close_void_tags && is_void());
     output.push_str(if self_closing { " />" } else { ">" });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::format::attributes::tests::config;
+
+    // The expected values are what djLint's `compress_html` returns.
+
+    #[test]
+    fn tags_are_flattened_outside_comments_and_scripts() {
+        let config = config(|o| {
+            o.profile = Some("django".to_string());
+            o.close_void_tags = true;
+        });
+        assert_eq!(
+            compress_html(
+                "<DIV\n  CLASS=\" a  b \"\n  id = x>{# <DIV  A> #}<Br><script a=1>\"<DIV>\"</script>",
+                &config
+            ),
+            "<div class=\"a b\" id=\"x\">{# <DIV  A> #}<br /><script a=\"1\">\"<DIV>\"</script>"
+        );
+        // a comment after the last attribute stays in the tag
+        assert_eq!(
+            compress_html("<a href=\"x\" {# y #} >", &config),
+            "<a href=\"x\" {# y #}>"
+        );
+    }
+
+    #[test]
+    fn slack_is_dropped_from_long_tags() {
+        let config = config(|o| o.max_attribute_length = Some(3));
+        assert_eq!(
+            compress_html("<!DOCtype HTML><My-Tag a=\"1\"   b  =  \"2 \">", &config),
+            "<!DOCTYPE HTML><My-Tag a=\"1\" b=\"2 \">"
+        );
+    }
+}
