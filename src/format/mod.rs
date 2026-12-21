@@ -20,10 +20,14 @@ pub mod debug;
 mod endblocks;
 mod entities;
 mod expand;
-mod indent;
+pub mod indent;
 mod js;
+mod json5;
 mod load_tags;
 mod mako;
+mod pyliteral;
+mod pyset;
+mod pytokenize;
 
 use crate::config::Config;
 

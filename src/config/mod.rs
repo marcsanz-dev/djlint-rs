@@ -22,11 +22,12 @@ mod tags;
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 pub use files::find_project_root;
 pub use tags::TagPatterns;
 
+use crate::format::indent::IndentPatterns;
 use crate::patterns::{
     DATA_SET, Exclude, Rule, RuleKind, pattern_list, settings_dict, settings_re, settings_str,
     settings_strings,
@@ -610,6 +611,8 @@ pub struct Config {
     /// The template tag patterns built from the profile and settings.
     pub tags: TagPatterns,
     built: BuiltPatterns,
+    /// The patterns of the indent pass, compiled when it first runs.
+    indent_patterns: Arc<OnceLock<IndentPatterns>>,
 }
 
 impl Config {
@@ -1221,6 +1224,7 @@ impl Config {
             format_attribute_js_json_pattern,
             tags,
             built,
+            indent_patterns: Arc::default(),
         })
     }
 
@@ -1328,6 +1332,13 @@ impl Config {
             Some(pattern) => pattern,
             None => settings_re("_OPTIONAL_SINGLE_LINE_TEMPLATE_PATTERN"),
         }
+    }
+
+    /// `_indent_patterns(config)`: what the indent pass builds from the
+    /// profile and the settings.
+    pub fn indent_patterns(&self) -> &IndentPatterns {
+        self.indent_patterns
+            .get_or_init(|| IndentPatterns::new(self))
     }
 
     // The patterns and pieces every Config shares.
