@@ -503,18 +503,31 @@ fn restore_expressions(html: &str, masked: &[MaskedMako]) -> Option<String> {
 }
 
 /// Where the first comment or template tag that stands in for a marker is:
-/// djLint's `<!--MARKER-->|\{%[^%]*?MARKER[ \t]*%\}`.
+/// djLint's `<!--MARKER-->|\{%[^%]*?MARKER[ \t]*%\}`, without compiling a
+/// pattern for each marker.
 fn find_stand_in(html: &str, marker: &str) -> Option<(usize, usize)> {
-    html.match_indices(marker).find_map(|(at, _)| {
+    let mut from = 0;
+    while let Some(at) = html[from..].find(marker).map(|at| from + at) {
+        // a tag that starts before the comment comes first
+        let opener = html[..at]
+            .rfind('%')
+            .filter(|&percent| html[..percent].ends_with('{'));
+        if let Some(percent) = opener
+            && let Some(length) = html[at..].find('%')
+            && html[at..at + length]
+                .trim_end_matches([' ', '\t'])
+                .ends_with(marker)
+            && html[at + length..].starts_with("%}")
+        {
+            return Some((percent - 1, at + length + 2));
+        }
         let end = at + marker.len();
         if html[..at].ends_with("<!--") && html[end..].starts_with("-->") {
             return Some((at - 4, end + 3));
         }
-        let tag_end = html.len() - lstrip_blank(&html[end..]).len();
-        let percent = html[..at].rfind('%')?;
-        (html[tag_end..].starts_with("%}") && html[..percent].ends_with('{'))
-            .then_some((percent - 1, tag_end + 2))
-    })
+        from = at + 1;
+    }
+    None
 }
 
 /// The document while the pieces go back into it, which they mostly do in

@@ -44,7 +44,8 @@ stage can be checked before the ones around it exist:
     DJLINT_RS=target/fast/djlint-rs.exe .venv-ref/Scripts/python -I tools/compare_stages.py expand_html
 
 `format_attributes`, which indenting and condensing call for each tag, is
-recorded as a stage too.
+recorded as a stage too, and so is `unified_diff`, the diff that `--check`
+shows of each document.
 
 ## Checking the whole formatter
 

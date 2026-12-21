@@ -98,6 +98,13 @@ fn run(stage: &str, call: &Call, config: &Config) -> Value {
             let masked: Vec<MaskedMako> = call.argument(1);
             json!(super::mako::restore_mako(html, &masked))
         }
+        "unified_diff" => {
+            let formatted: String = call.argument(1);
+            json!(crate::difflib::unified_diff(
+                &crate::text::py_splitlines(html),
+                &crate::text::py_splitlines(&formatted)
+            ))
+        }
         _ => panic!("no formatter stage named {stage}"),
     }
 }

@@ -12,7 +12,9 @@ returned to OUT_DIR/<stage>.jsonl, one JSON object per call:
     {"flags": [...], "args": [...], "kwargs": {...}, "output": ...}
 
 `flags` are the command-line flags of the configuration, `args` the
-positional arguments other than the configuration. tools/compare_stages.py
+positional arguments other than the configuration. The diff that --check
+shows of each document is recorded as one more stage, `unified_diff`.
+tools/compare_stages.py
 replays these calls through djlint-rs, one stage at a time, so a stage can
 be ported and checked before the stages around it exist.
 
@@ -25,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import difflib
 import hashlib
 import json
 import shlex
@@ -176,11 +179,20 @@ def main() -> None:
         recorder.flags = kwargs_to_flags(kwargs)
         for path in files:
             source = path.read_text("utf-8")
-            reformat.formatter(config, source)
+            output = reformat.formatter(config, source)
+            try:
+                recorder.write("unified_diff", [source, output], {}, shown_diff(source, output))
+            except UnicodeEncodeError:
+                pass
 
     recorder.close()
     for stage in sorted(recorder.counts):
         print(f"{stage:40} {recorder.counts[stage]:6} calls")
+
+
+def shown_diff(source: str, output: str) -> list[str]:
+    """The diff djLint shows of a document: without the file name lines."""
+    return list(difflib.unified_diff(source.splitlines(), output.splitlines()))[2:]
 
 
 def flags_to_kwargs(flags: list[str]) -> dict[str, Any]:

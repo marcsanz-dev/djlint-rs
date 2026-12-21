@@ -106,11 +106,6 @@ impl Pattern {
         result
     }
 
-    /// The span of `matching` at the cursor, moving past it.
-    pub fn read_match(&self, input: &mut InputScanner) -> Option<(usize, usize)> {
-        input.match_pat(self.matching.as_ref()?)
-    }
-
     pub fn until_after(&self, pattern: Pat) -> Pattern {
         Pattern {
             until_after: true,
