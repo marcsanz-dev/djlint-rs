@@ -360,13 +360,15 @@ pub fn unclosed_comments(html: &str) -> Vec<usize> {
     unclosed
 }
 
-/// Change the (ASCII) characters at the positions to an "x".
+/// Change the characters at the positions to an "x", or to one for each byte
+/// of a longer character: the "s" of a tag name can be a "\u{17f}", which
+/// matches it whatever the case.
 pub fn rename(html: &str, positions: &[usize]) -> String {
     let mut bytes = html.as_bytes().to_vec();
     for &p in positions {
-        bytes[p] = b'x';
+        bytes[p..html.ceil_char_boundary(p + 1)].fill(b'x');
     }
-    String::from_utf8(bytes).expect("only ASCII bytes were replaced")
+    String::from_utf8(bytes).expect("whole characters were replaced")
 }
 
 fn is_reported(doc: &Doc, m: Span, rule: &Rule) -> bool {
