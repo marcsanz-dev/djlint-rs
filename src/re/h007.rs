@@ -21,6 +21,7 @@
 //! already failed. Every position is then explored once.
 
 use super::Span;
+use super::classes::is_word;
 
 /// The pattern this module implements, as djLint 1.54.9 writes it. A
 /// unit test checks that the exported rule still holds it.
@@ -36,11 +37,6 @@ pub fn find_at(text: &str, start: usize) -> Option<Span> {
         start: p,
         end: p + "<html".len(),
     })
-}
-
-/// `\w` as Python's `regex` and PCRE2 with Unicode properties read it.
-fn is_word(c: char) -> bool {
-    c.is_alphanumeric() || c == '_'
 }
 
 fn starts_with_ignore_case(text: &str, at: usize, prefix: &str) -> bool {

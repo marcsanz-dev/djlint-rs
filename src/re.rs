@@ -13,6 +13,7 @@ use anyhow::{Result, anyhow};
 
 use crate::pcre::{Code, MAX_LOOKBEHIND, options};
 
+mod classes;
 mod h007;
 
 /// Python `re`/`regex` flag values.
@@ -132,7 +133,7 @@ fn caps_of(ovector: &[usize]) -> Caps {
 impl Re {
     pub fn new(pattern: &str, py_flags: u32) -> Result<Re> {
         Ok(Re {
-            code: compile(&fix_pattern(pattern), py_flags)?,
+            code: compile(&fix_pattern(pattern, py_flags), py_flags)?,
             native: (pattern == h007::PATTERN && py_flags == flags::I | flags::S)
                 .then_some(h007::find_at as fn(&str, usize) -> Option<Span>),
             source: pattern.to_string(),
@@ -164,12 +165,14 @@ impl Re {
             // In a verbose pattern a newline ends a trailing comment;
             // elsewhere it would be a literal. The group keeps the
             // numbering and the scope of inline flags.
-            let verbose =
-                self.py_flags & flags::X != 0 || leading_inline_flags(&self.source).contains('x');
+            let verbose = is_verbose(&self.source, self.py_flags);
             let end = if verbose { "\n)" } else { ")" };
             let tail = if nonempty { "(?!\\G)" } else { "" };
             compile(
-                &format!("\\G(?:{}{end}{tail}", fix_pattern(&self.source)),
+                &format!(
+                    "\\G(?:{}{end}{tail}",
+                    fix_pattern(&self.source, self.py_flags)
+                ),
                 self.py_flags,
             )
             .expect("an anchored copy of a pattern that compiles")
@@ -320,7 +323,7 @@ impl HasSpan for Caps {
 }
 
 /// Rewrite the few constructs PCRE2 reads differently from Python `regex`.
-fn fix_pattern(pattern: &str) -> String {
+fn fix_pattern(pattern: &str, py_flags: u32) -> String {
     let pattern = unicode_escapes(pattern);
     // djLint's ignored-block patterns skip a `{% endcomment %}` that closes
     // a `djlint:off` comment with a lookbehind of unbounded length, which
@@ -341,13 +344,19 @@ fn fix_pattern(pattern: &str) -> String {
     // the run), far past any real template's. PCRE2 tries every length of
     // such a lookbehind, so it is checked only where `type=` follows: the
     // assertions all hold at one position, so their order does not matter.
-    pattern.replace(
+    let pattern = pattern.replace(
         r"(?<=\s)(?<!-[}%\#]\}\s*)type\s*=",
         &format!(
             r"(?<=\s)(?=type\s*=)(?<!-[}}%\#]\}}\s{{0,{}}})type\s*=",
             MAX_LOOKBEHIND - 3
         ),
-    )
+    );
+    classes::expand(&pattern, is_verbose(&pattern, py_flags))
+}
+
+/// Whether whitespace and comments in the pattern are ignored.
+fn is_verbose(pattern: &str, py_flags: u32) -> bool {
+    py_flags & flags::X != 0 || leading_inline_flags(pattern).contains('x')
 }
 
 /// Python writes a code point as `\uXXXX` or `\UXXXXXXXX`; PCRE2 as `\x{...}`.
