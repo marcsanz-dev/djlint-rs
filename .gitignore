@@ -10,3 +10,4 @@
 /format-tests
 /format-stages
 /HANDOFF.md
+__pycache__/
