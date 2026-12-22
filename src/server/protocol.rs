@@ -1,5 +1,6 @@
 //! The base protocol: messages with a `Content-Length` header, and JSON.
 
+use std::fs::File;
 use std::io::{BufRead, Read, Write};
 
 use crate::python::{PyDict, PyValue, float_repr, json_string, parse_int};
@@ -59,7 +60,18 @@ pub fn read_message(reader: &mut impl BufRead) -> Option<Vec<u8>> {
     (body.len() as u64 == length).then_some(body)
 }
 
-/// Write a message, with `"jsonrpc": "2.0"` added.
+/// The output of the process, without the buffer of `std::io::stdout()`. That
+/// one sends what comes before the last newline on its own, so a client that
+/// ends the server at the wrong moment would read a header and no body.
+pub fn output() -> std::io::Result<File> {
+    #[cfg(unix)]
+    let output = std::os::fd::AsFd::as_fd(&std::io::stdout()).try_clone_to_owned();
+    #[cfg(windows)]
+    let output = std::os::windows::io::AsHandle::as_handle(&std::io::stdout()).try_clone_to_owned();
+    output.map(File::from)
+}
+
+/// Write a message in one piece, with `"jsonrpc": "2.0"` added.
 pub fn write_message(writer: &mut impl Write, message: PyValue) -> std::io::Result<()> {
     let PyValue::Dict(mut message) = message else {
         unreachable!("a message is an object");
@@ -67,7 +79,8 @@ pub fn write_message(writer: &mut impl Write, message: PyValue) -> std::io::Resu
     message.insert("jsonrpc".to_string(), text("2.0"));
     let mut body = String::new();
     dump(&PyValue::Dict(message), &mut body);
-    write!(writer, "Content-Length: {}\r\n\r\n{body}", body.len())?;
+    let message = format!("Content-Length: {}\r\n\r\n{body}", body.len());
+    writer.write_all(message.as_bytes())?;
     writer.flush()
 }
 
@@ -127,6 +140,23 @@ mod tests {
             let input = format!("Content-Length: {length}\r\n\r\n");
             assert_eq!(read(input.as_bytes()), Some(Vec::new()), "{length}");
         }
+    }
+
+    #[test]
+    fn writes_a_message_in_one_piece() {
+        struct Pieces(usize);
+        impl Write for Pieces {
+            fn write(&mut self, piece: &[u8]) -> std::io::Result<usize> {
+                self.0 += 1;
+                Ok(piece.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let mut out = Pieces(0);
+        write_message(&mut out, object([("id", PyValue::Int(1))])).unwrap();
+        assert_eq!(out.0, 1);
     }
 
     #[test]

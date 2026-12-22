@@ -93,8 +93,9 @@ impl Id {
 /// The connection to the client, which both threads use.
 pub struct Link {
     inbox: Sender<Event>,
-    /// Held while a message is written, so that two never mix.
-    writing: Mutex<()>,
+    /// Where messages go, from the first one on. Held while one is written, so
+    /// that two never mix.
+    output: Mutex<Option<std::fs::File>>,
     /// The requests to answer with an error instead, once their turn comes.
     pub cancelled: Mutex<HashSet<Id>>,
     /// The requests of the server, and the id the last one took.
@@ -108,7 +109,7 @@ impl Link {
     pub fn new(inbox: Sender<Event>) -> Link {
         Link {
             inbox,
-            writing: Mutex::default(),
+            output: Mutex::default(),
             cancelled: Mutex::default(),
             pending: Mutex::default(),
             unanswered: Mutex::default(),
@@ -187,8 +188,13 @@ impl Link {
     }
 
     pub fn write(&self, message: PyValue) {
-        let _writing = lock(&self.writing);
-        if protocol::write_message(&mut std::io::stdout().lock(), message).is_err() {
+        let mut output = lock(&self.output);
+        let written = match output.as_mut() {
+            Some(output) => protocol::write_message(output, message),
+            None => protocol::output()
+                .and_then(|file| protocol::write_message(output.insert(file), message)),
+        };
+        if written.is_err() {
             // The client is gone, with nobody left to tell.
             std::process::exit(1);
         }
