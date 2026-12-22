@@ -1,0 +1,73 @@
+site_name: djlint-rs
+site_url: https://marcsanz-dev.github.io/djlint-rs/
+site_description: A fast, drop-in replacement for djLint, the HTML template linter and formatter, written in Rust
+repo_url: https://github.com/marcsanz-dev/djlint-rs
+repo_name: marcsanz-dev/djlint-rs
+edit_uri: ""
+copyright: GPL-3.0-or-later. An independent port, not affiliated with the djLint project.
+
+theme:
+  name: material
+  font: false # no requests to other sites
+  icon:
+    logo: material/code-tags-check
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - content.code.copy
+    - content.tabs.link
+    - navigation.footer
+    - navigation.top
+    - toc.follow
+
+extra_css: [stylesheets/extra.css]
+
+nav:
+  - Overview: index.md
+  - Installation: installation.md
+  - Switching from djLint: switching.md
+  - Usage: usage.md
+  - Configuration: configuration.md
+  - Options: options.md
+  - Rules: rules.md
+  - Editors and CI: integrations.md
+  - How parity is checked: parity.md
+
+# Notes for people who work on the code, linked from the README.
+exclude_docs: |
+  PORTING.md
+  PORTING_FORMATTER.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - toc:
+      permalink: true
+
+plugins: [search]
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn

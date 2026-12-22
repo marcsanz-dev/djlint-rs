@@ -1,0 +1,16 @@
+/* The colours of the README's images. The orange of the logo is too light for
+   small text on white, so links there take a darker one. */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #1f2328;
+  --md-primary-bg-color: #ffffff;
+  --md-typeset-a-color: #b0450c;
+  --md-accent-fg-color: #8f3608;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 215;
+  --md-primary-fg-color: #161b22;
+  --md-primary-bg-color: #f0f6fc;
+  --md-typeset-a-color: #f58a52;
+  --md-accent-fg-color: #ffb088;
+}

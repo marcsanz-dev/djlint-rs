@@ -114,7 +114,9 @@ jobs:
               $PY tools/compare_format.py corpus --profile django
               $PY tools/compare_format.py corpus --profile jinja
           - name: command line
-            run: $PY tools/compare_cli.py --djlint-repo reference/djLint --show
+            run: |
+              $PY tools/compare_cli.py --djlint-repo reference/djLint --show
+              python3 tools/make_docs.py --check
           - name: language server
             run: .venv-pure/bin/python tools/compare_server.py -n auto
     env:

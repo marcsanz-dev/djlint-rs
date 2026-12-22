@@ -26,6 +26,14 @@ cargo test --release
 and the comparisons for what you touched, listed in the
 [README](README.md#checking-it-yourself). CI runs all of them.
 
+The [documentation](https://marcsanz-dev.github.io/djlint-rs/) is in `docs/`.
+`tools/make_docs.py` writes the pages of the rules and the options from the
+program. To see the site while you edit it:
+
+```
+uvx --from "mkdocs==1.6.1" --with "mkdocs-material==9.8.3" mkdocs serve
+```
+
 After changing a dependency, run `python tools/third_party_licenses.py`.
 
 ## Found a difference?
@@ -46,7 +54,7 @@ bugs included, so that switching changes nothing.
 | `src/re.rs`, `src/pcre.rs` | Python regular expressions on PCRE2 |
 | `src/server/` | the language server |
 | `data/djlint_patterns.json` | everything exported from djLint by `tools/export_patterns.py` |
-| `tools/` | comparison, benchmark and corpus scripts, and the one that draws the images of the README |
+| `tools/` | comparison, benchmark and corpus scripts, and those that write the images of the README and pages of `docs/` |
 
 [docs/PORTING.md](docs/PORTING.md) explains how the rules were ported and
 [docs/PORTING_FORMATTER.md](docs/PORTING_FORMATTER.md) the formatter.

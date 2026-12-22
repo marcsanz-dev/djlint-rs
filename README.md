@@ -18,6 +18,7 @@
 </p>
 
 <p align="center">
+  <a href="https://marcsanz-dev.github.io/djlint-rs/"><b>Documentation</b></a> ·
   <a href="#installation">Installation</a> ·
   <a href="#pre-commit">pre-commit</a> ·
   <a href="#editors">Editors</a> ·
@@ -151,9 +152,11 @@ vim.lsp.enable("djlint")
 
 ## Usage
 
-`djlint-rs --help` prints djLint's own help, and
-[djLint's documentation](https://djlint.com/docs/) applies as it is: rules,
-settings, profiles and ignore comments.
+The [documentation](https://marcsanz-dev.github.io/djlint-rs/) covers the
+[settings](https://marcsanz-dev.github.io/djlint-rs/configuration/), the
+[65 rules](https://marcsanz-dev.github.io/djlint-rs/rules/) with an example of
+each, and [switching from djLint](https://marcsanz-dev.github.io/djlint-rs/switching/).
+[djLint's own](https://djlint.com/docs/) applies too.
 
 ```
 djlint-rs templates/ --include H017,H035 --ignore H006 --statistics

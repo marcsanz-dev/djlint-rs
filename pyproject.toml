@@ -25,6 +25,7 @@ classifiers = [
 dynamic = ["version"]
 
 [project.urls]
+Documentation = "https://marcsanz-dev.github.io/djlint-rs/"
 Repository = "https://github.com/marcsanz-dev/djlint-rs"
 Releases = "https://github.com/marcsanz-dev/djlint-rs/releases"
 Issues = "https://github.com/marcsanz-dev/djlint-rs/issues"
