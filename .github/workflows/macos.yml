@@ -1,10 +1,20 @@
 name: macOS
 
-# Apart from the CI workflow, whose result should not wait for a macOS runner.
+# Apart from the CI workflow, whose result should not wait for a macOS runner,
+# and only for changes that can break it. On Intel: GitHub is often out of ARM
+# runners, which macos-latest is, and cancels the job after 15 minutes in the
+# queue. release.yml tries the program on ARM.
 on:
   push:
     branches: [main]
+    paths: &paths
+      - "src/**"
+      - "data/**"
+      - ".cargo/**"
+      - "Cargo.*"
+      - ".github/workflows/macos.yml"
   pull_request:
+    paths: *paths
 
 permissions:
   contents: read
@@ -15,8 +25,8 @@ concurrency:
 
 jobs:
   test:
-    name: Test (macos-latest)
-    runs-on: macos-latest
+    name: Test (macos-15-intel)
+    runs-on: macos-15-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
