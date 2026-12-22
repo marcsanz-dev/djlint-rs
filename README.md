@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/marcsanz-dev/djlint-rs/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/marcsanz-dev/djlint-rs/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/marcsanz-dev/djlint-rs/actions/workflows/macos.yml"><img alt="macOS" src="https://github.com/marcsanz-dev/djlint-rs/actions/workflows/macos.yml/badge.svg"></a>
-  <a href="https://github.com/marcsanz-dev/djlint-rs/releases"><img alt="Release" src="https://img.shields.io/github/v/release/marcsanz-dev/djlint-rs?color=e76624"></a>
+  <a href="https://pypi.org/project/djlint-rs/"><img alt="PyPI" src="https://img.shields.io/pypi/v/djlint-rs?color=e76624"></a>
   <a href="https://github.com/marcsanz-dev/djlint-rs/blob/main/LICENSE"><img alt="License: GPL v3+" src="https://img.shields.io/badge/license-GPLv3%2B-blue.svg"></a>
 </p>
 
@@ -80,6 +80,20 @@ times faster. [Measure it yourself](#checking-it-yourself) with
 
 ## Installation
 
+```
+pip install djlint-rs
+```
+
+or, with [uv](https://docs.astral.sh/uv/), `uv tool install djlint-rs`, and
+`uvx djlint-rs templates/` to run it without installing it. The packages are for
+Linux, macOS and Windows, and hold the binary alone.
+
+To switch a project from djLint, replace the command. Its settings stay as
+they are.
+
+<details>
+<summary>Without Python: a binary, or from source</summary>
+
 Download a binary for Linux, macOS or Windows from the
 [releases page](https://github.com/marcsanz-dev/djlint-rs/releases), or build
 it with a stable [Rust toolchain](https://rustup.rs) and a C compiler:
@@ -88,31 +102,30 @@ it with a stable [Rust toolchain](https://rustup.rs) and a C compiler:
 cargo install --git https://github.com/marcsanz-dev/djlint-rs
 ```
 
-There is nothing else to install: the binary needs no Python. On Linux and macOS,
-set `PCRE2_SYS_STATIC=1` for `cargo install` to build in the version of PCRE2
-that djlint-rs is tested with, rather than use the one on the system.
+On Linux and macOS, set `PCRE2_SYS_STATIC=1` for `cargo install` to build in the
+version of PCRE2 that djlint-rs is tested with, rather than use the one on the
+system.
 
 On macOS, download the binary from the terminal. It is not signed with an Apple
 developer certificate, and macOS blocks such programs when a browser downloads
 them, but not when `curl` does:
 
 ```
-curl -fsSL https://github.com/marcsanz-dev/djlint-rs/releases/download/v0.1.0/djlint-rs-v0.1.0-aarch64-apple-darwin.tar.gz | tar -xz
+curl -fsSL https://github.com/marcsanz-dev/djlint-rs/releases/download/v0.1.1/djlint-rs-v0.1.1-aarch64-apple-darwin.tar.gz | tar -xz
 ```
 
 That one is for Apple silicon; for Intel, write `x86_64` in place of `aarch64`.
 If you have used a browser already, run `xattr -d com.apple.quarantine djlint-rs`
 in the folder of the binary.
 
-To switch a project from djLint, replace the command. Its settings stay as
-they are.
+</details>
 
 ### pre-commit
 
 ```yaml
 repos:
   - repo: https://github.com/marcsanz-dev/djlint-rs
-    rev: v0.1.0
+    rev: v0.1.1
     hooks:
       - id: djlint-rs-reformat-django
       - id: djlint-rs-django

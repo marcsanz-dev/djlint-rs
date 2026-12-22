@@ -23,7 +23,7 @@ jobs:
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, tags: manylinux2014 musllinux_1_1 }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, tags: manylinux2014 musllinux_1_1 }
           - { os: macos-latest, target: aarch64-apple-darwin, tags: pypi }
-          - { os: macos-latest, target: x86_64-apple-darwin, tags: pypi }
+          - { os: macos-15-intel, target: x86_64-apple-darwin, tags: pypi }
           - { os: windows-latest, target: x86_64-pc-windows-msvc, tags: pypi }
     steps:
       - uses: actions/checkout@v7
@@ -66,7 +66,6 @@ jobs:
           uvx maturin@1.9.6 build --release --locked --target ${{ matrix.target }}
           --compatibility ${{ matrix.tags }} --out wheels
       - name: Try the package
-        if: matrix.target != 'x86_64-apple-darwin'
         shell: bash
         run: |
           uvx --from wheels/*.whl djlint-rs --version
