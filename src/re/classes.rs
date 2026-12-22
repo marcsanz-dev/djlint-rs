@@ -8,8 +8,9 @@
 //! Unicode's recommendation (UTS #18): letters, every combining mark,
 //! decimal digits, connector punctuation and the two zero-width joiners.
 //! PCRE2 counts other numbers (`²`) and leaves out spacing and enclosing
-//! marks and the joiners, which cuts words of many Indic scripts short. So
-//! the shorthands are written out in the pattern handed to PCRE2.
+//! marks and the joiners, which cuts words of many Indic scripts short. Its
+//! Unicode is also older, and lacks the letters added since. So the
+//! shorthands are written out in the pattern handed to PCRE2.
 //!
 //! `\s` is written out as well, as PCRE2 counts the Mongolian vowel separator
 //! (U+180E) as a space.
@@ -21,9 +22,12 @@
 use std::sync::LazyLock;
 
 use super::Re;
+use super::word::NEWER;
 
 /// The members of Python's `\w`, to go inside brackets.
-const WORD: &str = r"\p{Alphabetic}\p{M}\p{Nd}\p{Pc}\x{200c}\x{200d}";
+static WORD: LazyLock<String> = LazyLock::new(|| {
+    format!(r"\p{{Alphabetic}}\p{{M}}\p{{Nd}}\p{{Pc}}\x{{200c}}\x{{200d}}{NEWER}")
+});
 /// The members of Python's `\s`, to go inside brackets.
 const SPACE: &str = concat!(
     r"\t-\r\x20\x{85}\x{a0}\x{1680}\x{2000}-\x{200a}",
@@ -50,6 +54,7 @@ enum Neighbour {
 /// `pattern` with the word shorthands written out, the Turkish letters added
 /// to its classes if it is `caseless`, and `\Z` as PCRE2 has it.
 pub fn expand(pattern: &str, verbose: bool, mut caseless: bool) -> String {
+    let word = WORD.as_str();
     let mut out = String::with_capacity(pattern.len());
     // whether case was ignored outside each group that is open
     let mut groups = Vec::new();
@@ -76,13 +81,13 @@ pub fn expand(pattern: &str, verbose: bool, mut caseless: bool) -> String {
             caseless = groups.pop().unwrap_or(caseless);
         }
         match item {
-            r"\w" => out.push_str(&format!("[{WORD}]")),
+            r"\w" => out.push_str(&format!("[{word}]")),
             r"\s" => out.push_str(&format!("[{SPACE}]")),
             r"\S" => out.push_str(&format!("[^{SPACE}]")),
-            r"\m" => out.push_str(&format!("(?<![{WORD}])(?=[{WORD}])")),
-            r"\M" => out.push_str(&format!("(?<=[{WORD}])(?![{WORD}])")),
+            r"\m" => out.push_str(&format!("(?<![{word}])(?=[{word}])")),
+            r"\M" => out.push_str(&format!("(?<=[{word}])(?![{word}])")),
             r"\Z" => out.push_str(r"\z"),
-            r"\W" => out.push_str(&format!("[^{WORD}]")),
+            r"\W" => out.push_str(&format!("[^{word}]")),
             r"\b" => out.push_str(&boundary(before, next_is_word)),
             r"\B" => out.push_str(&format!("(?!{})", boundary(before, next_is_word))),
             _ if c == '[' => out.push_str(&expand_class(item, caseless)),
@@ -102,11 +107,12 @@ pub fn expand(pattern: &str, verbose: bool, mut caseless: bool) -> String {
 
 /// `\b`, reduced to the side that is not already known to be a word.
 fn boundary(before: Neighbour, next_is_word: bool) -> String {
+    let word = WORD.as_str();
     match (before == Neighbour::WordLiteral, next_is_word) {
-        (true, _) => format!("(?![{WORD}])"),
-        (false, true) => format!("(?<![{WORD}])"),
+        (true, _) => format!("(?![{word}])"),
+        (false, true) => format!("(?<![{word}])"),
         (false, false) => {
-            format!("(?:(?<=[{WORD}])(?![{WORD}])|(?<![{WORD}])(?=[{WORD}]))")
+            format!("(?:(?<=[{word}])(?![{word}])|(?<![{word}])(?=[{word}]))")
         }
     }
 }
@@ -226,7 +232,7 @@ fn expand_class(class: &str, caseless: bool) -> String {
             c.len_utf8()
         };
         match &class[i..i + length] {
-            r"\w" => out.push_str(WORD),
+            r"\w" => out.push_str(&WORD),
             r"\s" => out.push_str(SPACE),
             r"\S" => out.push_str(r"\S\x{180e}"),
             item => out.push_str(item),
@@ -292,6 +298,13 @@ mod tests {
             assert_eq!(spans(r"\w", &c.to_string()).len(), 0, "{c:?}");
             assert_eq!(spans(r"\W", &c.to_string()).len(), 1, "{c:?}");
         }
+    }
+
+    #[test]
+    fn every_word_character_is_pythons() {
+        // if this fails, see tools/gen_word_table.py
+        let words = ('\0'..=char::MAX).filter(|&c| super::is_word(c)).count();
+        assert_eq!(words, crate::re::word::COUNT);
     }
 
     #[test]

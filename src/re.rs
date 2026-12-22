@@ -15,6 +15,7 @@ use crate::pcre::{Code, MAX_LOOKBEHIND, options};
 
 mod classes;
 mod h007;
+mod word;
 
 /// Python `re`/`regex` flag values.
 pub mod flags {

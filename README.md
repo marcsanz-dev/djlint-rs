@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-    <img alt="djlint-rs" src="assets/banner-light.svg" width="400">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/marcsanz-dev/djlint-rs/main/assets/banner-dark.svg">
+    <img alt="djlint-rs" src="https://raw.githubusercontent.com/marcsanz-dev/djlint-rs/main/assets/banner-light.svg" width="400">
   </picture>
 </h1>
 
@@ -14,7 +14,7 @@
   <a href="https://github.com/marcsanz-dev/djlint-rs/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/marcsanz-dev/djlint-rs/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/marcsanz-dev/djlint-rs/actions/workflows/macos.yml"><img alt="macOS" src="https://github.com/marcsanz-dev/djlint-rs/actions/workflows/macos.yml/badge.svg"></a>
   <a href="https://github.com/marcsanz-dev/djlint-rs/releases"><img alt="Release" src="https://img.shields.io/github/v/release/marcsanz-dev/djlint-rs?color=e76624"></a>
-  <a href="LICENSE"><img alt="License: GPL v3+" src="https://img.shields.io/badge/license-GPLv3%2B-blue.svg"></a>
+  <a href="https://github.com/marcsanz-dev/djlint-rs/blob/main/LICENSE"><img alt="License: GPL v3+" src="https://img.shields.io/badge/license-GPLv3%2B-blue.svg"></a>
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <img alt="A template before and after djlint-rs --reformat, and two findings of the linter: T001, a variable without spaces, and H013, an image without an alt attribute" src="assets/demo.svg" width="880">
+  <img alt="A template before and after djlint-rs --reformat, and two findings of the linter: T001, a variable without spaces, and H013, an image without an alt attribute" src="https://raw.githubusercontent.com/marcsanz-dev/djlint-rs/main/assets/demo.svg" width="880">
 </p>
 
 djlint-rs is a drop-in replacement for
@@ -54,8 +54,8 @@ djlint-rs templates/ --profile django --reformat   # format in place
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/benchmark-dark.svg">
-    <img alt="Bar chart of the times in the table below" src="assets/benchmark-light.svg" width="820">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/marcsanz-dev/djlint-rs/main/assets/benchmark-dark.svg">
+    <img alt="Bar chart of the times in the table below" src="https://raw.githubusercontent.com/marcsanz-dev/djlint-rs/main/assets/benchmark-light.svg" width="820">
   </picture>
 </p>
 
@@ -119,7 +119,7 @@ repos:
 ```
 
 The hooks are djLint's, with `djlint-rs` in place of `djlint` in their names
-(see [.pre-commit-hooks.yaml](.pre-commit-hooks.yaml)).
+(see [.pre-commit-hooks.yaml](https://github.com/marcsanz-dev/djlint-rs/blob/main/.pre-commit-hooks.yaml)).
 
 ### Editors
 
@@ -169,6 +169,9 @@ with 2 on usage errors and files it cannot read, as djLint does.
   rather than Python's: malformed TOML, malformed YAML, and invalid regular
   expressions. Where djLint crashes with a traceback, such as on a setting of
   the wrong type, djlint-rs prints an error and exits with 2 too.
+- **Tags whose name starts with a letter outside ASCII** depend, in djLint, on
+  the version of Python that runs it: each knows the letters of its own
+  Unicode. djlint-rs knows those of Python 3.14.
 
 ## How parity is checked
 
@@ -193,9 +196,9 @@ looking at its code, against djLint on projects from GitHub:
   differently;
 - about 440,000 comparisons on mutated, truncated and generated documents,
   8,000 command lines and 300 editor sessions with unusual settings. They
-  turned up differences in rare input, which are fixed. The one left in formatting
-  is a space in `{{x}}` when `x` starts with one of 65 characters that Unicode
-  added lately or has not assigned.
+  turned up differences in rare input, which are fixed;
+- **every character of Unicode**, some 1.1 million, in six places of a
+  template: none is formatted differently.
 
 ### Checking it yourself
 
@@ -226,8 +229,8 @@ On Windows the interpreters are `.venv-ref/Scripts/python` and
   PCRE2 with JIT; `src/re.rs` rewrites the few constructs that Python's
   `regex` module reads differently.
 - **The rest is ported by hand**: 30 of the 65 rules
-  ([docs/PORTING.md](docs/PORTING.md)), the formatter
-  ([docs/PORTING_FORMATTER.md](docs/PORTING_FORMATTER.md)), the parts of
+  ([docs/PORTING.md](https://github.com/marcsanz-dev/djlint-rs/blob/main/docs/PORTING.md)), the formatter
+  ([docs/PORTING_FORMATTER.md](https://github.com/marcsanz-dev/djlint-rs/blob/main/docs/PORTING_FORMATTER.md)), the parts of
   js-beautify behind `--format-js` and `--format-css`, the command line as
   click prints it, and the corners of Python's standard library that show in
   the output, from `difflib` to `str.format`.
@@ -236,7 +239,7 @@ On Windows the interpreters are `.venv-ref/Scripts/python` and
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). A template that the two tools treat
+See [CONTRIBUTING.md](https://github.com/marcsanz-dev/djlint-rs/blob/main/CONTRIBUTING.md). A template that the two tools treat
 differently is the most useful thing you can report.
 
 ## License
@@ -244,4 +247,4 @@ differently is the most useful thing you can report.
 GPL-3.0-or-later, like djLint, whose patterns and logic this project
 reproduces. djLint is © Christopher Pickering and its contributors. This is an
 independent port, not affiliated with the djLint project. Third-party
-software is listed in [LICENSE-THIRD-PARTY](LICENSE-THIRD-PARTY).
+software is listed in [LICENSE-THIRD-PARTY](https://github.com/marcsanz-dev/djlint-rs/blob/main/LICENSE-THIRD-PARTY).
