@@ -1,6 +1,7 @@
 name: Release
 
-# Pushing a tag such as v0.1.0 builds the binaries and publishes a release.
+# Pushing a tag such as v0.1.0 builds the binaries, publishes a release, and
+# uploads the packages to PyPI, which trusts this workflow: there is no token.
 # Run by hand on a branch, it only builds them.
 on:
   push:
@@ -19,11 +20,11 @@ jobs:
       matrix:
         include:
           # static, so that they run whatever the age of the system's glibc
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
-          - { os: macos-latest, target: aarch64-apple-darwin }
-          - { os: macos-latest, target: x86_64-apple-darwin }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, tags: manylinux2014 musllinux_1_1 }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, tags: manylinux2014 musllinux_1_1 }
+          - { os: macos-latest, target: aarch64-apple-darwin, tags: pypi }
+          - { os: macos-latest, target: x86_64-apple-darwin, tags: pypi }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, tags: pypi }
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -56,6 +57,40 @@ jobs:
             djlint-rs-*.zip
             djlint-rs-*.tar.gz
           if-no-files-found: error
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - name: Build the package for PyPI
+        shell: bash
+        run: >-
+          uvx maturin@1.9.6 build --release --locked --target ${{ matrix.target }}
+          --compatibility ${{ matrix.tags }} --out wheels
+      - name: Try the package
+        if: matrix.target != 'x86_64-apple-darwin'
+        shell: bash
+        run: |
+          uvx --from wheels/*.whl djlint-rs --version
+          printf '<img src="a.png">\n' > page.html
+          uvx --from wheels/*.whl djlint-rs page.html --warn | grep H013
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pypi-${{ matrix.target }}
+          path: wheels/*.whl
+          if-no-files-found: error
+
+  sdist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - run: uvx maturin@1.9.6 sdist --out wheels
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pypi-sdist
+          path: wheels/*.tar.gz
+          if-no-files-found: error
 
   publish:
     needs: build
@@ -68,6 +103,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: dist
+          pattern: "{x86_64,aarch64}-*"
           merge-multiple: true
       - name: Publish
         env:
@@ -75,3 +111,20 @@ jobs:
         run: |
           (cd dist && sha256sum djlint-rs-* > SHA256SUMS)
           gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes
+
+  pypi:
+    needs: [build, sdist]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/djlint-rs
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: pypi-*
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
