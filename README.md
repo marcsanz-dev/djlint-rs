@@ -45,6 +45,18 @@ There is nothing else to install: the binary needs no Python. On Linux and macOS
 set `PCRE2_SYS_STATIC=1` for `cargo install` to build in the version of PCRE2
 that djlint-rs is tested with, rather than use the one on the system.
 
+On macOS, download the binary from the terminal. It is not signed with an Apple
+developer certificate, and macOS blocks such programs when a browser downloads
+them, but not when `curl` does:
+
+```
+curl -fsSL https://github.com/marcsanz-dev/djlint-rs/releases/download/v0.1.0/djlint-rs-v0.1.0-aarch64-apple-darwin.tar.gz | tar -xz
+```
+
+That one is for Apple silicon; for Intel, write `x86_64` in place of `aarch64`.
+If you have used a browser already, run `xattr -d com.apple.quarantine djlint-rs`
+in the folder of the binary.
+
 To switch a project from djLint, replace the command. Its settings stay as
 they are.
 
