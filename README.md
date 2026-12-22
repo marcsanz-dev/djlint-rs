@@ -1,21 +1,66 @@
-# djlint-rs
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+    <img alt="djlint-rs" src="assets/banner-light.svg" width="400">
+  </picture>
+</h1>
 
-[![CI](https://github.com/marcsanz-dev/djlint-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/marcsanz-dev/djlint-rs/actions/workflows/ci.yml)
-[![License: GPL v3+](https://img.shields.io/badge/license-GPLv3%2B-blue.svg)](LICENSE)
+<p align="center">
+  <b>djLint, 11 to 26 times faster, with the same output byte for byte.</b><br>
+  A linter and formatter for HTML templates, written in Rust.
+</p>
 
-A fast, drop-in replacement for [djLint](https://github.com/djlint/djLint),
-the HTML template linter and formatter, written in Rust.
+<p align="center">
+  <a href="https://github.com/marcsanz-dev/djlint-rs/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/marcsanz-dev/djlint-rs/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/marcsanz-dev/djlint-rs/actions/workflows/macos.yml"><img alt="macOS" src="https://github.com/marcsanz-dev/djlint-rs/actions/workflows/macos.yml/badge.svg"></a>
+  <a href="https://github.com/marcsanz-dev/djlint-rs/releases"><img alt="Release" src="https://img.shields.io/github/v/release/marcsanz-dev/djlint-rs?color=e76624"></a>
+  <a href="LICENSE"><img alt="License: GPL v3+" src="https://img.shields.io/badge/license-GPLv3%2B-blue.svg"></a>
+</p>
 
-djLint checks and formats Django, Jinja, Nunjucks, Twig, Handlebars, Go,
-Liquid, Mako, Tera, Askama and Angular templates. djlint-rs gives **the same
-findings and the same formatted files, byte for byte**, takes the same flags,
-reads the same configuration files, and is many times faster.
+<p align="center">
+  <a href="#installation">Installation</a> ·
+  <a href="#pre-commit">pre-commit</a> ·
+  <a href="#editors">Editors</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#what-differs">What differs</a> ·
+  <a href="#how-parity-is-checked">How parity is checked</a>
+</p>
+
+<p align="center">
+  <img alt="A template before and after djlint-rs --reformat, and two findings of the linter: T001, a variable without spaces, and H013, an image without an alt attribute" src="assets/demo.svg" width="880">
+</p>
+
+djlint-rs is a drop-in replacement for
+[djLint](https://github.com/djlint/djLint) 1.54.9:
+
+- **Same results.** The same findings and the same formatted files, checked
+  against djLint itself on [every change](#how-parity-is-checked).
+- **Same settings.** The same flags, configuration files, profiles, ignore
+  comments and exit codes. To switch, change the command.
+- **One binary.** It needs no Python, and runs on Linux, macOS and Windows.
+- **Everywhere you work.** On the command line, in
+  [pre-commit](#pre-commit), and in your [editor](#editors) through a language
+  server.
+- **All of djLint's template languages.** Django, Jinja, Nunjucks, Twig,
+  Handlebars, Go, Liquid, Mako, Tera, Askama and Angular.
 
 ```
 djlint-rs templates/ --profile django              # lint
 djlint-rs templates/ --profile django --check      # show what formatting would change
 djlint-rs templates/ --profile django --reformat   # format in place
 ```
+
+## Speed
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/benchmark-dark.svg">
+    <img alt="Bar chart of the times in the table below" src="assets/benchmark-light.svg" width="820">
+  </picture>
+</p>
+
+<details>
+<summary>The same figures as a table, and how they were measured</summary>
 
 | `--profile django` | djLint 1.54.9 | djlint-rs | |
 |---|---:|---:|---:|
@@ -26,10 +71,12 @@ djlint-rs templates/ --profile django --reformat   # format in place
 
 Median wall time on Windows 11 with an Intel Core i7-12700KF. djLint, compiled
 with mypyc as it comes from PyPI, spreads the files over worker processes. The
-869 templates are those of Django, Wagtail and five other projects, and the
+869 templates are those of Django, Wagtail and four other projects, and the
 8,690 are ten copies of them. On a single thread djlint-rs is still 4 to 10
 times faster. [Measure it yourself](#checking-it-yourself) with
 `tools/bench.py`.
+
+</details>
 
 ## Installation
 
@@ -131,7 +178,7 @@ with djLint 1.54.9 itself, and CI fails on a single difference.
 | What is compared | With | Differences |
 |---|---|---:|
 | Findings: file, start, end, rule and text | the 1,133 documents that djLint's tests lint, each with its test's options (56,997 findings) | 0 |
-| | 869 templates of Django, Wagtail, django-allauth, django-debug-toolbar, crispy-forms, crispy-bootstrap5 and Flask-Admin, in several profiles | 0 |
+| | 869 templates of Django, Wagtail, django-allauth, django-debug-toolbar, crispy-bootstrap5 and Flask-Admin, in several profiles | 0 |
 | Formatted files, byte for byte | the 1,825 documents that djLint's tests format, in 170 sets of options | 0 |
 | | the same 869 templates | 0 |
 | stdout, stderr, exit code and files left behind | 302 command lines: settings files, stdin, output formats, errors, Ctrl+C | 0, but for the messages above |

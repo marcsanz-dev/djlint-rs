@@ -46,7 +46,7 @@ bugs included, so that switching changes nothing.
 | `src/re.rs`, `src/pcre.rs` | Python regular expressions on PCRE2 |
 | `src/server/` | the language server |
 | `data/djlint_patterns.json` | everything exported from djLint by `tools/export_patterns.py` |
-| `tools/` | comparison, benchmark and corpus scripts |
+| `tools/` | comparison, benchmark and corpus scripts, and the one that draws the images of the README |
 
 [docs/PORTING.md](docs/PORTING.md) explains how the rules were ported and
 [docs/PORTING_FORMATTER.md](docs/PORTING_FORMATTER.md) the formatter.

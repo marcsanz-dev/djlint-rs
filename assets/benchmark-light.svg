@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 292" width="820" height="292" role="img" aria-label="Seconds to lint and check templates: Lint 869 templates: djLint 5.4, djlint-rs 0.2; Check formatting, 869: djLint 6.8, djlint-rs 0.26; Lint 8,690 templates: djLint 19.7, djlint-rs 1.8; Check formatting, 8,690: djLint 30.1, djlint-rs 2.2">
+<rect x="214" y="13" width="12" height="12" rx="3" fill="#afb8c1"/>
+<text x="232" y="24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">djLint</text>
+<rect x="292" y="13" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="310" y="24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">djlint-rs</text>
+<text x="800" y="24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e" text-anchor="end">seconds, shorter is better</text>
+<text x="200" y="77" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="end">Lint 869 templates</text>
+<path d="M214 52h83.5a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-83.5z" fill="#afb8c1"/>
+<path d="M214 72h1.6a1.62 1.62 0 0 1 1.62 1.62v14.76a1.62 1.62 0 0 1 -1.62 1.62h-1.6z" fill="#f47230"/>
+<text x="309.48" y="66" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">5.4 s</text>
+<text x="225.24" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600">0.20 s</text>
+<text x="273.24" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">26x faster</text>
+<text x="200" y="135" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="end">Check formatting, 869</text>
+<path d="M214 110h106.2a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-106.2z" fill="#afb8c1"/>
+<path d="M214 130h2.1a2.106 2.106 0 0 1 2.106 2.106v13.788a2.106 2.106 0 0 1 -2.106 2.106h-2.1z" fill="#f47230"/>
+<text x="332.16" y="124" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">6.8 s</text>
+<text x="226.212" y="144" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600">0.26 s</text>
+<text x="274.212" y="144" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">26x faster</text>
+<text x="200" y="193" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="end">Lint 8,690 templates</text>
+<path d="M214 168h315.1a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-315.1z" fill="#afb8c1"/>
+<path d="M214 188h25.2a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-25.2z" fill="#f47230"/>
+<text x="541.14" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">19.7 s</text>
+<text x="251.16" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600">1.8 s</text>
+<text x="299.16" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">11x faster</text>
+<text x="200" y="251" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="end">Check formatting, 8,690</text>
+<path d="M214 226h483.6a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-483.6z" fill="#afb8c1"/>
+<path d="M214 246h31.6a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-31.6z" fill="#f47230"/>
+<text x="709.62" y="240" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">30.1 s</text>
+<text x="257.64" y="260" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600">2.2 s</text>
+<text x="305.64" y="260" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e">13x faster</text>
+<path d="M214 46V278" stroke="#d1d9e0"/>
+</svg>
