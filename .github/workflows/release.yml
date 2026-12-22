@@ -22,8 +22,9 @@ jobs:
           # static, so that they run whatever the age of the system's glibc
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, tags: manylinux2014 musllinux_1_1 }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, tags: manylinux2014 musllinux_1_1 }
-          - { os: macos-latest, target: aarch64-apple-darwin, tags: pypi }
-          - { os: macos-15-intel, target: x86_64-apple-darwin, tags: pypi }
+          # both on Intel, as a release could wait an hour for an ARM runner
+          - { os: macos-26-intel, target: aarch64-apple-darwin, tags: pypi }
+          - { os: macos-26-intel, target: x86_64-apple-darwin, tags: pypi }
           - { os: windows-latest, target: x86_64-pc-windows-msvc, tags: pypi }
     steps:
       - uses: actions/checkout@v7
@@ -66,6 +67,7 @@ jobs:
           uvx maturin@1.9.6 build --release --locked --target ${{ matrix.target }}
           --compatibility ${{ matrix.tags }} --out wheels
       - name: Try the package
+        if: matrix.target != 'aarch64-apple-darwin' # the job below does
         shell: bash
         run: |
           uvx --from wheels/*.whl djlint-rs --version
@@ -76,6 +78,25 @@ jobs:
           name: pypi-${{ matrix.target }}
           path: wheels/*.whl
           if-no-files-found: error
+
+  # Nothing waits for this one, as its runner may never arrive.
+  apple-silicon:
+    name: Try on Apple silicon
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: wheels
+          name: pypi-aarch64-apple-darwin
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - run: |
+          uvx --from wheels/*.whl djlint-rs --version
+          printf '<img src="a.png">\n' > page.html
+          uvx --from wheels/*.whl djlint-rs page.html --warn | grep H013
 
   sdist:
     runs-on: ubuntu-latest
