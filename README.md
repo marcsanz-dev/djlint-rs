@@ -156,7 +156,7 @@ The [documentation](https://marcsanz-dev.github.io/djlint-rs/) covers the
 [settings](https://marcsanz-dev.github.io/djlint-rs/configuration/), the
 [65 rules](https://marcsanz-dev.github.io/djlint-rs/rules/) with an example of
 each, and [switching from djLint](https://marcsanz-dev.github.io/djlint-rs/switching/).
-[djLint's own](https://djlint.com/docs/) applies too.
+[djLint's own](https://djlint.com/docs/getting-started/) applies too.
 
 ```
 djlint-rs templates/ --include H017,H035 --ignore H006 --statistics
