@@ -67,7 +67,8 @@ jobs:
           uvx maturin@1.9.6 build --release --locked --target ${{ matrix.target }}
           --compatibility ${{ matrix.tags }} --out wheels
       - name: Try the package
-        if: matrix.target != 'aarch64-apple-darwin' # the job below does
+        # apple-silicon.yml tries the other one, once it is on PyPI
+        if: matrix.target != 'aarch64-apple-darwin'
         shell: bash
         run: |
           uvx --from wheels/*.whl djlint-rs --version
@@ -78,25 +79,6 @@ jobs:
           name: pypi-${{ matrix.target }}
           path: wheels/*.whl
           if-no-files-found: error
-
-  # Nothing waits for this one, as its runner may never arrive.
-  apple-silicon:
-    name: Try on Apple silicon
-    needs: build
-    runs-on: macos-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          path: wheels
-          name: pypi-aarch64-apple-darwin
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          enable-cache: false
-      - run: |
-          uvx --from wheels/*.whl djlint-rs --version
-          printf '<img src="a.png">\n' > page.html
-          uvx --from wheels/*.whl djlint-rs page.html --warn | grep H013
 
   sdist:
     runs-on: ubuntu-latest

@@ -1,0 +1,65 @@
+name: Apple silicon
+
+# Tries the package on PyPI on an ARM Mac. GitHub is often out of them, and
+# cancels the job after 15 minutes in the queue. So this is apart from the
+# release, which does not wait for it, and gets one try a day, at a quiet
+# hour, until the version has been tried.
+on:
+  schedule:
+    - cron: "47 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: apple-silicon
+
+jobs:
+  version:
+    name: Find a version to try
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.pypi.outputs.version }}
+      tried: ${{ steps.tried.outputs.cache-hit }}
+    steps:
+      - id: pypi
+        run: |
+          version=$(curl -fsS --retry 3 https://pypi.org/pypi/djlint-rs/json | jq -er .info.version)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - id: tried
+        uses: actions/cache/restore@v6
+        with:
+          path: tried.txt
+          key: apple-silicon-${{ steps.pypi.outputs.version }}
+
+  try:
+    name: Try it on an ARM Mac
+    needs: version
+    if: needs.version.outputs.tried != 'true'
+    runs-on: macos-latest
+    timeout-minutes: 5
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - name: Install it and see that it runs
+        run: |
+          uname -m
+          uv tool install "djlint-rs==$VERSION"
+          djlint-rs --version | tee tried.txt
+          grep -F "djlint-rs, version $VERSION " tried.txt
+      - name: Lint and format a template
+        run: |
+          printf '<div><img src="a.png"><p>{{x}}</p></div>\n' > page.html
+          djlint-rs page.html --profile django --warn | tee findings.txt
+          grep H013 findings.txt
+          grep T001 findings.txt
+          djlint-rs page.html --profile django --reformat --quiet || true
+          printf '<div>\n    <img src="a.png">\n    <p>{{ x }}</p>\n</div>\n' | diff - page.html
+      - uses: actions/cache/save@v6
+        with:
+          path: tried.txt
+          key: apple-silicon-${{ env.VERSION }}
