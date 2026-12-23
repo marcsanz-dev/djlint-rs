@@ -141,7 +141,9 @@ which installs the package from PyPI, with nothing to build.
 
 `djlint-rs --lsp` is a language server over stdio, which reports findings
 while you type and formats documents. It behaves as `djlint --lsp` does, so
-any editor set up for that one works by changing the command. In Neovim:
+any editor set up for that one works by changing the command. For VS Code, see
+[how to use it with djLint's extension](https://marcsanz-dev.github.io/djlint-rs/integrations/#vs-code).
+In Neovim:
 
 ```lua
 vim.lsp.config("djlint", {

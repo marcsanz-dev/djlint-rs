@@ -47,6 +47,25 @@ from a job with the `security-events: write` permission:
 type and formats documents. It behaves as `djlint --lsp` does, so an editor that
 is set up for djLint only needs the other command.
 
+### VS Code
+
+Install djLint's own extension,
+[monosans.djlint](https://marketplace.visualstudio.com/items?itemName=monosans.djlint),
+and `pip install djlint-rs` 0.1.2 or later. Then name the program in
+`settings.json`:
+
+```json
+{
+  "djlint.executablePath": "djlint-rs",
+  "djlint.enableLinting": true
+}
+```
+
+If `djlint-rs` is not on the PATH, give its full path. The extension's other
+settings work as they do with djLint. **djLint: Show Logs**, in the command
+palette, says which program it is using. It runs the djLint that comes with the
+extension when it does not find yours.
+
 ### Neovim
 
 For version 0.11 or later:
