@@ -125,15 +125,17 @@ in the folder of the binary.
 
 ```yaml
 repos:
-  - repo: https://github.com/marcsanz-dev/djlint-rs
+  - repo: https://github.com/marcsanz-dev/djlint-rs-pre-commit
     rev: v0.1.1
     hooks:
       - id: djlint-rs-reformat-django
       - id: djlint-rs-django
 ```
 
-The hooks are djLint's, with `djlint-rs` in place of `djlint` in their names
-(see [.pre-commit-hooks.yaml](https://github.com/marcsanz-dev/djlint-rs/blob/main/.pre-commit-hooks.yaml)).
+The first hook formats and the second one lints. There is a pair for each
+template language: see
+[djlint-rs-pre-commit](https://github.com/marcsanz-dev/djlint-rs-pre-commit),
+which installs the package from PyPI, with nothing to build.
 
 ### Editors
 

@@ -7,7 +7,7 @@ files, the ignore comments and the exit codes stay as they are.
 |---|---|---|
 | Requirements | `djlint` | `djlint-rs` |
 | Command line, CI | `djlint templates/ --lint` | `djlint-rs templates/ --lint` |
-| pre-commit, `repo` | `https://github.com/djlint/djLint` | `https://github.com/marcsanz-dev/djlint-rs` |
+| pre-commit, `repo` | `https://github.com/djlint/djLint` | `https://github.com/marcsanz-dev/djlint-rs-pre-commit` |
 | pre-commit, `id` | `djlint-django` | `djlint-rs-django` |
 | Editor | `djlint --lsp` | `djlint-rs --lsp` |
 | `pyproject.toml` | `[tool.djlint]` | no change |

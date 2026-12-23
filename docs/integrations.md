@@ -4,7 +4,7 @@
 
 ```yaml
 repos:
-  - repo: https://github.com/marcsanz-dev/djlint-rs
+  - repo: https://github.com/marcsanz-dev/djlint-rs-pre-commit
     rev: v0.1.1
     hooks:
       - id: djlint-rs-reformat-django
@@ -17,20 +17,9 @@ these, and `djlint-rs-reformat` and `djlint-rs` for no profile:
 `django` · `jinja` · `nunjucks` · `handlebars` · `liquid` · `golang` · `tera` ·
 `askama` · `mako`
 
-pre-commit builds djlint-rs from source the first time, which takes a minute or
-two and a C compiler. To use the package from PyPI instead, with no compiler:
-
-```yaml
-repos:
-  - repo: local
-    hooks:
-      - id: djlint-rs
-        name: djlint-rs
-        entry: djlint-rs --profile django
-        language: python
-        additional_dependencies: ["djlint-rs==0.1.1"]
-        types_or: [html]
-```
+They install djlint-rs from PyPI, already built. To build it from source instead,
+which takes a minute or two and a C compiler, use
+`https://github.com/marcsanz-dev/djlint-rs` as the `repo`: it has the same hooks.
 
 ## GitHub Actions
 
