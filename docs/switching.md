@@ -21,8 +21,8 @@ djlint templates/ --check > before.txt
 djlint-rs templates/ --check > after.txt
 ```
 
-djlint-rs follows djLint **1.54.9**. If you come from an older version, the
-differences you see are most likely those between that version and 1.54.9:
+djlint-rs follows djLint **1.54.11**. If you come from an older version, the
+differences you see are most likely those between that version and 1.54.11:
 update djLint first, and then switch.
 
 ## What differs

@@ -14,13 +14,15 @@ pub struct Document {
     pub version: i64,
     /// Where each line of the protocol starts.
     starts: Vec<usize>,
-    /// Where each line of djLint starts: it counts line feeds only.
+    /// Where each line of djLint starts: it counts line feeds only, and the
+    /// first line from after a byte order mark.
     finding_starts: Vec<usize>,
 }
 
 impl Document {
     pub fn new(text: String, language: String, version: i64) -> Document {
-        let finding_starts = std::iter::once(0)
+        let byte_order_mark = crate::text::split_byte_order_mark(&text).0;
+        let finding_starts = std::iter::once(byte_order_mark.len())
             .chain(text.match_indices('\n').map(|(i, _)| i + 1))
             .collect();
         Document {
@@ -164,6 +166,13 @@ mod tests {
         assert_eq!(doc.position(2, 2), position(1, 3));
         assert_eq!(doc.position(2, 99), position(2, 0));
         assert_eq!(doc.position(99, 0), position(2, 0));
+    }
+
+    #[test]
+    fn a_byte_order_mark_counts_in_the_protocol_only() {
+        let doc = document("\u{feff}<img>\n<img>");
+        assert_eq!(doc.position(1, 0), position(0, 1));
+        assert_eq!(doc.position(2, 0), position(1, 0));
     }
 
     #[test]

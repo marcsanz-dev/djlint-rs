@@ -1,7 +1,7 @@
 # djlint-rs
 
 A linter and formatter for HTML templates. It is
-[djLint](https://github.com/djlint/djLint) 1.54.9 written again in Rust: the
+[djLint](https://github.com/djlint/djLint) 1.54.11 written again in Rust: the
 same findings and the same formatted files, 11 to 26 times faster in
 [its benchmarks](parity.md#speed).
 

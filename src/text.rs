@@ -200,6 +200,17 @@ pub fn py_isalpha(c: char) -> bool {
     c.is_alphabetic() && LETTER.is_match(c.encode_utf8(&mut [0; 4]))
 }
 
+/// The byte order mark a text starts with, or nothing, and the rest. Only the
+/// first one is a mark: any after it is content.
+pub fn split_byte_order_mark(text: &str) -> (&str, &str) {
+    let mark = '\u{feff}';
+    text.split_at(if text.starts_with(mark) {
+        mark.len_utf8()
+    } else {
+        0
+    })
+}
+
 /// Read a file the way Python's `Path.read_text(encoding="utf-8")` does:
 /// universal newlines, so `\r\n` and a lone `\r` both become `\n`.
 pub fn normalize_newlines(text: String) -> String {

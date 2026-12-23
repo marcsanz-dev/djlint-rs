@@ -1175,7 +1175,7 @@
    "[OPTIONS]",
    "SRC ..."
   ],
-  "version": "1.54.9",
+  "version": "1.54.11",
   "wordsep_re": {
    "flags": 64,
    "pattern": "\n        ( # any whitespace\n          [\\\t\\\n\\\u000b\\\f\\\r\\ ]+\n        | # em-dash between words\n          (?<=[\\w!\"\\'&.,?]) -{2,} (?=\\w)\n        | # word, possibly hyphenated\n          [^\\\t\\\n\\\u000b\\\f\\\r\\ ]+? (?:\n            # hyphenated word\n              -(?: (?<=[^\\d\\W]{2}-) | (?<=[^\\d\\W]-[^\\d\\W]-))\n              (?= [^\\d\\W] -? [^\\d\\W])\n            | # end of word\n              (?=[\\\t\\\n\\\u000b\\\f\\\r\\ ]|\\Z)\n            | # em-dash\n              (?<=[\\w!\"\\'&.,?]) (?=-{2,}\\w)\n            )\n        )"
@@ -1551,7 +1551,7 @@
    "|translate\\b"
   ]
  },
- "djlint_version": "1.54.9",
+ "djlint_version": "1.54.11",
  "modules": {
   "const": {
    "dicts": {},

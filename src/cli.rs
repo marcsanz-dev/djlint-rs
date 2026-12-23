@@ -345,11 +345,14 @@ impl Command {
             let value = self.convert(param, raw)?;
             if param.eager && value == Val::Bool(Some(true)) {
                 match param.name.as_str() {
+                    // djLint's extension for VS Code takes the last version
+                    // here for djLint's, to know which options it can use.
                     "version" => {
                         return Err(Exit::Version(format!(
-                            "{}, version {}",
+                            "{}, version {} (as djLint, version {})",
                             self.prog,
-                            env!("CARGO_PKG_VERSION")
+                            env!("CARGO_PKG_VERSION"),
+                            crate::patterns::djlint_version(),
                         )));
                     }
                     "lsp" => return Err(Exit::Lsp),

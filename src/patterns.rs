@@ -121,6 +121,11 @@ fn compile(p: &RawPattern) -> Re {
 static RAW: LazyLock<RawData> =
     LazyLock::new(|| serde_json::from_str(DATA).expect("embedded djLint data is valid JSON"));
 
+/// The version of djLint that this program does the same as.
+pub fn djlint_version() -> &'static str {
+    &RAW.djlint_version
+}
+
 pub static DATA_SET: LazyLock<Data> = LazyLock::new(|| Data {
     djlint_version: RAW.djlint_version.clone(),
     rules: RAW

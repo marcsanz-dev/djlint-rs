@@ -380,8 +380,10 @@ fn is_reported(doc: &Doc, m: Span, rule: &Rule) -> bool {
         && !doc.inside_ignored_linter_block(m)
 }
 
-/// Lint one document.
+/// Lint one document. A byte order mark is not markup, so no rule sees it and
+/// columns are counted from the character after it.
 pub fn lint(html: &str, filepath: &str, config: &Config) -> Vec<LintError> {
+    let html = crate::text::split_byte_order_mark(html).1;
     let doc = Doc::new(html, config);
     let ignored = config.per_file_ignored_codes(filepath);
 

@@ -2,7 +2,7 @@
 //! formatter.
 //!
 //! The findings, the formatted templates, the command line, the settings and
-//! the report follow djLint 1.54.9 to the byte.
+//! the report follow djLint 1.54.11 to the byte.
 //!
 //! - `run` lints and formats files, and `server` serves editors.
 //! - `engine` runs the rules: patterns exported from djLint (`patterns`) and

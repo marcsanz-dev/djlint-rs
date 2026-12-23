@@ -32,7 +32,7 @@
 </p>
 
 djlint-rs is a drop-in replacement for
-[djLint](https://github.com/djlint/djLint) 1.54.9:
+[djLint](https://github.com/djlint/djLint) 1.54.11:
 
 - **Same results.** The same findings and the same formatted files, checked
   against djLint itself on [every change](#how-parity-is-checked).
@@ -112,7 +112,7 @@ developer certificate, and macOS blocks such programs when a browser downloads
 them, but not when `curl` does:
 
 ```
-curl -fsSL https://github.com/marcsanz-dev/djlint-rs/releases/download/v0.1.1/djlint-rs-v0.1.1-aarch64-apple-darwin.tar.gz | tar -xz
+curl -fsSL https://github.com/marcsanz-dev/djlint-rs/releases/download/v0.1.2/djlint-rs-v0.1.2-aarch64-apple-darwin.tar.gz | tar -xz
 ```
 
 That one is for Apple silicon; for Intel, write `x86_64` in place of `aarch64`.
@@ -126,7 +126,7 @@ in the folder of the binary.
 ```yaml
 repos:
   - repo: https://github.com/marcsanz-dev/djlint-rs-pre-commit
-    rev: v0.1.1
+    rev: v0.1.2
     hooks:
       - id: djlint-rs-reformat-django
       - id: djlint-rs-django
@@ -194,13 +194,13 @@ with 2 on usage errors and files it cannot read, as djLint does.
 ## How parity is checked
 
 Speed matters only if the output stays the same, so every change is compared
-with djLint 1.54.9 itself, and CI fails on a single difference.
+with djLint 1.54.11 itself, and CI fails on a single difference.
 
 | What is compared | With | Differences |
 |---|---|---:|
 | Findings: file, start, end, rule and text | the 1,133 documents that djLint's tests lint, each with its test's options (56,997 findings) | 0 |
 | | 869 templates of Django, Wagtail, django-allauth, django-debug-toolbar, crispy-bootstrap5 and Flask-Admin, in several profiles | 0 |
-| Formatted files, byte for byte | the 1,825 documents that djLint's tests format, in 170 sets of options | 0 |
+| Formatted files, byte for byte | the 1,833 documents that djLint's tests format, in 170 sets of options | 0 |
 | | the same 869 templates | 0 |
 | stdout, stderr, exit code and files left behind | 302 command lines: settings files, stdin, output formats, errors, Ctrl+C | 0, but for the messages above |
 | Language server | djLint's own server tests, run against djlint-rs | 0 |

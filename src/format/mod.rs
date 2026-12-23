@@ -59,10 +59,13 @@ impl FormatPatterns {
 
 /// `formatter`: the document as djLint formats it.
 pub fn format(config: &Config, raw: &str) -> String {
-    if raw.is_empty() {
-        return String::new();
+    // A byte order mark is not markup: set it aside rather than let it count
+    // as text in front of the first tag.
+    let (byte_order_mark, markup) = crate::text::split_byte_order_mark(raw);
+    if markup.is_empty() {
+        return raw.to_string();
     }
-    let normalized = crate::text::normalize_newlines(raw.to_string());
+    let normalized = crate::text::normalize_newlines(markup.to_string());
     let html = normalized.strip_suffix('\n').unwrap_or(&normalized);
 
     let profile = config.profile.as_str();
@@ -98,7 +101,7 @@ pub fn format(config: &Config, raw: &str) -> String {
     let html = blocks::restore_unformatted_blocks(&html, &unformatted_blocks);
 
     match mako::restore_mako(&html, &masked_mako) {
-        Some(formatted) => match_source_line_endings(formatted, raw),
+        Some(formatted) => match_source_line_endings(byte_order_mark.to_string() + &formatted, raw),
         None => raw.to_string(),
     }
 }
@@ -124,5 +127,40 @@ mod test_config {
         let mut options = Options::default();
         set(&mut options);
         Config::new("dummy/source.html", &options).unwrap_or_else(|e| panic!("{}", e.message))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{format, test_config::config};
+
+    /// The cases of djLint's `test_byte_order_mark_is_not_content`.
+    #[test]
+    fn a_byte_order_mark_is_not_content() {
+        let config = config(|_| {});
+        let many = "\u{feff}".repeat(2000);
+        for (source, expected) in [
+            ("\u{feff}<div>\n    <p>x</p>\n</div>\n", None),
+            (
+                "\u{feff}<div><p>x</p></div>\n",
+                Some("\u{feff}<div>\n    <p>x</p>\n</div>\n"),
+            ),
+            ("\u{feff}<p>x</p>\n", None),
+            (
+                "\u{feff}hello <div>x</div>\n",
+                Some("\u{feff}hello\n<div>x</div>\n"),
+            ),
+            (
+                "\u{feff}<div>\r\n<p>x</p>\r\n</div>\r\n",
+                Some("\u{feff}<div>\r\n    <p>x</p>\r\n</div>\r\n"),
+            ),
+            ("\u{feff}", None),
+            (
+                &format!("{many}<p>x</p>\n"),
+                Some(&format!("{many}\n<p>x</p>\n")),
+            ),
+        ] {
+            assert_eq!(format(&config, source), expected.unwrap_or(source));
+        }
     }
 }

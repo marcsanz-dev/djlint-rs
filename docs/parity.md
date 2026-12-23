@@ -1,13 +1,13 @@
 # How parity is checked
 
 Speed matters only if the output stays the same. So every change to djlint-rs is
-compared with djLint 1.54.9 itself, and CI fails on a single difference.
+compared with djLint 1.54.11 itself, and CI fails on a single difference.
 
 | What is compared | With | Differences |
 |---|---|---:|
 | Findings: file, start, end, rule and text | the 1,133 documents that djLint's tests lint, each with its test's options | 0 |
 | | 869 templates of Django, Wagtail and four other projects, in several profiles | 0 |
-| Formatted files, byte for byte | the 1,825 documents that djLint's tests format | 0 |
+| Formatted files, byte for byte | the 1,833 documents that djLint's tests format | 0 |
 | | the same 869 templates | 0 |
 | Output, exit code and files left behind | 302 command lines | 0, but for [some messages](switching.md#what-differs) |
 | Language server | djLint's own server tests, run against djlint-rs | 0 |

@@ -44,7 +44,7 @@ PACKAGES = {
 
 # The same for what the packages depend on: click words djLint's help and
 # errors, and regex runs its patterns.
-EXCLUDE_NEWER = "2026-12-21T00:00:00Z"
+EXCLUDE_NEWER = "2026-12-23T12:00:00Z"
 
 
 def run(*cmd: str | Path, **kwargs) -> None:

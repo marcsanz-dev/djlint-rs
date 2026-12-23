@@ -124,6 +124,7 @@ pub fn is_excluded_from(config: &Config, filepath: &Path, root: &Path) -> bool {
 
 /// `has_pragma`: whether a line opts the file in under `require_pragma`.
 pub fn has_pragma(config: &Config, first_line: &str) -> bool {
+    let first_line = crate::text::split_byte_order_mark(first_line).1;
     config
         .pragma_patterns()
         .iter()

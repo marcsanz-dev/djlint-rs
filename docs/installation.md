@@ -50,7 +50,7 @@ in a folder of your `PATH`. `SHA256SUMS` has the checksums.
     such programs when a browser downloads them, but not when `curl` does:
 
     ```
-    curl -fsSL https://github.com/marcsanz-dev/djlint-rs/releases/download/v0.1.1/djlint-rs-v0.1.1-aarch64-apple-darwin.tar.gz | tar -xz
+    curl -fsSL https://github.com/marcsanz-dev/djlint-rs/releases/download/v0.1.2/djlint-rs-v0.1.2-aarch64-apple-darwin.tar.gz | tar -xz
     ```
 
     That one is for Apple silicon; for Intel, write `x86_64` in place of
