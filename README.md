@@ -257,6 +257,10 @@ On Windows the interpreters are `.venv-ref/Scripts/python` and
 - **Files are processed in parallel**, on threads instead of djLint's worker
   processes, and patterns are compiled once per run.
 
+## How it was built
+
+I set the goals, the requirements and the checks; the code was written with AI (Claude Code). That is why the results are compared automatically with the original tool.
+
 ## Contributing
 
 See [CONTRIBUTING.md](https://github.com/marcsanz-dev/djlint-rs/blob/main/CONTRIBUTING.md). A template that the two tools treat
